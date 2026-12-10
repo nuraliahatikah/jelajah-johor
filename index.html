@@ -469,6 +469,52 @@ body.light .rvrow .rvt{color:#31406b}
 .progressbar{position:fixed; top:0; left:0; height:3px; z-index:100; width:0;
   background:linear-gradient(90deg,var(--acc),var(--acc2),var(--gold)); transition:width .1s linear}
 
+/* ---------- JOHOR IDENTITY LAYER ---------- */
+/* Batik-inspired ambient pattern (isometric flora motif) */
+.batik{
+  position:fixed; inset:0; z-index:1; pointer-events:none; opacity:.55;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%234f8cff' stroke-opacity='.14' stroke-width='1.4'%3E%3Ccircle cx='30' cy='30' r='14'/%3E%3Ccircle cx='30' cy='30' r='6'/%3E%3Cpath d='M30 8v8M30 44v8M8 30h8M44 30h8'/%3E%3Ccircle cx='90' cy='90' r='14'/%3E%3Ccircle cx='90' cy='90' r='6'/%3E%3Cpath d='M90 68v8M90 104v8M68 90h8M104 90h8'/%3E%3Cpath d='M90 30l20 20M90 30l-20 20M30 90l20-20M30 90l20 20'/%3E%3C/g%3E%3Cg fill='%23fbbf24' fill-opacity='.10'%3E%3Ccircle cx='30' cy='30' r='2.5'/%3E%3Ccircle cx='90' cy='90' r='2.5'/%3E%3C/g%3E%3C/svg%3E");
+  background-size:120px 120px;
+}
+body.light .batik{opacity:.5;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%232563eb' stroke-opacity='.16' stroke-width='1.4'%3E%3Ccircle cx='30' cy='30' r='14'/%3E%3Ccircle cx='30' cy='30' r='6'/%3E%3Cpath d='M30 8v8M30 44v8M8 30h8M44 30h8'/%3E%3Ccircle cx='90' cy='90' r='14'/%3E%3Ccircle cx='90' cy='90' r='6'/%3E%3Cpath d='M90 68v8M90 104v8M68 90h8M104 90h8'/%3E%3Cpath d='M90 30l20 20M90 30l-20 20M30 90l20-20M30 90l20 20'/%3E%3C/g%3E%3Cg fill='%23d97706' fill-opacity='.12'%3E%3Ccircle cx='30' cy='30' r='2.5'/%3E%3Ccircle cx='90' cy='90' r='2.5'/%3E%3C/g%3E%3C/svg%3E");
+}
+/* Royal Johor gradient accents */
+.crown{
+  display:inline-flex; align-items:center; justify-content:center;
+  width:40px; height:40px; border-radius:12px; font-size:20px; flex-shrink:0;
+  background:linear-gradient(135deg,#b8860b,var(--gold) 55%,#ffe28a);
+  box-shadow:0 0 24px rgba(251,191,36,.45), inset 0 1px 0 rgba(255,255,255,.5);
+  color:#3a2503;
+}
+.brand .tag{font-size:12px}
+.brand .tag b{color:var(--gold)}
+.h-badge{border-color:rgba(251,191,36,.4); background:rgba(251,191,36,.08); color:var(--gold)}
+/* Johor heritage ticker */
+.jticker{
+  margin:34px auto 0; max-width:1060px; overflow:hidden; border-radius:999px;
+  border:1px solid var(--line); background:var(--card); backdrop-filter:blur(12px);
+  padding:11px 0; position:relative;
+}
+.jticker::before,.jticker::after{
+  content:''; position:absolute; top:0; bottom:0; width:80px; z-index:2;
+}
+.jticker::before{left:0; background:linear-gradient(90deg,var(--bg),transparent)}
+.jticker::after{right:0; background:linear-gradient(-90deg,var(--bg),transparent)}
+.jtrack{display:flex; gap:0; width:max-content; animation:tick 38s linear infinite}
+.jticker:hover .jtrack{animation-play-state:paused}
+@keyframes tick{to{transform:translateX(-50%)}}
+.jitem{display:inline-flex; align-items:center; gap:8px; padding:0 26px; font-size:13px; color:var(--muted); white-space:nowrap}
+.jitem .je{font-size:16px}
+.jitem b{color:var(--ink); font-weight:700}
+/* Section tag in gold */
+.sec-tag{color:var(--gold)}
+/* stat card gold underline */
+.stat{position:relative}
+.stat::after{content:''; position:absolute; left:22px; right:22px; bottom:10px; height:2px; border-radius:1px;
+  background:linear-gradient(90deg,var(--gold),transparent)}
+.stat .l{margin-bottom:6px}
+
 /* ---------- NL TRIP DESIGNER ---------- */
 .nlbox{margin-top:14px; position:relative}
 .nlbox input{
@@ -547,12 +593,12 @@ body.light .cpin text.sub{fill:#5b6a8c}
 </head>
 <body>
 <div class="progressbar" id="pbar"></div>
-<div class="aura"></div><div class="grain"></div>
+<div class="aura"></div><div class="grain"></div><div class="batik"></div>
 
 <div class="wrap">
   <header>
     <div class="nav">
-      <div class="brand"><div class="logo">🚆</div> Jelajah Johor</div>
+      <div class="brand"><div class="crown">👑</div> Jelajah Johor <span class="tag" data-brandtag>· <b>Jelajah Seluruh Johor</b></span></div>
       <button class="lang" id="themeBtn" onclick="toggleTheme()" title="Dark / Light mode">🌙</button>
       <button class="lang" id="langBtn" onclick="toggleLang()">🌐 EN</button>
       <div class="roles" id="roles">
@@ -564,12 +610,26 @@ body.light .cpin text.sub{fill:#5b6a8c}
     </div>
     <div class="h-badge"><span class="pulse"></span> PROBLEM STATEMENT 4 · TOURISM, HOSPITALITY &amp; MICE</div>
     <h1>Johor doesn't end<br>where the city <span class="grad">does.</span></h1>
-    <p class="sub">The first AI journey designer built around <b style="color:var(--gold)">dwell time</b> — turning free hours between ETS rides, hospital visits and meetings into real spending at verified small operators along the line.</p>
+    <p class="sub">Dari Johor Bahru hingga Gemas — <b style="color:var(--gold)">Jelajah Seluruh Johor</b>. The first AI journey designer built around <b style="color:var(--gold)">dwell time</b>, turning free hours between ETS rides, hospital visits and meetings into real spending at verified small operators along the line.</p>
     <div class="stats">
       <div class="stat"><div class="n" id="st1">0</div><div class="l">Towns connected on the ETS line</div></div>
       <div class="stat"><div class="n" id="st2">0</div><div class="l">Verified small operators</div></div>
       <div class="stat"><div class="n" id="st3">0</div><div class="l">RM routed to rural operators</div></div>
       <div class="stat"><div class="n" id="st4">0</div><div class="l">Avg. operator income uplift</div></div>
+    </div>
+
+    <!-- Johor heritage ticker -->
+    <div class="jticker">
+      <div class="jtrack" id="jtrack">
+        <span class="jitem"><span class="je">☕</span> <b>Kluang Rail Coffee</b> · sejak 1938</span>
+        <span class="jitem"><span class="je">👑</span> <b>Muar</b> — Bandar Maharani, royal town</span>
+        <span class="jitem"><span class="je">🥭</span> <b>Segamat</b> — durian &amp; agritourism heartland</span>
+        <span class="jitem"><span class="je">🐟</span> <b>Otak-otak Muar</b> — riverside family stalls</span>
+        <span class="jitem"><span class="je">🌊</span> <b>Gunung Pulai</b> — waterfalls &amp; fruit farms</span>
+        <span class="jitem"><span class="je">🧵</span> <b>Batik &amp; Songket</b> — living craft heritage</span>
+        <span class="jitem"><span class="je">🌅</span> <b>Pantai Minyak Beku</b> — Batu Pahat legend</span>
+        <span class="jitem"><span class="je">🚄</span> <b>ETS &amp; RTS Link</b> — Johor's new gateway</span>
+      </div>
     </div>
   </header>
 
@@ -880,7 +940,7 @@ body.light .cpin text.sub{fill:#5b6a8c}
 <div class="ovl" id="ovl">
   <div class="phone">
     <div class="ph-head">
-      <div class="av">JB</div>
+      <div class="av">👑</div>
       <div><div class="nm" id="phName">Jelajah Johor Assistant</div><div class="st">online · replies instantly</div></div>
       <button class="x" onclick="closeWa()">✕</button>
     </div>
@@ -1737,6 +1797,10 @@ function feedPush(){
 }
 for(let i=0;i<4;i++) feedPush();
 setInterval(feedPush, 7000);
+
+/* duplicate ticker content for a seamless infinite loop */
+const jt = document.getElementById('jtrack');
+if(jt) jt.innerHTML += jt.innerHTML;
 
 /* train idles back and forth */
 setInterval(()=>{
