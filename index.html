@@ -362,6 +362,59 @@ body.light .bars .b{background:linear-gradient(180deg,#0ea5e9,#bfdbfe)}
 body.light .bars .b.gd{background:linear-gradient(180deg,#f59e0b,#fde68a)}
 body.light .bars .b .v, body.light .bars .b .lb{color:#5b6a8c}
 
+/* ---------- LIGHT MODE DEEP REFINEMENTS ---------- */
+body.light{background:linear-gradient(180deg,#eef2fb 0%,#f6f8fd 40%,#eef4f8 100%)}
+/* borders & hairlines that were white-alpha */
+body.light .trow, body.light .vrow, body.light .bk, body.light .rvrow,
+body.light .deprow, body.light .feeditem{border-bottom-color:#e6ebf5}
+body.light .bar, body.light .db, body.light .cbar{background:#e8edf7}
+body.light .sim-out, body.light .odstat{background:#f4f7fd; border-color:#e2e9f5}
+body.light .mchip.b{background:#e7f7f0; color:#0c7a55}
+body.light .mchip.g{background:#fdf4dd; color:#a16207}
+body.light .mchip.p{background:#fdeaf3; color:#be3b7c}
+body.light .qbtn{background:#eaf1ff; border-color:#c9d9ff; color:#2563eb}
+body.light .qbtn:hover{background:#dbe7ff}
+body.light .btn-line{background:#f1f4fa; border-color:#dfe6f3; color:#31406b}
+body.light .btn-line:hover{background:#e6ecf7}
+body.light .sharebtn{background:#fdf4dd; border-color:#ecd28a}
+body.light .nlbox input{background:#eef3ff; border-color:#c9d9ff; color:#1a2340}
+body.light .nlbox input::placeholder{color:#8291b3}
+body.light .nlparse{background:#e8f7fb; border-color:#bfe6ef}
+body.light .nlchip{background:#f1f4fa; border-color:#e2e8f3}
+body.light .stamp{border-color:#d7dfef; color:#6a7694}
+body.light .stamp.got{background:#fdf4dd; border-color:#e3c96b; color:#a16207}
+body.light .ring::after{background:#ffffff}
+body.light .ring{background:conic-gradient(#d97706 calc(var(--p)*1%), #e8edf7 0)}
+body.light .ring .rv span{color:#6a7694}
+body.light .feeditem .fi{background:#f1f4fa; border-color:#e2e8f3}
+body.light .vtag{background:#e7f7f0}
+body.light .pillpend{background:#fdf4dd; color:#a16207}
+body.light .insight .tag{color:#be3b7c}
+/* light header: brighter royal blue */
+body.light header{background:linear-gradient(150deg,#123a8f 0%,#1e4fb8 55%,#2f6ad1 100%)}
+body.light header .stat{background:rgba(255,255,255,.92); border-color:transparent}
+body.light .jticker{background:rgba(255,255,255,.85)}
+body.light .jticker::before{background:linear-gradient(90deg,#f6f8fd,transparent)}
+body.light .jticker::after{background:linear-gradient(-90deg,#f6f8fd,transparent)}
+body.light .jitem{color:#5b6a8c}
+body.light .jitem b{color:#1a2340}
+body.light .track{box-shadow:0 0 14px rgba(37,99,235,.35)}
+body.light .train{filter:drop-shadow(0 2px 8px rgba(11,42,107,.45))}
+/* cards lifted with soft blue shadows */
+body.light .ocard:hover{box-shadow:0 18px 44px rgba(30,60,140,.16)}
+body.light .leg:hover{background:#f4f7fd}
+body.light .leg::before{background:#d97706}
+body.light .ctooltip{background:#ffffff; border-color:#dbe3f0; color:#1a2340;
+  box-shadow:0 14px 40px rgba(30,60,140,.18)}
+/* translucent chat bubbles + AI head */
+body.light .ai-head{background:linear-gradient(90deg,#eaf1ff,#fdeef7); border-bottom-color:#e6ebf5}
+/* modals */
+body.light .ovl{background:rgba(30,50,100,.45)}
+body.light .authcard, body.light .opdetail{background:#ffffff; color:#1a2340;
+  box-shadow:0 30px 90px rgba(20,40,90,.3)}
+body.light .phone{border-color:#dbe3f0; box-shadow:0 30px 80px rgba(20,40,90,.35)}
+body.light footer{color:#6a7694}
+
 /* ---------- AUTH MODALS ---------- */
 .authovl{display:none; position:fixed; inset:0; background:rgba(4,8,18,.75); z-index:70;
   align-items:center; justify-content:center; padding:18px; backdrop-filter:blur(8px)}
