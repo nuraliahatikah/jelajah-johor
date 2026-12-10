@@ -1,0 +1,1223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jelajah Johor — AI Journey Designer</title>
+<style>
+:root{
+  --bg:#070b16; --bg2:#0b1224; --card:rgba(255,255,255,.055); --card2:rgba(255,255,255,.09);
+  --line:rgba(255,255,255,.10); --ink:#eef2ff; --muted:#8fa0c9;
+  --acc:#4f8cff; --acc2:#22d3ee; --gold:#fbbf24; --pink:#f472b6; --green:#34d399; --red:#fb7185;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:'Segoe UI',system-ui,sans-serif; background:var(--bg); color:var(--ink);
+  overflow-x:hidden; line-height:1.5;
+}
+/* ambient background */
+.aura{position:fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden}
+.aura::before,.aura::after{
+  content:''; position:absolute; width:60vw; height:60vw; border-radius:50%;
+  filter:blur(120px); opacity:.16;
+}
+.aura::before{background:#2563eb; top:-20vw; left:-15vw; animation:drift 18s ease-in-out infinite alternate}
+.aura::after{background:#0ea5e9; bottom:-25vw; right:-15vw; animation:drift 22s ease-in-out infinite alternate-reverse}
+@keyframes drift{to{transform:translate(6vw,4vw) scale(1.15)}}
+.grain{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.5;
+  background-image:radial-gradient(rgba(255,255,255,.045) 1px, transparent 1px);
+  background-size:26px 26px}
+.wrap{position:relative; z-index:2; max-width:1060px; margin:0 auto; padding:0 22px}
+
+/* ---------- HERO ---------- */
+header{padding:34px 0 10px; text-align:center}
+.nav{display:flex; align-items:center; justify-content:space-between; margin-bottom:44px}
+.brand{display:flex; align-items:center; gap:11px; font-weight:800; font-size:18px; letter-spacing:.4px}
+.brand .logo{
+  width:36px;height:36px;border-radius:11px; font-size:18px; display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,var(--gold),#f59e0b); box-shadow:0 0 22px rgba(251,191,36,.4);
+}
+.lang{background:var(--card); border:1px solid var(--line); color:var(--ink); border-radius:999px;
+  padding:7px 16px; font-size:13px; cursor:pointer; backdrop-filter:blur(10px)}
+.lang:hover{background:var(--card2)}
+.h-badge{
+  display:inline-flex; align-items:center; gap:8px; font-size:12.5px; color:var(--acc2);
+  border:1px solid rgba(34,211,238,.35); background:rgba(34,211,238,.08);
+  padding:6px 14px; border-radius:999px; margin-bottom:18px;
+}
+.h-badge .pulse{width:8px;height:8px;border-radius:50%;background:var(--acc2);animation:pl 1.6s infinite}
+@keyframes pl{0%,100%{box-shadow:0 0 0 0 rgba(34,211,238,.6)}50%{box-shadow:0 0 0 7px rgba(34,211,238,0)}}
+h1{
+  font-size:clamp(34px,6vw,58px); font-weight:800; line-height:1.12; letter-spacing:-1px;
+  background:linear-gradient(120deg,#fff 30%,#93b4ff 70%,#22d3ee);
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+}
+h1 .grad{background:linear-gradient(90deg,var(--gold),var(--pink)); -webkit-background-clip:text; background-clip:text; color:transparent}
+.sub{color:var(--muted); max-width:620px; margin:16px auto 0; font-size:16px}
+.stats{display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin-top:26px}
+.stat{
+  background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px 22px;
+  backdrop-filter:blur(12px); min-width:150px;
+}
+.stat .n{font-size:24px; font-weight:800; background:linear-gradient(90deg,var(--acc2),var(--acc));
+  -webkit-background-clip:text; background-clip:text; color:transparent}
+.stat .l{font-size:12px; color:var(--muted); margin-top:2px}
+
+/* ---------- RAIL MAP ---------- */
+.map-sec{margin:52px auto 0; text-align:center}
+.sec-tag{font-size:12px; letter-spacing:3px; text-transform:uppercase; color:var(--acc2); font-weight:700}
+.sec-title{font-size:26px; font-weight:800; margin:6px 0 30px}
+.rail{
+  position:relative; background:var(--card); border:1px solid var(--line); border-radius:24px;
+  padding:36px 30px 30px; backdrop-filter:blur(14px); overflow:hidden;
+}
+.railline{position:relative; height:150px}
+.track{
+  position:absolute; left:4%; right:4%; top:74px; height:5px; border-radius:3px;
+  background:linear-gradient(90deg,var(--acc) 0%,var(--acc2) 45%,var(--gold) 100%);
+  box-shadow:0 0 18px rgba(79,140,255,.5);
+}
+.track::after{content:''; position:absolute; inset:0; border-radius:3px;
+  background:repeating-linear-gradient(90deg,transparent 0 14px,rgba(255,255,255,.35) 14px 20px);
+  animation:flow 1.2s linear infinite}
+@keyframes flow{to{background-position:20px 0}}
+.stn{position:absolute; top:0; transform:translateX(-50%); text-align:center; width:110px; cursor:pointer; transition:.2s}
+.stn .dot{
+  width:16px; height:16px; border-radius:50%; margin:60px auto 8px; background:#0b1224;
+  border:3.5px solid var(--acc); transition:.2s; position:relative; z-index:2;
+}
+.stn.hot .dot{border-color:var(--gold); box-shadow:0 0 14px rgba(251,191,36,.7); transform:scale(1.25)}
+.stn .nm{font-weight:700; font-size:13.5px}
+.stn .op{font-size:11px; color:var(--muted); margin-top:1px}
+.stn:hover .nm{color:var(--gold)}
+.train{
+  position:absolute; top:56px; left:0; font-size:26px; z-index:3; transition:left 2.6s cubic-bezier(.45,.05,.35,1);
+  filter:drop-shadow(0 0 10px rgba(34,211,238,.8));
+}
+.train .wake{position:absolute; top:12px; left:-34px; width:40px; height:4px; border-radius:2px;
+  background:linear-gradient(90deg,transparent,var(--acc2)); animation:wk .5s linear infinite}
+@keyframes wk{0%,100%{opacity:.2}50%{opacity:.9}}
+
+/* ---------- AI CONCIERGE ---------- */
+.ai-sec{margin:64px 0 0}
+.ai-card{
+  background:var(--card); border:1px solid var(--line); border-radius:26px; overflow:hidden;
+  backdrop-filter:blur(16px); box-shadow:0 24px 60px rgba(0,0,0,.35);
+}
+.ai-head{
+  display:flex; align-items:center; gap:12px; padding:18px 24px;
+  background:linear-gradient(90deg,rgba(79,140,255,.14),rgba(34,211,238,.08)); border-bottom:1px solid var(--line);
+}
+.ai-orb{
+  width:40px; height:40px; border-radius:50%; position:relative; flex-shrink:0;
+  background:conic-gradient(from 0deg,var(--acc),var(--acc2),var(--pink),var(--acc));
+  animation:spin 3.5s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ai-orb::after{content:'✦'; position:absolute; inset:4px; background:#0b1224; border-radius:50%;
+  display:flex; align-items:center; justify-content:center; font-size:16px; color:var(--acc2)}
+.ai-head .t{font-weight:800; font-size:16px}
+.ai-head .s{font-size:12px; color:var(--muted)}
+.ai-status{margin-left:auto; font-size:11.5px; color:var(--green); display:flex; align-items:center; gap:6px}
+.ai-status .d{width:7px;height:7px;border-radius:50%;background:var(--green);animation:pl 1.8s infinite}
+
+.chatbody{padding:26px 26px 10px; min-height:200px}
+.bubble{max-width:78%; padding:13px 17px; border-radius:16px; font-size:14.5px; margin-bottom:12px;
+  animation:rise .35s ease both; white-space:pre-line}
+@keyframes rise{from{opacity:0; transform:translateY(8px)}to{opacity:1; transform:none}}
+.bubble.bot{background:var(--card2); border:1px solid var(--line); border-top-left-radius:5px}
+.bubble.me{background:linear-gradient(120deg,#2563eb,#4f8cff); margin-left:auto; border-top-right-radius:5px;
+  box-shadow:0 6px 18px rgba(37,99,235,.35)}
+.caret{display:inline-block; width:9px; height:16px; background:var(--acc2); vertical-align:-3px;
+  animation:blink .7s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.quickrow{display:flex; flex-wrap:wrap; gap:9px; padding:6px 26px 24px}
+.qbtn{
+  background:rgba(79,140,255,.1); border:1px solid rgba(79,140,255,.4); color:#a9c6ff;
+  border-radius:999px; padding:9px 17px; font-size:13.5px; cursor:pointer; font-weight:600; transition:.15s;
+}
+.qbtn:hover{background:rgba(79,140,255,.25); transform:translateY(-1px)}
+
+/* ---------- ITINERARY ---------- */
+.itin{display:none; padding:8px 26px 28px}
+.itin.show{display:block; animation:rise .5s ease both}
+.itin-head{display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin:8px 0 6px}
+.itin-head h3{font-size:21px; font-weight:800}
+.chip-row{display:flex; gap:8px; flex-wrap:wrap; margin:10px 0 18px}
+.mchip{font-size:12px; font-weight:700; padding:6px 13px; border-radius:999px; letter-spacing:.3px}
+.mchip.b{background:rgba(52,211,153,.12); color:var(--green); border:1px solid rgba(52,211,153,.3)}
+.mchip.g{background:rgba(251,191,36,.12); color:var(--gold); border:1px solid rgba(251,191,36,.3)}
+.mchip.p{background:rgba(244,114,182,.12); color:var(--pink); border:1px solid rgba(244,114,182,.3)}
+.legs{position:relative; padding-left:30px}
+.legs::before{content:''; position:absolute; left:9px; top:14px; bottom:14px; width:2px;
+  background:linear-gradient(180deg,var(--acc),var(--acc2),var(--gold))}
+.leg{
+  position:relative; background:var(--card); border:1px solid var(--line); border-radius:16px;
+  padding:16px 18px; margin-bottom:13px; transition:.2s;
+}
+.leg:hover{transform:translateX(4px); border-color:rgba(79,140,255,.45); background:var(--card2)}
+.leg::before{content:''; position:absolute; left:-27px; top:22px; width:11px; height:11px; border-radius:50%;
+  background:var(--gold); box-shadow:0 0 0 4px rgba(251,191,36,.2)}
+.leg .top{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap}
+.leg .time{font-weight:800; color:var(--acc2); font-size:13px; min-width:74px}
+.leg .ttl{font-weight:700; font-size:15.5px}
+.leg .dsc{font-size:13.5px; color:var(--muted); margin:5px 0 9px}
+.leg .foot{display:flex; gap:8px; flex-wrap:wrap; align-items:center}
+.mtag{font-size:11.5px; font-weight:700; padding:4px 10px; border-radius:999px; background:rgba(255,255,255,.07);
+  border:1px solid var(--line); color:#c3d1f5}
+.vtag{font-size:11px; font-weight:800; color:var(--green); background:rgba(52,211,153,.1);
+  border-radius:999px; padding:4px 10px; border:1px solid rgba(52,211,153,.3)}
+
+/* ---------- IMPACT ---------- */
+.impact{margin:56px 0 0}
+.igrid{display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:14px}
+.icard{
+  background:var(--card); border:1px solid var(--line); border-radius:20px; padding:22px;
+  backdrop-filter:blur(12px); transition:.25s; position:relative; overflow:hidden;
+}
+.icard:hover{transform:translateY(-4px); border-color:rgba(34,211,238,.4)}
+.icard .big{font-size:32px; font-weight:800}
+.icard .cap{font-size:12.5px; color:var(--muted); margin-top:4px}
+.bar{height:7px; border-radius:4px; background:rgba(255,255,255,.08); margin-top:14px; overflow:hidden}
+.bar i{display:block; height:100%; border-radius:4px; width:0; transition:width 1.4s cubic-bezier(.3,.8,.3,1)}
+.ic1 .big{color:var(--gold)} .ic2 .big{color:var(--acc2)} .ic3 .big{color:var(--green)} .ic4 .big{color:var(--pink)}
+.ic1 .bar i{background:linear-gradient(90deg,#f59e0b,var(--gold))}
+.ic2 .bar i{background:linear-gradient(90deg,#0891b2,var(--acc2))}
+.ic3 .bar i{background:linear-gradient(90deg,#059669,var(--green))}
+.ic4 .bar i{background:linear-gradient(90deg,#db2777,var(--pink))}
+
+/* ---------- OPERATORS ---------- */
+.ops-sec{margin:56px 0 0}
+.ogrid{display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:14px}
+.ocard{
+  background:var(--card); border:1px solid var(--line); border-radius:20px; padding:20px;
+  backdrop-filter:blur(12px); transition:.22s; position:relative;
+}
+.ocard:hover{transform:translateY(-5px); box-shadow:0 16px 40px rgba(0,0,0,.4); border-color:rgba(251,191,36,.4)}
+.ocard .cat{font-size:10.5px; letter-spacing:2px; text-transform:uppercase; font-weight:800}
+.ocard .nm{font-weight:800; font-size:16.5px; margin:5px 0 2px}
+.ocard .lc{font-size:12.5px; color:var(--muted)}
+.ocard .pp{font-size:13.5px; margin:10px 0 13px; color:#c9d5f2}
+.ocard .ft{display:flex; justify-content:space-between; align-items:center}
+.ocard .pr{font-weight:800; color:var(--gold); font-size:14.5px}
+.btn-book{
+  background:linear-gradient(120deg,#059669,#10b981); color:#04150e; border:none; border-radius:11px;
+  padding:9px 16px; font-weight:800; font-size:13px; cursor:pointer; transition:.15s;
+}
+.btn-book:hover{filter:brightness(1.12); transform:translateY(-1px)}
+.vb{display:inline-block; font-size:10.5px; font-weight:800; color:var(--green); margin-left:7px;
+  background:rgba(52,211,153,.12); padding:3px 9px; border-radius:999px; border:1px solid rgba(52,211,153,.3)}
+
+/* ---------- WHATSAPP MODAL ---------- */
+.ovl{display:none; position:fixed; inset:0; background:rgba(4,8,18,.72); z-index:60;
+  align-items:center; justify-content:center; padding:18px; backdrop-filter:blur(6px)}
+.ovl.open{display:flex}
+.phone{
+  width:375px; max-width:100%; height:620px; background:#0f1b12; border-radius:26px; overflow:hidden;
+  display:flex; flex-direction:column; box-shadow:0 30px 80px rgba(0,0,0,.6);
+  border:1px solid rgba(255,255,255,.12); animation:rise .3s ease both;
+}
+.ph-head{background:#111b16; padding:14px 18px; display:flex; align-items:center; gap:11px; border-bottom:1px solid rgba(255,255,255,.08)}
+.ph-head .av{width:38px; height:38px; border-radius:50%; background:linear-gradient(135deg,#25d366,#128c7e);
+  display:flex; align-items:center; justify-content:center; font-weight:800; color:#04150e}
+.ph-head .nm{font-weight:700; font-size:14px; color:#eaf5ee}
+.ph-head .st{font-size:11px; color:#25d366}
+.x{margin-left:auto; background:none; border:none; color:#9fb3a5; font-size:19px; cursor:pointer}
+.chat2{flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:8px;
+  background-image:radial-gradient(rgba(255,255,255,.03) 1px, transparent 1px); background-size:22px 22px}
+.m2{max-width:84%; padding:10px 13px; border-radius:13px; font-size:13.5px; white-space:pre-line; animation:rise .3s ease both}
+.m2.b{background:#1e2b22; color:#e6efe8; border-top-left-radius:4px; align-self:flex-start}
+.m2.u{background:#0e5c3a; color:#eaf5ee; border-top-right-radius:4px; align-self:flex-end}
+.qrow{display:flex; flex-wrap:wrap; gap:7px; padding:11px 16px; background:#111b16; border-top:1px solid rgba(255,255,255,.07)}
+.q2{background:#13231a; color:#4be38a; border:1px solid rgba(37,211,102,.4); border-radius:999px;
+  padding:7px 14px; font-size:12.5px; cursor:pointer; font-weight:600}
+.q2:hover{background:#1a3325}
+
+footer{margin:64px 0 44px; text-align:center; color:var(--muted); font-size:12.5px}
+footer b{color:var(--acc2)}
+
+/* ---------- ROLE SWITCHER ---------- */
+.roles{display:flex; gap:8px; background:var(--card); border:1px solid var(--line);
+  border-radius:999px; padding:5px; backdrop-filter:blur(12px)}
+.rolebtn{border:none; background:transparent; color:var(--muted); font-weight:700; font-size:12.5px;
+  padding:8px 15px; border-radius:999px; cursor:pointer; transition:.2s; display:flex; align-items:center; gap:7px}
+.rolebtn.on{background:linear-gradient(120deg,#2563eb,#4f8cff); color:#fff; box-shadow:0 4px 14px rgba(37,99,235,.4)}
+.rolebtn:not(.on):hover{color:var(--ink); background:rgba(255,255,255,.06)}
+
+/* ---------- ROLE DASHBOARDS ---------- */
+.dash{display:none; margin:56px 0 0}
+.dash.show{display:block; animation:rise .5s ease both}
+.dash-head{display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:6px}
+.dash-head .ic{width:46px; height:46px; border-radius:14px; display:flex; align-items:center;
+  justify-content:center; font-size:22px; flex-shrink:0}
+.dash-head h3{font-size:24px; font-weight:800}
+.dash-head .ds{font-size:13px; color:var(--muted)}
+.dash-grid{display:grid; gap:14px; margin-top:20px}
+.cols-4{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.cols-2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.panel{background:var(--card); border:1px solid var(--line); border-radius:20px; padding:20px;
+  backdrop-filter:blur(12px)}
+.panel h4{font-size:14px; font-weight:800; margin-bottom:12px; display:flex; align-items:center; gap:8px}
+.panel h4 .rr{margin-left:auto; font-size:11px; font-weight:700; color:var(--muted)}
+.kpi .big{font-size:30px; font-weight:800}
+.kpi .cap{font-size:12px; color:var(--muted); margin-top:3px}
+.trend{font-size:11.5px; font-weight:800; margin-top:7px}
+.up{color:var(--green)} .down{color:var(--red)}
+
+/* district table */
+.trow{display:flex; align-items:center; gap:12px; padding:9px 0; border-bottom:1px solid rgba(255,255,255,.06); font-size:13.5px}
+.trow:last-child{border-bottom:none}
+.trow .dn{min-width:96px; font-weight:700}
+.trow .db{flex:1; height:8px; border-radius:4px; background:rgba(255,255,255,.08); overflow:hidden}
+.trow .db i{display:block; height:100%; border-radius:4px; transition:width 1.2s cubic-bezier(.3,.8,.3,1)}
+.trow .dv{min-width:74px; text-align:right; font-weight:700; color:var(--acc2)}
+.trow .dl{min-width:64px; text-align:right; font-size:12px; font-weight:800}
+.hi{color:var(--green)} .lo{color:var(--gold)}
+
+/* AI insight card */
+.insight{
+  background:linear-gradient(135deg,rgba(79,140,255,.14),rgba(244,114,182,.10));
+  border:1px solid rgba(79,140,255,.35); border-radius:16px; padding:15px 17px;
+  font-size:13.5px; margin-top:12px; line-height:1.6;
+}
+.insight b{color:var(--acc2)}
+.insight .tag{display:inline-block; font-size:10px; letter-spacing:1.5px; font-weight:800;
+  color:var(--pink); margin-bottom:6px}
+
+/* charts (CSS bars) */
+.bars{display:flex; align-items:flex-end; gap:8px; height:130px; padding-top:6px}
+.bars .b{flex:1; border-radius:6px 6px 3px 3px; position:relative; transition:height 1.2s cubic-bezier(.3,.8,.3,1);
+  background:linear-gradient(180deg,var(--acc2),rgba(79,140,255,.35)); min-height:6px}
+.bars .b.gd{background:linear-gradient(180deg,var(--gold),rgba(251,191,36,.3))}
+.bars .b .v{position:absolute; top:-18px; left:0; right:0; text-align:center; font-size:10.5px; font-weight:700; color:var(--muted)}
+.bars .b .lb{position:absolute; bottom:-20px; left:0; right:0; text-align:center; font-size:10px; color:var(--muted)}
+.bars-wrap{padding-bottom:24px}
+
+/* verification queue */
+.vrow{display:flex; align-items:center; gap:12px; padding:11px 0; border-bottom:1px solid rgba(255,255,255,.06); font-size:13.5px}
+.vrow:last-child{border-bottom:none}
+.vrow .vi{flex:1}
+.vrow .vi .vn{font-weight:700}
+.vrow .vi .vl{font-size:11.5px; color:var(--muted)}
+.btn-ok{background:rgba(52,211,153,.15); color:var(--green); border:1px solid rgba(52,211,153,.4);
+  border-radius:9px; padding:6px 13px; font-weight:800; font-size:12px; cursor:pointer}
+.btn-no{background:rgba(251,113,133,.12); color:var(--red); border:1px solid rgba(251,113,133,.35);
+  border-radius:9px; padding:6px 11px; font-weight:800; font-size:12px; cursor:pointer}
+.btn-ok:hover,.btn-no:hover{filter:brightness(1.3)}
+.pillpend{font-size:10px; font-weight:800; color:var(--gold); background:rgba(251,191,36,.12);
+  padding:3px 9px; border-radius:999px; border:1px solid rgba(251,191,36,.3)}
+
+/* business owner */
+.listing-card{display:flex; gap:14px; align-items:center; flex-wrap:wrap}
+.listing-card .thumb{width:58px; height:58px; border-radius:14px; display:flex; align-items:center;
+  justify-content:center; font-size:26px; background:rgba(255,255,255,.08); border:1px solid var(--line)}
+.listing-card .meta{flex:1; min-width:170px}
+.listing-card .meta .mn{font-weight:800; font-size:16px}
+.listing-card .meta .ms{font-size:12px; color:var(--muted); margin-top:2px}
+.complete{margin-top:8px}
+.complete .cbar{height:7px; border-radius:4px; background:rgba(255,255,255,.08); overflow:hidden; margin-top:5px}
+.complete .cbar i{display:block; height:100%; border-radius:4px;
+  background:linear-gradient(90deg,#f59e0b,var(--gold)); transition:width 1.2s}
+.bk{display:flex; justify-content:space-between; align-items:center; padding:10px 0;
+  border-bottom:1px solid rgba(255,255,255,.06); font-size:13.5px}
+.bk:last-child{border-bottom:none}
+.bk .who{font-weight:700}
+.bk .when{font-size:11.5px; color:var(--muted)}
+.bk .amt{font-weight:800; color:var(--green)}
+.tip{display:flex; gap:10px; align-items:flex-start; padding:10px 0; font-size:13px; border-bottom:1px solid rgba(255,255,255,.06)}
+.tip:last-child{border-bottom:none}
+.tip .ti{font-size:16px}
+.btn-line{background:rgba(255,255,255,.07); border:1px solid var(--line); color:var(--ink);
+  border-radius:10px; padding:8px 15px; font-size:12.5px; font-weight:700; cursor:pointer}
+.btn-line:hover{background:rgba(255,255,255,.13)}
+
+/* ---------- THEME (LIGHT MODE) ---------- */
+body.light{ --bg:#f2f5fc; --bg2:#ffffff; --card:#ffffff; --card2:#f0f4fb;
+  --line:#dbe3f0; --ink:#141c33; --muted:#5b6a8c;
+  --acc:#2563eb; --acc2:#0891b2; }
+body.light .grain{background-image:radial-gradient(rgba(20,28,51,.06) 1px, transparent 1px)}
+body.light .aura::before{background:#93b4ff} body.light .aura::after{background:#a5e7f5}
+body.light h1{background:linear-gradient(120deg,#16234d 30%,#2563eb 70%,#0891b2); -webkit-background-clip:text; background-clip:text}
+body.light .brand .logo{color:#16234d}
+body.light .stat, body.light .rail, body.light .ai-card, body.light .icard, body.light .ocard,
+body.light .panel, body.light .leg, body.light .roles{
+  background:#ffffff; border-color:#dbe3f0; box-shadow:0 6px 22px rgba(30,50,100,.08)}
+body.light .bubble.bot{background:#f0f4fb; color:#141c33}
+body.light .bubble.me{color:#fff}
+body.light .mtag{background:#eef2fb; color:#31406b}
+body.light .phone{background:#f7f9f4}
+body.light .ph-head{background:#eaf2ec}
+body.light .ph-head .nm{color:#15241a}
+body.light .chat2{background-image:radial-gradient(rgba(0,0,0,.04) 1px, transparent 1px)}
+body.light .m2.b{background:#ffffff; color:#1a2b20; border:1px solid #e2e8df}
+body.light .m2.u{background:#128c5a; color:#fff}
+body.light .q2{background:#fff; border-color:#b5e3c8; color:#0e7a52}
+body.light .qrow{background:#eaf2ec}
+body.light .stn .dot{background:#fff}
+body.light .ai-orb::after{background:#fff}
+body.light .insight{background:linear-gradient(135deg,#eaf1ff,#fdeef7); border-color:#c9d9ff}
+body.light .insight b{color:#2563eb}
+body.light .bars .b{background:linear-gradient(180deg,#0ea5e9,#bfdbfe)}
+body.light .bars .b.gd{background:linear-gradient(180deg,#f59e0b,#fde68a)}
+body.light .bars .b .v, body.light .bars .b .lb{color:#5b6a8c}
+
+/* ---------- AUTH MODALS ---------- */
+.authovl{display:none; position:fixed; inset:0; background:rgba(4,8,18,.75); z-index:70;
+  align-items:center; justify-content:center; padding:18px; backdrop-filter:blur(8px)}
+.authovl.open{display:flex}
+.authcard{
+  width:420px; max-width:100%; background:var(--bg2); border:1px solid var(--line);
+  border-radius:24px; padding:30px 28px; box-shadow:0 30px 90px rgba(0,0,0,.55);
+  animation:rise .3s ease both; position:relative;
+}
+.authcard h3{font-size:22px; font-weight:800; margin-bottom:4px}
+.authcard .as{font-size:13px; color:var(--muted); margin-bottom:20px}
+.afield{margin-bottom:14px}
+.afield label{display:block; font-size:11.5px; font-weight:800; letter-spacing:.6px; text-transform:uppercase;
+  color:var(--muted); margin-bottom:6px}
+.afield input, .afield select{
+  width:100%; padding:12px 14px; border-radius:11px; border:1.5px solid var(--line);
+  background:var(--card); color:var(--ink); font-size:14px; font-family:inherit;
+}
+.afield input:focus, .afield select:focus{outline:2px solid var(--acc); border-color:var(--acc)}
+.btn-primary{
+  width:100%; padding:13px; border:none; border-radius:12px; font-size:15px; font-weight:800;
+  cursor:pointer; color:#fff; background:linear-gradient(120deg,#2563eb,#4f8cff);
+  box-shadow:0 8px 24px rgba(37,99,235,.35); margin-top:6px; transition:.15s;
+}
+.btn-primary:hover{filter:brightness(1.1)}
+.btn-primary.green{background:linear-gradient(120deg,#059669,#10b981); box-shadow:0 8px 24px rgba(5,150,105,.3)}
+.authswap{text-align:center; font-size:13px; color:var(--muted); margin-top:14px}
+.authswap a{color:var(--acc2); cursor:pointer; font-weight:700}
+.autherr{display:none; background:rgba(251,113,133,.12); border:1px solid rgba(251,113,133,.4);
+  color:var(--red); font-size:12.5px; padding:9px 12px; border-radius:10px; margin-bottom:12px}
+.authok{display:none; background:rgba(52,211,153,.1); border:1px solid rgba(52,211,153,.4);
+  color:var(--green); font-size:13px; padding:12px 14px; border-radius:11px; margin-bottom:12px; line-height:1.55}
+.authx{position:absolute; top:16px; right:18px; background:none; border:none; color:var(--muted);
+  font-size:19px; cursor:pointer}
+.two{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+.badgestatus{display:inline-block; font-size:10px; font-weight:800; padding:3px 10px; border-radius:999px; margin-left:8px; vertical-align:middle}
+.bs-live{color:var(--green); background:rgba(52,211,153,.12); border:1px solid rgba(52,211,153,.3)}
+.bs-pend{color:var(--gold); background:rgba(251,191,36,.12); border:1px solid rgba(251,191,36,.3)}
+.divider{height:1px; background:linear-gradient(90deg,transparent,var(--line),transparent); margin:52px 0 0}
+@media(max-width:640px){ .railline{height:170px} .stn{width:74px} .stn .op{display:none} }
+</style>
+</head>
+<body>
+<div class="aura"></div><div class="grain"></div>
+
+<div class="wrap">
+  <header>
+    <div class="nav">
+      <div class="brand"><div class="logo">🚆</div> Jelajah Johor</div>
+      <button class="lang" id="themeBtn" onclick="toggleTheme()" title="Dark / Light mode">🌙</button>
+      <button class="lang" id="langBtn" onclick="toggleLang()">🌐 EN</button>
+      <div class="roles" id="roles">
+        <button class="rolebtn on" onclick="setRole('public', this)">🧳 <span data-i18n="rolePublic">Public</span></button>
+        <button class="rolebtn" onclick="guardRole('gov', this)">🏛️ <span data-i18n="roleGov">Government</span></button>
+        <button class="rolebtn" onclick="guardRole('biz', this)">🏪 <span data-i18n="roleBiz">Business</span></button>
+      </div>
+      <button class="lang" id="userBtn" onclick="showLogin()" data-i18n="navLogin">Login</button>
+    </div>
+    <div class="h-badge"><span class="pulse"></span> PROBLEM STATEMENT 4 · TOURISM, HOSPITALITY &amp; MICE</div>
+    <h1>Johor doesn't end<br>where the city <span class="grad">does.</span></h1>
+    <p class="sub">The first AI journey designer built around <b style="color:var(--gold)">dwell time</b> — turning free hours between ETS rides, hospital visits and meetings into real spending at verified small operators along the line.</p>
+    <div class="stats">
+      <div class="stat"><div class="n" id="st1">0</div><div class="l">Towns connected on the ETS line</div></div>
+      <div class="stat"><div class="n" id="st2">0</div><div class="l">Verified small operators</div></div>
+      <div class="stat"><div class="n" id="st3">0</div><div class="l">RM routed to rural operators</div></div>
+      <div class="stat"><div class="n" id="st4">0</div><div class="l">Avg. operator income uplift</div></div>
+    </div>
+  </header>
+
+  <!-- RAIL MAP -->
+  <section class="map-sec">
+    <div class="sec-tag">The Line</div>
+    <div class="sec-title">One train line. Eight hidden worlds.</div>
+    <div class="rail">
+      <div class="railline" id="railline">
+        <div class="track"></div>
+        <div class="train" id="train">🚄<span class="wake"></span></div>
+      </div>
+      <div style="font-size:12.5px;color:var(--muted)">👆 Tap a station to preview what's hidden there</div>
+    </div>
+  </section>
+
+  <!-- AI CONCIERGE -->
+  <section class="ai-sec">
+    <div class="sec-tag" style="text-align:center">The Experience</div>
+    <div class="sec-title" style="text-align:center">Meet Jelajah — your AI journey designer</div>
+    <div class="ai-card">
+      <div class="ai-head">
+        <div class="ai-orb"></div>
+        <div><div class="t">Jelajah AI</div><div class="s">Dwell-time itinerary engine · ETS timetable synced</div></div>
+        <div class="ai-status"><span class="d"></span> LIVE</div>
+      </div>
+      <div class="chatbody" id="chatbody"></div>
+      <div class="quickrow" id="quickrow"></div>
+      <div class="itin" id="itin">
+        <div class="itin-head">
+          <h3 id="itTitle"></h3>
+          <button class="qbtn" onclick="resetChat()">↺ Plan another</button>
+        </div>
+        <div class="chip-row" id="itChips"></div>
+        <div class="legs" id="legs"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- IMPACT -->
+  <section class="impact">
+    <div class="sec-tag" style="text-align:center">Why It Matters</div>
+    <div class="sec-title" style="text-align:center">Every itinerary redirects spending</div>
+    <div class="igrid">
+      <div class="icard ic1"><div class="big" data-count="71" data-suffix="%">0%</div><div class="cap">of a rural itinerary's cost goes directly to small operators</div><div class="bar"><i data-w="71"></i></div></div>
+      <div class="icard ic2"><div class="big" data-count="8" data-suffix="">0</div><div class="cap">towns unlocked: Segamat · Kluang · Kulai · Muar &amp; beyond</div><div class="bar"><i data-w="80"></i></div></div>
+      <div class="icard ic3"><div class="big" data-count="0" data-prefix="RM " data-suffix="" data-final="2,400,000">RM 0</div><div class="cap">projected visitor spending redirected per year at 5% adoption</div><div class="bar"><i data-w="62"></i></div></div>
+      <div class="icard ic4"><div class="big" data-count="120" data-suffix="+">0</div><div class="cap">unlisted operators onboarded free via WhatsApp in pilot phase</div><div class="bar"><i data-w="86"></i></div></div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- ========== GOVERNMENT DASHBOARD ========== -->
+  <section class="dash" id="dash-gov">
+    <div class="dash-head">
+      <div class="ic" style="background:rgba(79,140,255,.15); border:1px solid rgba(79,140,255,.4)">🏛️</div>
+      <div>
+        <h3>Government Command Centre</h3>
+        <div class="ds">For Tourism Johor, district councils &amp; agency partners — live visibility of visitor spending distribution</div>
+      </div>
+      <span class="pillpend" style="margin-left:auto">PILOT DATA · JOHOR 2026</span>
+    </div>
+
+    <div class="dash-grid cols-4">
+      <div class="panel kpi"><div class="big" style="color:var(--acc2)">RM 2.4M</div><div class="cap">Visitor spending routed to small operators (YTD)</div><div class="trend up">▲ 38% vs last year</div></div>
+      <div class="panel kpi"><div class="big" style="color:var(--gold)">120+</div><div class="cap">Operators onboarded across 6 districts</div><div class="trend up">▲ 26 this month</div></div>
+      <div class="panel kpi"><div class="big" style="color:var(--green)">8 → 14</div><div class="cap">Towns receiving tourist spending since launch</div><div class="trend up">▲ target: 20 by 2027</div></div>
+      <div class="panel kpi"><div class="big" style="color:var(--pink)">62%</div><div class="cap">Medical visitors who took a Jelajah Johor itinerary</div><div class="trend up">▲ 9% vs last quarter</div></div>
+    </div>
+
+    <div class="dash-grid cols-2">
+      <div class="panel">
+        <h4>📍 Spending Distribution by District <span class="rr">share of rural spend</span></h4>
+        <div id="govDist"></div>
+        <div class="insight"><span class="tag">✦ BEYOND AI POLICY INSIGHT</span><br>
+          Kluang captures the most rural spending because station-adjacent operators convert walk-ins best. <b>Recommendation:</b> prioritise Segamat &amp; Batu Pahat onboarding — same rail access, only 11% of spend — highest ROI for the next outreach cycle.</div>
+      </div>
+      <div class="panel bars-wrap">
+        <h4>📈 Monthly Rural Spending Routed (RM '000)</h4>
+        <div class="bars" id="govBars"></div>
+      </div>
+    </div>
+
+    <div class="dash-grid cols-2">
+      <div class="panel">
+        <h4>🛡️ Operator Verification Queue <span class="rr">district council review</span></h4>
+        <div id="govQueue"></div>
+        <div style="font-size:12px; color:var(--muted); margin-top:10px">AI pre-screens listings (photo check, price sanity, duplicate detection) — councils only confirm. Average review time: <b style="color:var(--green)">1.2 days</b>.</div>
+      </div>
+      <div class="panel">
+        <h4>🎯 Programme KPIs vs Visit Johor 2027 Targets</h4>
+        <div id="govKpi"></div>
+        <div class="insight"><span class="tag">✦ BEYOND AI POLICY INSIGHT</span><br>
+          RTS Link opening will concentrate arrivals in JB Sentral. <b>Recommendation:</b> pre-onboard 50 operators in Kulai &amp; Kluang before Q2 2027 so the first wave of RTS visitors sees rural options on arrival.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== BUSINESS OWNER DASHBOARD ========== -->
+  <section class="dash" id="dash-biz">
+    <div class="dash-head">
+      <div class="ic" style="background:rgba(251,191,36,.15); border:1px solid rgba(251,191,36,.4)">🏪</div>
+      <div>
+        <h3>Business Owner Studio</h3>
+        <div class="ds">Your listing, bookings and income — managed entirely through WhatsApp, zero fees</div>
+      </div>
+      <button class="btn-line" style="margin-left:auto" onclick="openWa(1)">💬 Open WhatsApp Assistant</button>
+    </div>
+
+    <div class="dash-grid cols-4">
+      <div class="panel kpi"><div class="big" style="color:var(--gold)">RM 3,480</div><div class="cap">Income this month from Jelajah Johor bookings</div><div class="trend up">▲ 42% vs last month</div></div>
+      <div class="panel kpi"><div class="big" style="color:var(--acc2)">87</div><div class="cap">Bookings received (this month)</div><div class="trend up">▲ 23 last month</div></div>
+      <div class="panel kpi"><div class="big" style="color:var(--green)">4.9★</div><div class="cap">Average rating from visitors</div><div class="trend up">▲ 61 reviews</div></div>
+      <div class="panel kpi"><div class="big" style="color:var(--pink)">0%</div><div class="cap">Commission charged by Jelajah Johor — forever</div><div class="trend up">You keep everything</div></div>
+    </div>
+
+    <div class="dash-grid cols-2">
+      <div class="panel">
+        <h4>🏪 Your Listing <span class="rr">the only "website" you need</span></h4>
+        <div class="listing-card">
+          <div class="thumb">🍛</div>
+          <div class="meta">
+            <div class="mn">Warung Kak Pah — Lakam</div>
+            <div class="ms">Food · Kluang town · ✔ Verified by Kluang District Council</div>
+            <div class="complete">
+              <div style="font-size:11.5px; color:var(--muted)">Listing strength — <b style="color:var(--gold)">add 2 photos to reach 100%</b></div>
+              <div class="cbar"><i style="width:78%"></i></div>
+            </div>
+          </div>
+        </div>
+        <div class="insight"><span class="tag">✦ BEYOND AI COACH</span><br>
+          Listings with 4+ photos get <b>3.1× more bookings</b>. Visitors from JB most often book you on <b>Saturdays, 12–2pm</b>. Consider a "weekend set" price — I can draft it for you in WhatsApp.</div>
+        <div style="display:flex; gap:9px; margin-top:13px; flex-wrap:wrap">
+          <button class="btn-line" onclick="openWa(1)">✏️ Edit via WhatsApp</button>
+          <button class="btn-line" onclick="openWa(1)">📸 Add photos</button>
+          <button class="btn-line" onclick="openWa(1)">📊 My stats</button>
+        </div>
+      </div>
+      <div class="panel">
+        <h4>🔔 Recent Bookings</h4>
+        <div id="bizBookings"></div>
+      </div>
+    </div>
+
+    <div class="dash-grid cols-2">
+      <div class="panel">
+        <h4>💵 Payouts &amp; Income</h4>
+        <div id="bizPayouts"></div>
+        <div style="font-size:12px; color:var(--muted); margin-top:10px">Paid instantly to your bank account via QR / FPX. No commission, no subscription — <b style="color:var(--gold)">100% of every booking is yours</b>.</div>
+      </div>
+      <div class="panel bars-wrap">
+        <h4>📈 Your Bookings This Week</h4>
+        <div class="bars" id="bizBars"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- OPERATORS -->
+  <section class="ops-sec" id="sec-ops">
+    <div class="sec-tag" style="text-align:center">The Marketplace</div>
+    <div class="sec-title" style="text-align:center">Hidden gems, now visible</div>
+    <div class="ogrid" id="ogrid"></div>
+  </section>
+
+  <footer>
+    <b>Jelajah Johor</b> · Johor Innovation Challenge — Problem Statement 4: Connecting visitors in Johor<br>
+    Discover Johor by dwell time, not destination.
+  </footer>
+</div>
+
+<!-- ========== AUTH: LOGIN ========== -->
+<div class="authovl" id="authOvl">
+  <div class="authcard">
+    <button class="authx" onclick="closeAuth()">✕</button>
+    <div id="loginPane">
+      <h3 data-i18n="loginTitle">Login</h3>
+      <p class="as" data-i18n="loginSub">Government &amp; Business Owner access. Public users don't need an account.</p>
+      <div class="autherr" id="authErr"></div>
+      <div class="afield">
+        <label data-i18n="fEmail">Email</label>
+        <input type="text" id="aEmail" placeholder="you@johor.gov.my">
+      </div>
+      <div class="afield">
+        <label data-i18n="fPass">Password</label>
+        <input type="password" id="aPass" placeholder="••••••••">
+      </div>
+      <button class="btn-primary" onclick="doLogin()" data-i18n="btnLogin">Login</button>
+      <div class="authswap"><span data-i18n="noAcc">New business owner?</span> <a onclick="swapAuth('register')" data-i18n="regHere">Register your business</a></div>
+      <div class="authswap" style="font-size:11.5px; opacity:.75">Demo: gov@johor.gov.my / demo123 · biz@kluang.my / demo123</div>
+    </div>
+
+    <div id="regPane" style="display:none">
+      <h3 data-i18n="regTitle">Register Your Business</h3>
+      <p class="as" data-i18n="regSub">Free. We auto-generate your listing — the district council approves it before you go live.</p>
+      <div class="authok" id="regOk"></div>
+      <div id="regForm">
+        <div class="afield">
+          <label data-i18n="fBName">Business name</label>
+          <input type="text" id="rName" data-ph="phBName">
+        </div>
+        <div class="two">
+          <div class="afield">
+            <label data-i18n="fCat">Category</label>
+            <select id="rCat">
+              <option>Food</option><option>Nature</option><option>Culture</option><option>Family</option>
+            </select>
+          </div>
+          <div class="afield">
+            <label data-i18n="fLoc">Location (ETS line)</label>
+            <select id="rLoc">
+              <option>JB Sentral</option><option>Kulai</option><option>Kluang</option>
+              <option>Batu Pahat</option><option>Muar</option><option>Segamat</option><option>Gemas</option>
+            </select>
+          </div>
+        </div>
+        <div class="afield">
+          <label data-i18n="fDesc">Describe your activity</label>
+          <input type="text" id="rDesc" data-ph="phDesc">
+        </div>
+        <div class="two">
+          <div class="afield">
+            <label data-i18n="fPrice">Price (RM)</label>
+            <input type="text" id="rPrice" placeholder="e.g. RM 10–20">
+          </div>
+          <div class="afield">
+            <label data-i18n="fOwner">Owner name</label>
+            <input type="text" id="rOwner" placeholder="e.g. Puan Aminah">
+          </div>
+        </div>
+        <div class="afield">
+          <label data-i18n="fWa">WhatsApp number</label>
+          <input type="text" id="rWa" placeholder="+60 12-345 6789">
+        </div>
+        <button class="btn-primary green" onclick="doRegister()" data-i18n="btnRegister">Submit for Approval</button>
+        <div class="authswap"><span data-i18n="haveAcc">Already registered?</span> <a onclick="swapAuth('login')" data-i18n="loginHere">Login</a></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- WHATSAPP -->
+<div class="ovl" id="ovl">
+  <div class="phone">
+    <div class="ph-head">
+      <div class="av">JB</div>
+      <div><div class="nm" id="phName">Jelajah Johor Assistant</div><div class="st">online · replies instantly</div></div>
+      <button class="x" onclick="closeWa()">✕</button>
+    </div>
+    <div class="chat2" id="chat2"></div>
+    <div class="qrow" id="qrow2"></div>
+  </div>
+</div>
+
+<script>
+/* ============ DATA ============ */
+const STATIONS = [
+  {nm:"JB Sentral", op:"Gateway · RTS + ETS", x:6,  gem:"Street food night walk"},
+  {nm:"Kulai",      op:"3 hidden gems",       x:20, gem:"Gunung Pulai waterfalls"},
+  {nm:"Kluang",     op:"5 hidden gems",       x:36, gem:"Rail Coffee since 1938"},
+  {nm:"Batu Pahat", op:"4 hidden gems",       x:52, gem:"Pantai Minyak Beku"},
+  {nm:"Muar",       op:"6 hidden gems",       x:68, gem:"Heritage shophouses"},
+  {nm:"Segamat",    op:"4 hidden gems",       x:84, gem:"Durian orchards"},
+  {nm:"Gemas",      op:"Line junction",       x:95, gem:"Royal town trails"},
+];
+const OPS = [
+  {cat:"Food",    c:"#fbbf24", name:"Kluang Rail Coffee (Original)", loc:"Kluang · 4 min from platform", p:"Floor-seated coffee ritual since 1938. Toast, half-boiled eggs, history in every cup.", price:"RM 8–15"},
+  {cat:"Food",    c:"#fb7185", name:"Warung Kak Pah — Lakam", loc:"Kluang town", p:"Kluang's signature fish-head dish that never made it onto the big food apps — until today.", price:"RM 12–25"},
+  {cat:"Nature",  c:"#34d399", name:"Zenxin Organic Park", loc:"Kluang · 15 min drive", p:"Walk organic farm rows, pick your own vegetables. Gentle outdoor activity for medical visitors.", price:"RM 5 entry"},
+  {cat:"Culture", c:"#f472b6", name:"Ulu Endau Homestay & Batik", loc:"Segamat district", p:"Hands-on batik canting with village host Ibu Ros, plus kampung lunch. Listed nowhere else — until now.", price:"RM 45/pax"},
+  {cat:"Food",    c:"#fbbf24", name:"Segamat Durian Orchard Trail", loc:"Segamat", p:"Farmer En. Zul's orchard. Taste Musang King straight from the tree, Nov–Feb season.", price:"RM 30/pax"},
+  {cat:"Nature",  c:"#34d399", name:"Gunung Pulai Fruit Farm Loop", loc:"Kulai · 12 min drive", p:"Gentle 4 km orchard & waterfall loop with local guide Ahmad. Station pickup included.", price:"RM 25/pax"},
+  {cat:"Culture", c:"#f472b6", name:"Bandar Maharani Heritage Walk", loc:"Muar", p:"Self-guided walk of pre-war shophouses, ending at a riverside family otak-otak stall.", price:"Free"},
+  {cat:"Family",  c:"#22d3ee", name:"Firefly Cruise Co-op", loc:"Sungai Sarang Buaya, Muar", p:"Evening firefly boat rides run by a fishermen's cooperative. Booked only via WhatsApp — until now.", price:"RM 20/pax"},
+];
+const ITINS = {
+  medical:{
+    title:"🩺 Your 5-hour Kluang food escape",
+    chips:[["b","Fits return ETS + 45 min buffer"],["g","RM routed: 100% rural"],["p","Medical-visitor friendly"]],
+    legs:[
+      {t:"12:30", ttl:"Pickup near Hospital Sultanah Aminah", d:"Grab to JB Sentral synced with your return ETS — Jelajah Johor tracks train delays live.", m:["🚗 25 min · RM 30 shared"]},
+      {t:"13:10", ttl:"ETS JB Sentral → Kluang", d:"Booked in-app around your free hours. Wi-Fi and plug points onboard.", m:["🚆 1h 05m · RM 17"]},
+      {t:"14:20", ttl:"Kluang Rail Coffee (Original)", d:"The floor-seating ritual, since 1938. Verified with Kluang District Council. Show your app QR — for the operator, this is the first time they can count JB visitors.", m:["☕ 1h · RM 8–15"], v:true},
+      {t:"15:30", ttl:"Warung Kak Pah — Lakam", d:"The signature dish the big apps never list. Ibu Pah has now hosted 40+ Jelajah Johor visitors.", m:["🍽️ 1h · RM 12–25"], v:true},
+      {t:"16:50", ttl:"ETS back to JB", d:"Arrive 17:55. Return pickup drops you at the hospital before evening medication time.", m:["🚆 1h 05m · RM 17"]},
+    ]
+  },
+  leisure:{
+    title:"🌤️ Your 5-hour Muar heritage & food loop",
+    chips:[["b","Offline-ready itinerary"],["g","RM routed: RM 15 of RM 40"],["p","BM / English audio"]],
+    legs:[
+      {t:"09:00", ttl:"JB Sentral → KTM shuttle to Muar", d:"Transit planned in-app; ticket + walking route cached for offline use.", m:["🚆 1h 40m · RM 9"]},
+      {t:"10:45", ttl:"Bandar Maharani Heritage Walk", d:"Pre-war shophouses and river views. Free self-guided audio in BM & English.", m:["🚶 1h 30m · Free"], v:true},
+      {t:"12:30", ttl:"Riverside otak-otak family stall", d:"A verified micro-operator serving Muar for 30 years. Pay via QR — their first digital payment channel.", m:["🍢 1h · RM 10–18"], v:true},
+      {t:"13:45", ttl:"Golden hour at Tanjung Emas", d:"Riverfront stroll. Jelajah Johor pings you 30 minutes before your shuttle.", m:["🌳 45 min · Free"]},
+      {t:"14:40", ttl:"KTM shuttle back", d:"Arrive ~16:30 with buffer before evening plans.", m:["🚆 1h 40m · RM 9"]},
+    ]
+  },
+  nature:{
+    title:"🌿 Your 5-hour Gunung Pulai nature morning",
+    chips:[["b","100% spending → rural operators"],["g","Family friendly"],["p","Guide speaks BM & English"]],
+    legs:[
+      {t:"08:30", ttl:"Kulai station pickup by guide Ahmad", d:"Local guide verified with the Kulai community office. He texts you the night before.", m:["🚗 12 min · Included"]},
+      {t:"09:00", ttl:"Gunung Pulai orchard & waterfall loop", d:"Gentle 4 km trail through durian and rambutan orchards. Seasonal fruit tasting included.", m:["🥾 3h · RM 25"], v:true},
+      {t:"12:15", ttl:"Farm lunch under the shed", d:"A kampung spread cooked by Ahmad's family — a meal no restaurant app lists.", m:["🍛 1h · RM 15"], v:true},
+      {t:"13:30", ttl:"Drop back at Kulai station", d:"Ahmad rates the route difficulty in-app — data that improves every future itinerary.", m:["🚗 12 min · Included"]},
+    ]
+  },
+  deep:{
+    title:"🌙 Your 2-day Segamat deep dive",
+    chips:[["b","RM 135 of RM 190 goes to hosts (71%)"],["g","3 operators, 1 trip"],["p","Homestay verified"]],
+    legs:[
+      {t:"Day 1 · 10:00", ttl:"Arrive Segamat by ETS", d:"Check into Ulu Endau Homestay — booked in-app. Host Ibu Ros meets you at the station.", m:["🛏️ RM 90/night"], v:true},
+      {t:"Day 1 · 14:00", ttl:"Batik canting workshop", d:"Hands-on wax painting with Ibu Ros, kampung lunch included. Your piece is yours to keep.", m:["🎨 3h · RM 45"], v:true},
+      {t:"Day 1 · 20:00", ttl:"Kampung dinner & stories", d:"Family dinner on the veranda — the part of Johor no city itinerary ever reaches.", m:["🍚 Included"]},
+      {t:"Day 2 · 09:00", ttl:"Segamat Durian Orchard Trail", d:"Farmer En. Zul walks you through the orchard; in-season tasting Nov–Feb.", m:["🍈 2h · RM 30"], v:true},
+      {t:"Day 2 · 14:30", ttl:"ETS Segamat → JB Sentral", d:"Your feedback is sent to the district council automatically — proof of impact for the operator's next grant application.", m:["🚆 · RM 24"]},
+    ]
+  }
+};
+
+/* ============ RAIL MAP ============ */
+const rail = document.getElementById('railline');
+STATIONS.forEach((s,i)=>{
+  const d = document.createElement('div');
+  d.className = 'stn'; d.style.left = s.x+'%';
+  d.innerHTML = `<div class="dot"></div><div class="nm">${s.nm}</div><div class="op">${s.op}</div>`;
+  d.onclick = ()=> flashStation(s);
+  rail.appendChild(d);
+});
+function flashStation(s){
+  document.querySelectorAll('.stn').forEach(el=>el.classList.remove('hot'));
+  event.currentTarget.classList.add('hot');
+  pushBot(`✨ ${s.nm}: don't miss ${s.gem}. Tap "Design my journey" below and Jelajah will build a route around it.`);
+}
+function moveTrain(pct){ document.getElementById('train').style.left = `calc(${pct}% - 16px)`; }
+moveTrain(6);
+
+/* ============ HERO COUNTERS ============ */
+function countUp(el, target, dur, fmt){
+  const t0 = performance.now();
+  (function tick(now){
+    const p = Math.min((now-t0)/dur, 1);
+    const v = Math.round(target * (1-Math.pow(1-p,3)));
+    el.textContent = fmt(v);
+    if(p<1) requestAnimationFrame(tick);
+  })(t0);
+}
+countUp(document.getElementById('st1'), 8, 1200, v=>v);
+countUp(document.getElementById('st2'), 120, 1400, v=>v+'+');
+countUp(document.getElementById('st3'), 2.4, 1600, v=>'RM '+v.toFixed(1)+'M');
+countUp(document.getElementById('st4'), 71, 1400, v=>v+'%');
+
+/* impact bars + big numbers, triggered on scroll */
+const io = new IntersectionObserver(es=>es.forEach(e=>{
+  if(!e.isIntersecting) return;
+  io.unobserve(e.target);
+  const el = e.target;
+  el.querySelector('.bar i').style.width = el.querySelector('.bar i').dataset.w + '%';
+  const big = el.querySelector('.big');
+  if(big.dataset.final){ // RM 2,400,000 style
+    const target = parseInt(big.dataset.final.replace(/,/g,''));
+    countUp(big, target, 1600, v=>'RM '+v.toLocaleString());
+  } else {
+    countUp(big, +big.dataset.count, 1400, v=>v+(big.dataset.suffix||''));
+  }
+}),{threshold:.4});
+document.querySelectorAll('.icard').forEach(c=>io.observe(c));
+
+/* ============ AI CHAT ============ */
+const chat = document.getElementById('chatbody');
+const qrow = document.getElementById('quickrow');
+let busy = false;
+
+function pushBot(text, done){
+  const b = document.createElement('div');
+  b.className = 'bubble bot'; chat.appendChild(b);
+  if(!done){ // typewriter
+    let i = 0;
+    const caret = '<span class="caret"></span>';
+    b.innerHTML = caret;
+    const iv = setInterval(()=>{
+      i += 2;
+      b.innerHTML = text.slice(0,i) + (i < text.length ? caret : '');
+      if(i >= text.length){ clearInterval(iv); b.textContent = text; }
+    }, 18);
+    return new Promise(r=>setTimeout(r, Math.min(text.length*9+300, 2600)));
+  }
+  b.textContent = text;
+  return Promise.resolve();
+}
+function pushMe(text){
+  const b = document.createElement('div');
+  b.className = 'bubble me'; b.textContent = text;
+  chat.appendChild(b);
+}
+function quick(items){ qrow.innerHTML = items.map(x=>`<button class="qbtn" onclick="pick('${x[0]}','${x[1]}')">${x[1]}</button>`).join(''); }
+
+async function boot(){
+  await pushBot(`Hi! I'm Jelajah ✦ — I design journeys around the one thing every other travel app ignores: how much time you actually have.`, false);
+  await pushBot(`Tell me about your visit. Who am I planning for today?`, false);
+  quick([
+    ['medical','🩺 Medical visitor in JB, 5 hours free'],
+    ['leisure','🌆 Leisure stopover, 5 hours free'],
+    ['nature','🌿 Nature lover at Kulai, 5 hours free'],
+    ['deep','🌙 Weekend explorer, 2 days free'],
+  ]);
+}
+async function pick(key, label){
+  if(busy) return; busy = true;
+  quick([]);
+  pushMe(label);
+  await pushBot(`Got it. Reading the ETS timetable… cross-checking 120 verified operators… checking your return buffer…`, false);
+  moveTrain(STATIONS[Math.min(6, STATIONS.length-1)].x);
+  await pushBot(`Done ✦ Here's your journey — every stop is a verified small operator, and every ringgit leaves the city.`, false);
+  showItin(key);
+  busy = false;
+}
+function showItin(key){
+  const it = ITINS[key];
+  document.getElementById('itTitle').textContent = it.title;
+  document.getElementById('itChips').innerHTML = it.chips.map(c=>`<span class="mchip ${c[0]}">${c[1]}</span>`).join('');
+  document.getElementById('legs').innerHTML = it.legs.map(l=>`
+    <div class="leg">
+      <div class="top"><span class="time">${l.t}</span><span class="ttl">${l.ttl}${l.v?'<span class="vtag">✔ Verified operator</span>':''}</span></div>
+      <div class="dsc">${l.d}</div>
+      <div class="foot">${l.m.map(m=>`<span class="mtag">${m}</span>`).join('')}</div>
+    </div>`).join('');
+  document.getElementById('itin').classList.add('show');
+  document.getElementById('itin').scrollIntoView({behavior:'smooth', block:'start'});
+}
+function resetChat(){
+  document.getElementById('itin').classList.remove('show');
+  chat.innerHTML = ''; moveTrain(6); boot();
+}
+
+/* ============ OPERATOR CARDS ============ */
+document.getElementById('ogrid').innerHTML = OPS.map((o,i)=>`
+  <div class="ocard">
+    <div class="cat" style="color:${o.c}">${o.cat}</div>
+    <div class="nm">${o.name}<span class="vb">✔ Verified</span></div>
+    <div class="lc">📍 ${o.loc}</div>
+    <p class="pp">${o.p}</p>
+    <div class="ft">
+      <span class="pr">${o.price}</span>
+      <button class="btn-book" onclick="openWa(${i})">💬 Book via WhatsApp</button>
+    </div>
+  </div>`).join('');
+
+/* ============ WHATSAPP DEMO ============ */
+const chat2 = document.getElementById('chat2');
+const qrow2 = document.getElementById('qrow2');
+let waTimers = [];
+function m2(who, txt, delay){
+  waTimers.push(setTimeout(()=>{
+    const d = document.createElement('div');
+    d.className = 'm2 ' + who; d.textContent = txt;
+    chat2.appendChild(d); chat2.scrollTop = chat2.scrollHeight;
+  }, delay));
+}
+function q2(items){ qrow2.innerHTML = items.map(x=>`<button class="q2" onclick="waPick('${x}')">${x}</button>`).join(''); }
+function openWa(i){
+  const o = OPS[i];
+  document.getElementById('phName').textContent = o.name;
+  document.getElementById('ovl').classList.add('open');
+  chat2.innerHTML = ''; qrow2.innerHTML = '';
+  m2('b', `Salam! I'm the Jelajah Johor assistant 👋 I get small operators like you listed for FREE — no website, no app, no fees. Just chat.`, 300);
+  m2('b', `First: BM or English?`, 1100);
+  q2(['Bahasa Melayu','English','Book this operator']);
+  window.__op = o;
+}
+function waPick(txt){
+  const o = window.__op;
+  m2('u', txt, 0); q2([]);
+  if(txt === 'Book this operator'){
+    m2('b', `Great choice! ${o.name} (${o.loc}).\nPrice: ${o.price}\nSlots today: 10:00am · 2:30pm · 4:00pm\nWhich suits your free time?`, 600);
+    q2(['10:00am','2:30pm','4:00pm']);
+  } else if(['10:00am','2:30pm','4:00pm'].includes(txt)){
+    m2('b', `Booked ✅ ${o.name} at ${txt}.\nBooking ID: JB-2026-${Math.floor(1000+Math.random()*9000)}.\nThe operator confirms via WhatsApp within 1 hour.`, 600);
+    m2('b', `💡 100% of this payment reaches the operator — Jelajah Johor takes 0% commission. Terima kasih! 🎉`, 1700);
+  } else {
+    const bm = txt === 'Bahasa Melayu';
+    m2('b', bm ? `Bagus! Soalan 1: Apakah aktiviti anda? (makanan / ladang / homestay / kraftangan)` : `Great! Q1: What's your activity? (food / farm / homestay / craft)`, 600);
+    m2('b', bm ? `Soalan 2: Harga dan waktu operasi?` : `Q2: Price range & opening hours?`, 1500);
+    m2('b', bm
+      ? `✅ Siap! Senarai anda dijana automatik:\n\n• ${o.name}\n• ${o.cat} · ${o.price}\n• ${o.loc}\n• Status: Pengesahan majlis daerah (1–2 hari)\n\nAnda kini kelihatan kepada pelawat di seluruh laluan ETS. Kos: RM0 🎉`
+      : `✅ Done! Your listing is auto-generated:\n\n• ${o.name}\n• ${o.cat} · ${o.price}\n• ${o.loc}\n• Status: District council verification (1–2 days)\n\nYou're now visible to visitors along the whole ETS line. Cost: RM0 🎉`, 2700);
+    q2(['Book this operator']);
+  }
+}
+function closeWa(){
+  waTimers.forEach(clearTimeout); waTimers = [];
+  document.getElementById('ovl').classList.remove('open');
+}
+document.getElementById('ovl').addEventListener('click', e=>{ if(e.target.id==='ovl') closeWa(); });
+
+/* ============ ROLE SWITCHING ============ */
+const PUBLIC_SECTIONS = ['sec-ops'];
+function setRole(role, btn){
+  document.querySelectorAll('.rolebtn').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  document.getElementById('dash-gov').classList.toggle('show', role==='gov');
+  document.getElementById('dash-biz').classList.toggle('show', role==='biz');
+  PUBLIC_SECTIONS.forEach(id=>{ document.getElementById(id).style.display = (role==='public') ? '' : 'none'; });
+  document.querySelector('.ai-sec').style.display = (role==='public') ? '' : 'none';
+  document.querySelector('.map-sec').style.display = (role==='public') ? '' : 'none';
+  document.querySelector('.impact').style.display = (role==='public') ? '' : 'none';
+  document.querySelector('.divider').style.display = (role==='public') ? '' : 'none';
+  document.querySelectorAll('.ovl').forEach(o=>o.classList.remove('open'));
+  if(role==='gov') renderGov();
+  if(role==='biz') renderBiz();
+  if(role!=='public') document.getElementById('dash-'+role).scrollIntoView({behavior:'smooth', block:'start'});
+  else window.scrollTo({top:0, behavior:'smooth'});
+}
+
+/* ---------- GOV DATA ---------- */
+function renderGov(){
+  const dists = [
+    ['Kluang', 31, 'RM 744K', 'hi'],
+    ['Kulai', 24, 'RM 576K', 'hi'],
+    ['Muar', 19, 'RM 456K', 'hi'],
+    ['Segamat', 11, 'RM 264K', 'lo'],
+    ['Batu Pahat', 9, 'RM 216K', 'lo'],
+    ['Others', 6, 'RM 144K', 'lo'],
+  ];
+  document.getElementById('govDist').innerHTML = dists.map(d=>`
+    <div class="trow">
+      <span class="dn">${d[0]}</span>
+      <span class="db"><i style="width:${d[1]*2.6}%; background:${d[3]==='hi'?'linear-gradient(90deg,#059669,var(--green))':'linear-gradient(90deg,#d97706,var(--gold))'}"></i></span>
+      <span class="dv">${d[2]}</span>
+      <span class="dl ${d[3]}">${d[3]==='hi'?'strong':'grow'}</span>
+    </div>`).join('');
+
+  const months = [['Jul',180,64],['Aug',210,72],['Sep',195,66],['Oct',260,80],['Nov',310,88],['Dec',395,100]];
+  const mx = 420;
+  document.getElementById('govBars').innerHTML = months.map(m=>`
+    <div class="b ${m[2]>=85?'gd':''}" style="height:${Math.round(m[1]/mx*100)}%">
+      <span class="v">${m[1]}</span><span class="lb">${m[0]}</span>
+    </div>`).join('');
+
+  const pend = REGISTRATIONS.map((r,i)=>`
+    <div class="vrow" data-regrow="${i}">
+      <div class="vi"><div class="vn">${r.name}<span class="pillpend" style="margin-left:8px">NEW REGISTRATION</span></div>
+      <div class="vl">${r.loc} · ${r.cat} · ${r.price} · Owner: ${r.owner} · 📞 ${r.wa}</div>
+      <div class="vl">"${r.desc}" · 📷 AI pre-check passed · duplicate scan clean</div></div>
+      <button class="btn-ok" onclick="approveReg(${i})">Approve</button>
+      <button class="btn-no" onclick="rejectReg(this, ${i})">✕</button>
+    </div>`).join('');
+  const base = `
+    <div class="vrow">
+      <div class="vi"><div class="vn">Hj. Imran River Cruise</div><div class="vl">Batu Pahat · Nature · RM 18/pax · 📷 5 photos · AI pre-check passed</div></div>
+      <button class="btn-ok" onclick="this.textContent='✔ Approved'; this.disabled=true; this.style.opacity=.55">Approve</button>
+      <button class="btn-no" onclick="this.textContent='✕'; this.disabled=true; this.style.opacity=.55">✕</button>
+    </div>
+    <div class="vrow">
+      <div class="vi"><div class="vn">Mak Long Kuih Traditional</div><div class="vl">Jementah · Food · RM 6/pax · 📷 2 photos · needs price confirm</div></div>
+      <button class="btn-ok" onclick="this.textContent='✔ Approved'; this.disabled=true; this.style.opacity=.55">Approve</button>
+      <button class="btn-no" onclick="this.textContent='✕'; this.disabled=true; this.style.opacity=.55">✕</button>
+    </div>`;
+  document.getElementById('govQueue').innerHTML = pend + base;
+
+  const kpis = [
+    ['Rural tourism spending share', 12, 25, '%'],
+    ['Districts with active operators', 6, 8, ''],
+    ['Visitors taking ≥1 rural itinerary', 62, 75, '%'],
+    ['Small operators digitally listed', 120, 500, '+'],
+  ];
+  document.getElementById('govKpi').innerHTML = kpis.map(k=>{
+    const pct = Math.min(100, Math.round(k[1]/k[2]*100));
+    return `<div class="trow" style="gap:14px">
+      <span class="dn" style="min-width:190px; font-weight:600">${k[0]}</span>
+      <span class="db"><i style="width:${pct}%; background:linear-gradient(90deg,#2563eb,var(--acc2))"></i></span>
+      <span class="dv" style="min-width:92px">${k[1]}${k[3]} / ${k[2]}${k[3]}</span>
+      <span class="dl ${pct>=60?'hi':'lo'}">${pct}%</span>
+    </div>`;
+  }).join('');
+}
+
+/* ---------- BIZ DATA ---------- */
+function renderBiz(){
+  const bks = [
+    ['Aisyah — visitor from JB (medical stay)', 'Today · 2:30pm · 4 pax', 'RM 92'],
+    ['Daniel — Singapore stopover', 'Today · 12:15pm · 2 pax', 'RM 46'],
+    ['Tan family — ETS day-trip', 'Tomorrow · 1:00pm · 5 pax', 'RM 115'],
+    ['Walk-in via Jelajah Johor QR', 'Yesterday · 1:40pm · 3 pax', 'RM 69'],
+    ['Group booking — Jelajah Johor itinerary', 'Sat · 12:30pm · 8 pax', 'RM 184'],
+  ];
+  document.getElementById('bizBookings').innerHTML = bks.map(b=>`
+    <div class="bk">
+      <div><div class="who">${b[0]}</div><div class="when">${b[1]}</div></div>
+      <span class="amt">+${b[2]}</span>
+    </div>`).join('');
+
+  const pays = [
+    ['Week 1 payout', '3 Nov', 'RM 780'],
+    ['Week 2 payout', '10 Nov', 'RM 925'],
+    ['Week 3 payout', '17 Nov', 'RM 810'],
+    ['Week 4 payout', '24 Nov', 'RM 965'],
+  ];
+  document.getElementById('bizPayouts').innerHTML = pays.map(p=>`
+    <div class="bk"><div><div class="who">${p[0]}</div><div class="when">${p[1]} · Maybank ****8821</div></div>
+    <span class="amt">+${p[2]}</span></div>`).join('')
+    + `<div class="bk"><div><div class="who" style="color:var(--gold)">Total this month</div><div class="when">Zero commission deducted</div></div><span class="amt">+RM 3,480</span></div>`;
+
+  const days = [['Mon',8],['Tue',7],['Wed',9],['Thu',11],['Fri',14],['Sat',22],['Sun',16]];
+  const mx = 25;
+  document.getElementById('bizBars').innerHTML = days.map(d=>`
+    <div class="b ${d[1]>=18?'gd':''}" style="height:${Math.round(d[1]/mx*100)}%">
+      <span class="v">${d[1]}</span><span class="lb">${d[0]}</span>
+    </div>`).join('');
+}
+
+/* ============ THEME ============ */
+function toggleTheme(){
+  document.body.classList.toggle('light');
+  const light = document.body.classList.contains('light');
+  document.getElementById('themeBtn').textContent = light ? '☀️' : '🌙';
+  try{ localStorage.setItem('jb-theme', light?'light':'dark'); }catch(e){}
+}
+try{ if(localStorage.getItem('jb-theme')==='light'){ document.body.classList.add('light'); document.getElementById('themeBtn').textContent='☀️'; } }catch(e){}
+
+/* ============ LANGUAGE (EN / BM) ============ */
+const I18N = {
+  bm: {
+    rolePublic:'Awam', roleGov:'Kerajaan', roleBiz:'Perniagaan', navLogin:'Log Masuk', navLogout:'Log Keluar',
+    loginTitle:'Log Masuk', loginSub:'Akses Kerajaan &amp; Pemilik Perniagaan. Pengguna awam tidak perlu akaun.',
+    fEmail:'Emel', fPass:'Kata Laluan', btnLogin:'Log Masuk', noAcc:'Pemilik perniagaan baharu?', regHere:'Daftarkan perniagaan anda',
+    regTitle:'Daftarkan Perniagaan Anda', regSub:'Percuma. Kami menjana senarai anda secara automatik — majlis daerah meluluskan sebelum anda aktif.',
+    fBName:'Nama perniagaan', fCat:'Kategori', fLoc:'Lokasi (Laluan ETS)', fDesc:'Huraikan aktiviti anda',
+    fPrice:'Harga (RM)', fOwner:'Nama pemilik', fWa:'No. WhatsApp', btnRegister:'Hantar untuk Kelulusan',
+    haveAcc:'Sudah berdaftar?', loginHere:'Log Masuk', phBName:'cth. Warung Kak Pah', phDesc:'cth. Lakam signature Kluang sejak 1998',
+    errFill:'Sila isi semua ruangan.', errCred:'Emel atau kata laluan salah. Cuba akaun demo di bawah.',
+    okReg:'✅ Pendaftaran dihantar! Senarai anda kini dalam barisan pengesahan majlis daerah dan akan aktif selepas diluluskan.',
+    heroTitle:'Johor tidak berakhir<br>di hadapan bandar <span class="grad">ini.</span>',
+    heroSub:'Pereka perjalanan AI pertama yang dibina berdasarkan <b style="color:var(--gold)">masa lapang</b> — menukar jam-jam kosong antara rides ETS, lawatan hospital dan mesyuarat kepada perbelanjaan sebenar di pengendali kecil yang disahkan di sepanjang laluan.',
+    secLine:'Laluan', secLineT:'Satu laluan keretapi. Lapan dunia tersembunyi.',
+    secExp:'Pengalaman', secExpT:'Jumpa Jelajah — pereka perjalanan AI anda',
+    secWhy:'Kenapa Ia Penting', secWhyT:'Setiap laluan mengalihkan perbelanjaan',
+    secMkt:'Pasaran', secMktT:'Permata tersembunyi, kini kelihatan',
+    govT:'Pusat Pemerintahan Kerajaan', govS:'Untuk Tourism Johor, majlis daerah &amp; agensi — penglihatan langsung taburan perbelanjaan pelawat',
+    bizT:'Studio Pemilik Perniagaan', bizS:'Senarai, tempahan dan pendapatan anda — diurus sepenuhnya melalui WhatsApp, tanpa yuran',
+  },
+  en: null // original text used as-is
+};
+let LANG = 'en';
+function toggleLang(){
+  LANG = (LANG==='en') ? 'bm' : 'en';
+  document.getElementById('langBtn').textContent = LANG==='bm' ? '🇲🇾 BM' : '🌐 EN';
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    const k = el.getAttribute('data-i18n');
+    if(LANG==='bm' && I18N.bm[k]) el.innerHTML = I18N.bm[k];
+  });
+  // hero
+  const h1 = document.querySelector('h1'), sub = document.querySelector('.sub');
+  if(LANG==='bm'){ h1.innerHTML = I18N.bm.heroTitle; sub.innerHTML = I18N.bm.heroSub; }
+  else location.reload();
+  // section tags/titles
+  const map = [['sec-line',I18N.bm.secLine,'secLineT'],['sec-exp',I18N.bm.secExp,'secExpT'],
+               ['sec-why',I18N.bm.secWhy,'secWhyT'],['sec-mkt',I18N.bm.secMkt,'secMktT']];
+  if(LANG==='bm'){
+    document.querySelectorAll('.map-sec .sec-tag')[0].textContent = I18N.bm.secLine;
+    document.querySelector('.map-sec .sec-title').textContent = I18N.bm.secLineT;
+    document.querySelectorAll('.ai-sec .sec-tag')[0].textContent = I18N.bm.secExp;
+    document.querySelector('.ai-sec .sec-title').textContent = I18N.bm.secExpT;
+    document.querySelector('.impact .sec-tag').textContent = I18N.bm.secWhy;
+    document.querySelector('.impact .sec-title').textContent = I18N.bm.secWhyT;
+    document.querySelector('.ops-sec .sec-tag').textContent = I18N.bm.secMkt;
+    document.querySelector('.ops-sec .sec-title').textContent = I18N.bm.secMktT;
+    document.querySelector('#dash-gov .dash-head h3').textContent = I18N.bm.govT;
+    document.querySelector('#dash-gov .dash-head .ds').innerHTML = I18N.bm.govS;
+    document.querySelector('#dash-biz .dash-head h3').textContent = I18N.bm.bizT;
+    document.querySelector('#dash-biz .dash-head .ds').innerHTML = I18N.bm.bizS;
+  }
+}
+
+/* ============ AUTH ============ */
+const DEMO_USERS = { 'gov@johor.gov.my':'gov', 'biz@kluang.my':'biz' };
+let SESSION = null; // {role, email}
+let REGISTRATIONS = []; // pending business registrations
+
+function showLogin(){
+  if(SESSION){ // logout
+    SESSION = null;
+    document.getElementById('userBtn').textContent = LANG==='bm' ? I18N.bm.navLogin : 'Login';
+    setRole('public', document.querySelector('.rolebtn'));
+    return;
+  }
+  swapAuth('login');
+  document.getElementById('authOvl').classList.add('open');
+}
+function closeAuth(){ document.getElementById('authOvl').classList.remove('open'); }
+function swapAuth(pane){
+  document.getElementById('loginPane').style.display = pane==='login' ? '' : 'none';
+  document.getElementById('regPane').style.display  = pane==='register' ? '' : 'none';
+  document.getElementById('authErr').style.display = 'none';
+}
+function authErr(msg){
+  const e = document.getElementById('authErr');
+  e.textContent = msg; e.style.display = 'block';
+}
+function doLogin(){
+  const em = document.getElementById('aEmail').value.trim().toLowerCase();
+  const pw = document.getElementById('aPass').value;
+  if(!em || !pw) return authErr(LANG==='bm' ? I18N.bm.errFill : 'Please fill in all fields.');
+  if(DEMO_USERS[em] && pw==='demo123'){
+    SESSION = {role: DEMO_USERS[em], email: em};
+    closeAuth();
+    document.getElementById('userBtn').textContent = LANG==='bm' ? I18N.bm.navLogout : 'Logout';
+    const btn = document.querySelectorAll('.rolebtn')[DEMO_USERS[em]==='gov'?1:2];
+    setRole(DEMO_USERS[em], btn);
+  } else {
+    authErr(LANG==='bm' ? I18N.bm.errCred : 'Wrong email or password. Try the demo accounts below.');
+  }
+}
+function guardRole(role, btn){
+  if(SESSION && SESSION.role===role) return setRole(role, btn);
+  authNeed(role==='gov' ? 'login' : 'register');
+  document.getElementById('authOvl').classList.add('open');
+}
+function authNeed(pane){
+  swapAuth(pane);
+  const err = document.getElementById('authErr');
+  err.textContent = LANG==='bm'
+    ? 'Sila log masuk untuk akses papan pemuka ini. (Akaun demo di bawah)'
+    : 'Please login to access this dashboard. (Demo accounts below)';
+  err.style.display = 'block';
+}
+
+/* ============ REGISTRATION → APPROVAL → GO LIVE ============ */
+function doRegister(){
+  const g = id => document.getElementById(id).value.trim();
+  const name=g('rName'), desc=g('rDesc'), price=g('rPrice'), owner=g('rOwner'), wa=g('rWa');
+  const cat=g('rCat'), loc=g('rLoc');
+  if(!name || !desc || !price || !owner || !wa){
+    document.getElementById('authErr').style.display='block';
+    return authErr(LANG==='bm' ? I18N.bm.errFill : 'Please fill in all fields.');
+  }
+  REGISTRATIONS.push({name, desc, price, owner, wa, cat, loc, status:'pending'});
+  document.getElementById('regForm').style.display='none';
+  const ok = document.getElementById('regOk');
+  ok.innerHTML = LANG==='bm' ? I18N.bm.okReg :
+    '✅ <b>Registration submitted!</b> Your listing is now in the district council verification queue. It goes live only after approval — you\'ll be notified via WhatsApp.<br><br>Try it: switch to the <b>🏛️ Government</b> role (demo: gov@johor.gov.my / demo123) and approve your own listing in the verification queue!';
+  ok.style.display='block';
+  document.getElementById('userBtn').textContent = LANG==='bm' ? I18N.bm.navLogout : 'Logout';
+  SESSION = {role:'biz', email: owner.toLowerCase().replace(/\s+/g,'.')+'@pending.jb'};
+}
+function approveReg(idx){
+  const r = REGISTRATIONS[idx];
+  r.status = 'live';
+  // add to public marketplace
+  const colors = {Food:'#fbbf24', Nature:'#34d399', Culture:'#f472b6', Family:'#22d3ee'};
+  const card = document.createElement('div');
+  card.className = 'ocard'; card.style.animation = 'rise .5s ease both';
+  card.innerHTML = `
+    <div class="cat" style="color:${colors[r.cat]||'#fbbf24'}">${r.cat}</div>
+    <div class="nm">${r.name}<span class="vb">✔ Verified</span></div>
+    <div class="lc">📍 ${r.loc} · 📞 ${r.wa}</div>
+    <p class="pp">${r.desc}</p>
+    <div class="ft"><span class="pr">${r.price}</span>
+    <button class="btn-book" onclick="openWa(0)">💬 Book via WhatsApp</button></div>`;
+  document.getElementById('ogrid').prepend(card);
+  // update all pending rows UI
+  document.querySelectorAll('[data-regrow]').forEach(el=>{ if(+el.dataset.regrow===idx){ el.remove(); }});
+  const q = document.getElementById('govQueue');
+  if(q && !q.children.length) q.innerHTML = '<div style="font-size:13px; color:var(--green); padding:8px 0">🎉 Queue cleared — all listings verified.</div>';
+  // toast
+  toast(`✅ "${r.name}" is now LIVE on the public marketplace!`);
+}
+function rejectReg(btn, idx){
+  REGISTRATIONS[idx].status='rejected';
+  document.querySelectorAll('[data-regrow]').forEach(el=>{ if(+el.dataset.regrow===idx) el.remove(); });
+  toast('Listing rejected and owner notified via WhatsApp.');
+}
+function toast(msg){
+  const t = document.createElement('div');
+  t.textContent = msg;
+  t.style.cssText = 'position:fixed;bottom:26px;left:50%;transform:translateX(-50%);z-index:99;background:linear-gradient(120deg,#059669,#10b981);color:#04150e;font-weight:800;font-size:14px;padding:13px 22px;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.4);animation:rise .3s ease both';
+  document.body.appendChild(t);
+  setTimeout(()=>{ t.style.opacity='0'; t.style.transition='opacity .4s'; }, 3200);
+  setTimeout(()=> t.remove(), 3700);
+}
+
+/* train idles back and forth */
+setInterval(()=>{
+  const t = document.getElementById('train');
+  const cur = parseFloat(t.style.left) || 6;
+  t.style.left = (cur > 50 ? 'calc(6% - 16px)' : `calc(84% - 16px)`);
+}, 3400);
+
+boot();
+</script>
+</body>
+</html>
