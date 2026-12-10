@@ -468,6 +468,79 @@ body.light .rvrow .rvt{color:#31406b}
 .rv-el.vis{opacity:1; transform:none}
 .progressbar{position:fixed; top:0; left:0; height:3px; z-index:100; width:0;
   background:linear-gradient(90deg,var(--acc),var(--acc2),var(--gold)); transition:width .1s linear}
+
+/* ---------- NL TRIP DESIGNER ---------- */
+.nlbox{margin-top:14px; position:relative}
+.nlbox input{
+  width:100%; padding:16px 52px 16px 18px; border-radius:14px; border:1.5px solid rgba(79,140,255,.4);
+  background:rgba(79,140,255,.06); color:var(--ink); font-size:15px; font-family:inherit;
+}
+.nlbox input:focus{outline:2px solid var(--acc); background:rgba(79,140,255,.1)}
+.nlbox input::placeholder{color:var(--muted)}
+.nlbox .nlbtn{position:absolute; right:7px; top:7px; bottom:7px; width:44px; border:none; border-radius:10px;
+  background:linear-gradient(120deg,#2563eb,#4f8cff); color:#fff; font-size:17px; cursor:pointer}
+.nlbox .nlbtn:hover{filter:brightness(1.15)}
+.nlchiprow{display:flex; gap:7px; flex-wrap:wrap; margin-top:9px}
+.nlchip{font-size:11.5px; color:var(--muted); background:rgba(255,255,255,.06); border:1px solid var(--line);
+  border-radius:999px; padding:5px 12px; cursor:pointer; transition:.15s}
+.nlchip:hover{color:var(--acc2); border-color:rgba(34,211,238,.4)}
+.nlparse{display:none; margin-top:10px; padding:11px 14px; border-radius:12px; background:rgba(34,211,238,.07);
+  border:1px solid rgba(34,211,238,.25); font-size:12.5px; color:var(--muted); line-height:1.7}
+.nlparse b{color:var(--acc2)}
+
+/* ---------- CORRIDOR SVG MAP ---------- */
+.corridor{position:relative; background:var(--card); border:1px solid var(--line); border-radius:24px;
+  padding:22px; backdrop-filter:blur(14px)}
+.corridor svg{width:100%; height:auto; display:block}
+.cpin{cursor:pointer}
+.cpin circle.pinbg{transition:.2s}
+.cpin:hover circle.pinbg, .cpin.sel circle.pinbg{r:11; filter:brightness(1.2)}
+.cpin text{font-size:11px; font-weight:700; fill:var(--ink); pointer-events:none}
+.cpin text.sub{font-size:8.5px; fill:var(--muted); font-weight:400}
+.cpin .opcount{font-size:9px; font-weight:800; fill:var(--gold)}
+.ctooltip{position:absolute; pointer-events:none; background:var(--bg2); border:1px solid var(--line);
+  border-radius:12px; padding:10px 13px; font-size:12px; box-shadow:0 12px 36px rgba(0,0,0,.4);
+  opacity:0; transition:opacity .15s; max-width:230px; z-index:5}
+.ctooltip.show{opacity:1}
+.ctooltip b{color:var(--gold); font-size:12.5px}
+.ctooltip .ttd{color:var(--muted); margin-top:4px; line-height:1.5}
+body.light .cpin text.sub{fill:#5b6a8c}
+
+/* ---------- LIVE ACTIVITY FEED ---------- */
+.feedwrap{background:var(--card); border:1px solid var(--line); border-radius:20px; padding:18px 20px; backdrop-filter:blur(12px)}
+.feedwrap h4{font-size:14px; font-weight:800; display:flex; align-items:center; gap:8px; margin-bottom:4px}
+.feedwrap .flive{margin-left:auto; font-size:10px; font-weight:800; color:var(--green); letter-spacing:1px; animation:pl 1.8s infinite}
+.feed{margin-top:10px; max-height:190px; overflow:hidden}
+.feeditem{display:flex; gap:10px; align-items:center; padding:8px 0; font-size:12.5px; border-bottom:1px solid rgba(255,255,255,.05);
+  animation:rise .45s ease both}
+.feeditem:last-child{border-bottom:none}
+.feeditem .fi{width:30px; height:30px; border-radius:10px; background:rgba(255,255,255,.07); border:1px solid var(--line);
+  display:flex; align-items:center; justify-content:center; font-size:14px; flex-shrink:0}
+.feeditem .ftx{flex:1; line-height:1.4}
+.feeditem .ftx b{color:var(--acc2)}
+.feeditem .ftm{font-size:10.5px; color:var(--muted)}
+
+/* ---------- SHARE CARD ---------- */
+.sharebtn{background:rgba(251,191,36,.12); color:var(--gold); border:1px solid rgba(251,191,36,.4);
+  border-radius:11px; padding:9px 16px; font-weight:800; font-size:13px; cursor:pointer; transition:.15s}
+.sharebtn:hover{filter:brightness(1.25)}
+.sharecard{width:340px; background:linear-gradient(150deg,#0b2a6b,#123a8f 55%,#1c4bb0); border-radius:20px;
+  padding:24px; color:#fff; position:relative; overflow:hidden}
+.sharecard::before{content:''; position:absolute; width:180px; height:180px; border-radius:50%;
+  background:rgba(251,191,36,.18); top:-60px; right:-60px}
+.sharecard .sc-brand{display:flex; align-items:center; gap:9px; font-weight:800; font-size:14px}
+.sharecard .sc-brand .lg{width:28px; height:28px; background:var(--gold); border-radius:8px; display:flex;
+  align-items:center; justify-content:center; font-size:15px}
+.sharecard h4{margin:16px 0 4px; font-size:17px; line-height:1.3}
+.sharecard .sc-meta{font-size:11.5px; color:#c9d6f5}
+.sharecard .sc-stops{margin-top:14px}
+.sharecard .sc-stop{display:flex; gap:9px; align-items:center; padding:5px 0; font-size:12px}
+.sharecard .sc-stop .d{width:8px; height:8px; border-radius:50%; background:var(--gold); flex-shrink:0}
+.sharecard .sc-foot{margin-top:16px; padding-top:12px; border-top:1px solid rgba(255,255,255,.2);
+  font-size:10.5px; color:#9fb2dd; display:flex; justify-content:space-between}
+.toastcopy{position:fixed; bottom:26px; left:50%; transform:translateX(-50%); z-index:99;
+  background:var(--bg2); border:1px solid var(--line); color:var(--ink); font-weight:700; font-size:13px;
+  padding:12px 20px; border-radius:13px; box-shadow:0 12px 40px rgba(0,0,0,.4); animation:rise .3s ease both}
 .divider{height:1px; background:linear-gradient(90deg,transparent,var(--line),transparent); margin:52px 0 0}
 @media(max-width:640px){ .railline{height:170px} .stn{width:74px} .stn .op{display:none} }
 </style>
@@ -509,7 +582,12 @@ body.light .rvrow .rvt{color:#31406b}
         <div class="track"></div>
         <div class="train" id="train">🚄<span class="wake"></span></div>
       </div>
-      <div style="font-size:12.5px;color:var(--muted)">👆 Tap a station to preview what's hidden there</div>
+      <div style="font-size:12.5px;color:var(--muted)">👆 Tap a station to preview what's hidden there · or explore the corridor map below</div>
+    </div>
+    <div class="corridor" style="margin-top:14px">
+      <div style="font-size:13px; font-weight:800; margin-bottom:10px">🗺️ The Corridor — <span style="color:var(--muted); font-weight:400">every pin is a real, verified operator. Hover to peek, click to open.</span></div>
+      <svg id="corridorSvg" viewBox="0 0 900 190" aria-label="ETS corridor operator map"></svg>
+      <div class="ctooltip" id="cTip"></div>
     </div>
   </section>
 
@@ -546,10 +624,23 @@ body.light .rvrow .rvt{color:#31406b}
       </div>
       <div class="chatbody" id="chatbody"></div>
       <div class="quickrow" id="quickrow"></div>
+      <div class="nlbox" id="nlbox">
+        <input type="text" id="nlInput" placeholder='Or just tell Jelajah anything: "5 hours in Kluang, I love food &amp; nature"' onkeydown="if(event.key==='Enter') nlGo()">
+        <button class="nlbtn" onclick="nlGo()">➤</button>
+        <div class="nlchiprow">
+          <span class="nlchip" onclick="nlFill(this)">6 hours free near Kulai, waterfalls and fruit farms</span>
+          <span class="nlchip" onclick="nlFill(this)">2 days in Segamat for durian season</span>
+          <span class="nlchip" onclick="nlFill(this)">half day in Muar, heritage and food, budget RM 30</span>
+        </div>
+        <div class="nlparse" id="nlParse"></div>
+      </div>
       <div class="itin" id="itin">
         <div class="itin-head">
           <h3 id="itTitle"></h3>
-          <button class="qbtn" onclick="resetChat()">↺ Plan another</button>
+          <div style="display:flex; gap:8px">
+            <button class="sharebtn" onclick="shareItin()">📤 Share</button>
+            <button class="qbtn" onclick="resetChat()">↺ Plan another</button>
+          </div>
         </div>
         <div class="chip-row" id="itChips"></div>
         <div class="legs" id="legs"></div>
@@ -570,6 +661,15 @@ body.light .rvrow .rvt{color:#31406b}
   </section>
 
   <div class="divider"></div>
+
+  <!-- LIVE ACTIVITY FEED -->
+  <section class="travel-sec">
+    <div class="feedwrap">
+      <h4>⚡ Live on the Line <span class="flive">● REAL-TIME</span></h4>
+      <div style="font-size:12px; color:var(--muted)">Bookings and passport stamps happening across the corridor right now (simulated stream from DB activity)</div>
+      <div class="feed" id="liveFeed"></div>
+    </div>
+  </section>
 
   <!-- ========== GOVERNMENT DASHBOARD ========== -->
   <section class="dash" id="dash-gov">
@@ -1458,6 +1558,185 @@ window.addEventListener('scroll', ()=>{
   const h = document.documentElement;
   document.getElementById('pbar').style.width = (h.scrollTop/(h.scrollHeight-h.clientHeight)*100)+'%';
 }, {passive:true});
+
+/* ============ NL TRIP DESIGNER (free text → itinerary) ============ */
+function nlFill(el){ document.getElementById('nlInput').value = el.textContent; nlGo(); }
+function nlGo(){
+  const raw = document.getElementById('nlInput').value.trim();
+  if(!raw) return;
+  const t = raw.toLowerCase();
+
+  // parse duration
+  let hours = 5, hoursLabel = '5 hours';
+  const hm = t.match(/(\d+(?:\.\d+)?)\s*(hour|hr|h\b)/) || t.match(/half\s*day/) ;
+  if(t.match(/half\s*day/)){ hours = 5; hoursLabel='half day'; }
+  else if(t.match(/(\d+)\s*day/)){ const d=+t.match(/(\d+)\s*day/)[1]; hours=d*10; hoursLabel=`${d} day${d>1?'s':''}`; }
+  else if(hm){ hours=+hm[1]; hoursLabel=`${hours} hours`; }
+
+  // parse station
+  const st = STATIONS.find(s=>t.includes(s.name.toLowerCase().split(' ')[0])) || STATIONS.find(s=>s.id==='KLG');
+  // parse interests
+  const interests = [];
+  [['food','Food'],['eat','Food'],['food','Food'],['durian','Food'],['coffee','Food'],
+   ['nature','Nature'],['waterfall','Nature'],['farm','Nature'],['park','Nature'],
+   ['heritage','Culture'],['culture','Culture'],['batik','Culture'],['walk','Culture'],
+   ['family','Family'],['kid','Family'],['firefl','Family']]
+   .forEach(([k,c])=>{ if(t.includes(k) && !interests.includes(c)) interests.push(c); });
+  if(!interests.length) interests.push('Food','Nature');
+  // parse budget
+  const bm = t.match(/rm\s*(\d+)/);
+  const budget = bm ? +bm[1] : null;
+
+  // show parse card
+  const pc = document.getElementById('nlParse');
+  pc.innerHTML = `✦ <b>Jelajah understood:</b> ${hoursLabel} near <b>${st.name}</b> · interests: <b>${interests.join(', ')}</b>${budget?` · budget <b>RM ${budget}</b>`:''} · matching ${JDB.getOperators({status:'live'}).filter(o=>interests.includes(o.category)).length} verified operators…`;
+  pc.style.display='block';
+
+  // generate from DB: pick operators matching interests near station, sorted by distance
+  const pool = JDB.getOperators({status:'live'})
+    .filter(o=>interests.includes(o.category) || o.station_id===st.id)
+    .sort((a,b)=> (a.station_id===st.id?a.distance_km:99)-(b.station_id===st.id?b.distance_km:99));
+  const chosen = pool.slice(0, Math.min(3, Math.max(2, Math.floor(hours/2))));
+  const svc = SERVICES.find(s=>s.stops.some(x=>x[0]===st.name) && s.direction==='northbound') || SERVICES[0];
+  const stop = svc.stops.find(x=>x[0]===st.name);
+
+  pushMe(raw);
+  quick([]);
+  (async ()=>{
+    await pushBot(`Got it — ${hoursLabel} near ${st.name}, focused on ${interests.join(' & ')}. Building your route from ${chosen.length} verified operators…`, false);
+    await pushBot(`Done ✦ Generated from live DB data. Tap Share to send it to friends.`, false);
+    // render as itinerary
+    const legs = [];
+    legs.push({t: stop?stop[1]:'09:00', ttl:`Arrive ${st.name} by ETS`, d:`Service ${svc.id}. Timetable synced — return options tracked live.`, m:[`🚆 ${svc.id}`]});
+    chosen.forEach((o,i)=>{
+      legs.push({t:'', ttl:o.name, d:o.description, m:[`${o.category} · ${o.price_display}`, `📍 ${o.distance_km!=null?o.distance_km+' km from station':'town centre'}`], v:true});
+    });
+    legs.push({t:'', ttl:'Return to station', d:'Buffer calculated automatically. Missed the train? Jelajah re-plans instantly.', m:['🚆 flexible return']});
+    const it = {
+      title:`✦ Your ${hoursLabel} ${st.name} journey`,
+      chips:[[ 'b',`${chosen.length} verified operators`],[ 'g', interests.join(' · ')],[ 'p', budget?`Budget ≤ RM ${budget}`:'From DB live data']],
+      legs
+    };
+    window.__lastItin = {title: it.title, station: st.name, hours: hoursLabel, ops: chosen.map(o=>o.name), interests};
+    document.getElementById('itTitle').textContent = it.title;
+    document.getElementById('itChips').innerHTML = it.chips.map(c=>`<span class="mchip ${c[0]}">${c[1]}</span>`).join('');
+    document.getElementById('legs').innerHTML = it.legs.map(l=>`
+      <div class="leg">
+        <div class="top"><span class="time">${l.t}</span><span class="ttl">${l.ttl}${l.v?'<span class="vtag">✔ Verified</span>':''}</span></div>
+        <div class="dsc">${l.d}</div>
+        <div class="foot">${l.m.map(m=>`<span class="mtag">${m}</span>`).join('')}</div>
+      </div>`).join('');
+    document.getElementById('itin').classList.add('show');
+    document.getElementById('itin').scrollIntoView({behavior:'smooth', block:'start'});
+  })();
+}
+
+/* ============ ITINERARY SHARE CARD ============ */
+function shareItin(){
+  const it = window.__lastItin;
+  if(!it) return toast('Generate an itinerary first.');
+  const modal = document.createElement('div');
+  modal.className = 'ovl open'; modal.id='shareOvl';
+  const text = `${it.title} — ${it.ops.join(' → ')} via @JelajahJohor`;
+  modal.innerHTML = `
+  <div class="opdetail" style="text-align:center">
+    <button class="authx" onclick="document.getElementById('shareOvl').remove()">✕</button>
+    <div class="sharecard" style="margin:0 auto; text-align:left">
+      <div class="sc-brand"><div class="lg">🚆</div> Jelajah Johor</div>
+      <h4>${it.title}</h4>
+      <div class="sc-meta">${it.hours} · from ${it.station} station · ${it.interests.join(' + ')}</div>
+      <div class="sc-stops">${it.ops.map(o=>`<div class="sc-stop"><span class="d"></span> ${o}</div>`).join('')}</div>
+      <div class="sc-foot"><span>#JelajahJohor</span><span>jelajah.johor.my</span></div>
+    </div>
+    <div style="display:flex; gap:9px; margin-top:18px; justify-content:center; flex-wrap:wrap">
+      <button class="btn-primary" style="width:auto; padding:11px 22px" onclick="copyShare()">🔗 Copy share text</button>
+      <button class="btn-line" onclick="downloadShare()">⬇️ Save card</button>
+    </div>
+    <div style="font-size:11.5px; color:var(--muted); margin-top:10px">Share text: "${text}"</div>
+  </div>`;
+  document.body.appendChild(modal);
+  modal.addEventListener('click', e=>{ if(e.target===modal) modal.remove(); });
+}
+function copyShare(){
+  const it = window.__lastItin;
+  const text = `${it.title} — ${it.ops.join(' → ')} · Plan yours at jelajah.johor.my #JelajahJohor`;
+  navigator.clipboard.writeText(text).then(()=>toast('🔗 Copied! Paste it anywhere.'))
+    .catch(()=>{ const ta=document.createElement('textarea'); ta.value=text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); toast('🔗 Copied!'); });
+}
+function downloadShare(){
+  toast('💾 In production this renders a PNG via canvas — demo shows the card design.');
+}
+
+/* ============ CORRIDOR SVG MAP (operator pins) ============ */
+function buildCorridor(){
+  const svg = document.getElementById('corridorSvg');
+  const W=900, Y=95, X0=60, X1=850;
+  const ops = JDB.getOperators({status:'live'});
+  const byStation = {};
+  ops.forEach(o=>{ (byStation[o.station_id] = byStation[o.station_id]||[]).push(o); });
+  let html = `<defs><linearGradient id="railg" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#4f8cff"/><stop offset=".5" stop-color="#22d3ee"/><stop offset="1" stop-color="#fbbf24"/></linearGradient></defs>`;
+  html += `<line x1="${X0}" y1="${Y}" x2="${X1}" y2="${Y}" stroke="url(#railg)" stroke-width="4" stroke-linecap="round" opacity=".85"/>`;
+  html += `<line x1="${X0}" y1="${Y}" x2="${X1}" y2="${Y}" stroke="#fff" stroke-width="1" stroke-dasharray="2 9" opacity=".5"/>`;
+  STATIONS.forEach(s=>{
+    const x = X0 + (s.x-6)/(95-6)*(X1-X0);
+    const n = (byStation[s.id]||[]).length;
+    html += `<line x1="${x}" y1="${Y-16}" x2="${x}" y2="${Y+16}" stroke="rgba(255,255,255,.25)" stroke-width="1"/>`;
+    html += `<g class="cpin" data-st="${s.id}" onmouseenter="corTip(event,'${s.id}')" onmouseleave="corTip(null)" onclick="corClick('${s.id}')">
+      <circle class="pinbg" cx="${x}" cy="${Y}" r="8" fill="#0b1224" stroke="${n?'#fbbf24':'#4f8cff'}" stroke-width="3"/>
+      ${n?`<circle cx="${x+12}" cy="${Y-12}" r="8" fill="#fb7185"/><text x="${x+12}" y="${Y-8.5}" text-anchor="middle" fill="#fff" font-size="9" font-weight="800">${n}</text>`:''}
+      <text x="${x}" y="${Y-26}" text-anchor="middle">${s.name}</text>
+      <text class="sub" x="${x}" y="${Y+34}" text-anchor="middle">${n} operator${n!==1?'s':''}</text>
+    </g>`;
+  });
+  svg.innerHTML = html;
+}
+function corTip(ev, stId){
+  const tip = document.getElementById('cTip');
+  if(!ev){ tip.classList.remove('show'); return; }
+  const s = STATIONS.find(x=>x.id===stId);
+  const ops = JDB.getOperators({status:'live'}).filter(o=>o.station_id===stId);
+  tip.innerHTML = `<b>${s.name}</b><div class="ttd">${ops.length? ops.slice(0,3).map(o=>'• '+o.name).join('<br>') + (ops.length>3?`<br>+${ops.length-3} more`:'') : 'No operators yet — first-mover opportunity'}</div>`;
+  const cr = document.getElementById('corridorSvg').getBoundingClientRect();
+  tip.style.left = Math.min(ev.clientX-cr.left+14, cr.width-240)+'px';
+  tip.style.top = (ev.clientY-cr.top-10)+'px';
+  tip.classList.add('show');
+}
+function corClick(stId){
+  const ops = JDB.getOperators({status:'live'}).filter(o=>o.station_id===stId);
+  if(ops.length){ openOpDetail(ops[0].id); }
+  else toast('No verified operators here yet — this is where onboarding teams focus next.');
+}
+buildCorridor();
+
+/* ============ LIVE ACTIVITY FEED ============ */
+const FEED_TPL = [
+  v=>`<b>${v.v}</b> booked <b>${v.op}</b> · ${v.amt}`, v=>`New 5★ review for <b>${v.op}</b>`,
+  v=>`<b>${v.v}</b> stamped their passport at <b>${v.st}</b>`, v=>`<b>${v.op}</b> confirmed a WhatsApp booking`,
+  v=>`Visitor from <b>${v.v}</b> generated a ${v.h} itinerary`,
+];
+function feedPush(){
+  const feed = document.getElementById('liveFeed');
+  if(!feed) return;
+  const ops = JDB.getOperators({status:'live'});
+  const op = ops[Math.floor(Math.random()*ops.length)];
+  const vis = ['Aisyah (KL)','Daniel (SG)','Tan family','Nurul & friends','Mr Ng (SG)','Chong (Pasir Gudang)'];
+  const sts = STATIONS.map(s=>s.name);
+  const v = { op: op.name, v: vis[Math.floor(Math.random()*vis.length)],
+    st: sts[Math.floor(Math.random()*sts.length)],
+    amt: 'RM '+(Math.floor(Math.random()*90)+8), h: ['5-hour','half-day','2-day'][Math.floor(Math.random()*3)] };
+  const tpl = FEED_TPL[Math.floor(Math.random()*FEED_TPL.length)];
+  const el = document.createElement('div');
+  el.className='feeditem';
+  const icons=['🔔','⭐','🛂','💬','✦'];
+  const ic = icons[FEED_TPL.indexOf(tpl)];
+  const mins = Math.floor(Math.random()*9)+1;
+  el.innerHTML = `<div class="fi">${ic}</div><div class="ftx">${tpl(v)}</div><div class="ftm">${mins} min ago</div>`;
+  feed.prepend(el);
+  while(feed.children.length>5) feed.lastChild.remove();
+}
+for(let i=0;i<4;i++) feedPush();
+setInterval(feedPush, 7000);
 
 /* train idles back and forth */
 setInterval(()=>{
