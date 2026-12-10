@@ -682,27 +682,11 @@ body.light .bars .b .v, body.light .bars .b .lb{color:#5b6a8c}
   </div>
 </div>
 
+<script src="db.js"></script>
 <script>
-/* ============ DATA ============ */
-const STATIONS = [
-  {nm:"JB Sentral", op:"Gateway · RTS + ETS", x:6,  gem:"Street food night walk"},
-  {nm:"Kulai",      op:"3 hidden gems",       x:20, gem:"Gunung Pulai waterfalls"},
-  {nm:"Kluang",     op:"5 hidden gems",       x:36, gem:"Rail Coffee since 1938"},
-  {nm:"Batu Pahat", op:"4 hidden gems",       x:52, gem:"Pantai Minyak Beku"},
-  {nm:"Muar",       op:"6 hidden gems",       x:68, gem:"Heritage shophouses"},
-  {nm:"Segamat",    op:"4 hidden gems",       x:84, gem:"Durian orchards"},
-  {nm:"Gemas",      op:"Line junction",       x:95, gem:"Royal town trails"},
-];
-const OPS = [
-  {cat:"Food",    c:"#fbbf24", name:"Kluang Rail Coffee (Original)", loc:"Kluang · 4 min from platform", p:"Floor-seated coffee ritual since 1938. Toast, half-boiled eggs, history in every cup.", price:"RM 8–15"},
-  {cat:"Food",    c:"#fb7185", name:"Warung Kak Pah — Lakam", loc:"Kluang town", p:"Kluang's signature fish-head dish that never made it onto the big food apps — until today.", price:"RM 12–25"},
-  {cat:"Nature",  c:"#34d399", name:"Zenxin Organic Park", loc:"Kluang · 15 min drive", p:"Walk organic farm rows, pick your own vegetables. Gentle outdoor activity for medical visitors.", price:"RM 5 entry"},
-  {cat:"Culture", c:"#f472b6", name:"Ulu Endau Homestay & Batik", loc:"Segamat district", p:"Hands-on batik canting with village host Ibu Ros, plus kampung lunch. Listed nowhere else — until now.", price:"RM 45/pax"},
-  {cat:"Food",    c:"#fbbf24", name:"Segamat Durian Orchard Trail", loc:"Segamat", p:"Farmer En. Zul's orchard. Taste Musang King straight from the tree, Nov–Feb season.", price:"RM 30/pax"},
-  {cat:"Nature",  c:"#34d399", name:"Gunung Pulai Fruit Farm Loop", loc:"Kulai · 12 min drive", p:"Gentle 4 km orchard & waterfall loop with local guide Ahmad. Station pickup included.", price:"RM 25/pax"},
-  {cat:"Culture", c:"#f472b6", name:"Bandar Maharani Heritage Walk", loc:"Muar", p:"Self-guided walk of pre-war shophouses, ending at a riverside family otak-otak stall.", price:"Free"},
-  {cat:"Family",  c:"#22d3ee", name:"Firefly Cruise Co-op", loc:"Sungai Sarang Buaya, Muar", p:"Evening firefly boat rides run by a fishermen's cooperative. Booked only via WhatsApp — until now.", price:"RM 20/pax"},
-];
+/* ============ DATA (live from JDB — see db.js) ============ */
+// Stations & operators come from the database (db.js). Seeded itineraries:
+
 const ITINS = {
   medical:{
     title:"🩺 Your 5-hour Kluang food escape",
@@ -749,19 +733,21 @@ const ITINS = {
   }
 };
 
-/* ============ RAIL MAP ============ */
+/* ============ RAIL MAP (from DB) ============ */
 const rail = document.getElementById('railline');
+const STATIONS = JDB.getStations();
+const OPS = JDB.getOperators({status:'live'}); // convenience alias (DB-backed)
 STATIONS.forEach((s,i)=>{
   const d = document.createElement('div');
   d.className = 'stn'; d.style.left = s.x+'%';
-  d.innerHTML = `<div class="dot"></div><div class="nm">${s.nm}</div><div class="op">${s.op}</div>`;
+  d.innerHTML = `<div class="dot"></div><div class="nm">${s.name}</div><div class="op">${s.note}</div>`;
   d.onclick = ()=> flashStation(s);
   rail.appendChild(d);
 });
 function flashStation(s){
   document.querySelectorAll('.stn').forEach(el=>el.classList.remove('hot'));
   event.currentTarget.classList.add('hot');
-  pushBot(`✨ ${s.nm}: don't miss ${s.gem}. Tap "Design my journey" below and Jelajah will build a route around it.`);
+  pushBot(`✨ ${s.name}: don't miss ${s.gems}. Tap "Design my journey" below and Jelajah will build a route around it.`);
 }
 function moveTrain(pct){ document.getElementById('train').style.left = `calc(${pct}% - 16px)`; }
 moveTrain(6);
@@ -864,18 +850,30 @@ function resetChat(){
   chat.innerHTML = ''; moveTrain(6); boot();
 }
 
-/* ============ OPERATOR CARDS ============ */
-document.getElementById('ogrid').innerHTML = OPS.map((o,i)=>`
+/* ============ OPERATOR CARDS (from DB — live + approved registrations) ============ */
+function renderOperators(){
+  const CATCOLOR = {Food:'#fbbf24', Nature:'#34d399', Culture:'#f472b6', Family:'#22d3ee'};
+  const list = JDB.getOperators({status:'live'});
+  document.getElementById('ogrid').innerHTML = list.map((o,i)=>`
   <div class="ocard">
-    <div class="cat" style="color:${o.c}">${o.cat}</div>
+    <div class="cat" style="color:${o.color||CATCOLOR[o.category]}">${o.category}</div>
     <div class="nm">${o.name}<span class="vb">✔ Verified</span></div>
-    <div class="lc">📍 ${o.loc}</div>
-    <p class="pp">${o.p}</p>
+    <div class="lc">📍 ${o.location || o.district}${o.rating?` · ${o.rating}★ (${o.review_count})`:''}</div>
+    <p class="pp">${o.description}</p>
     <div class="ft">
-      <span class="pr">${o.price}</span>
-      <button class="btn-book" onclick="openWa(${i})">💬 Book via WhatsApp</button>
+      <span class="pr">${o.price_display}</span>
+      <button class="btn-book" onclick="bookOp('${o.id}')">💬 Book via WhatsApp</button>
     </div>
   </div>`).join('');
+}
+function bookOp(opId){
+  const o = JDB.getOperator(opId);
+  window.__op = {name:o.name, loc:o.location||o.district, price:o.price_display, id:opId};
+  m2('b', `Great choice! ${o.name} (${o.location||o.district}).\nPrice: ${o.price_display}\nSlots today: 10:00am · 2:30pm · 4:00pm\nWhich suits your free time?`, 300);
+  q2(['10:00am','2:30pm','4:00pm']);
+  document.getElementById('ovl').classList.add('open');
+}
+renderOperators();
 
 /* ============ WHATSAPP DEMO ============ */
 const chat2 = document.getElementById('chat2');
@@ -906,7 +904,10 @@ function waPick(txt){
     m2('b', `Great choice! ${o.name} (${o.loc}).\nPrice: ${o.price}\nSlots today: 10:00am · 2:30pm · 4:00pm\nWhich suits your free time?`, 600);
     q2(['10:00am','2:30pm','4:00pm']);
   } else if(['10:00am','2:30pm','4:00pm'].includes(txt)){
-    m2('b', `Booked ✅ ${o.name} at ${txt}.\nBooking ID: JB-2026-${Math.floor(1000+Math.random()*9000)}.\nThe operator confirms via WhatsApp within 1 hour.`, 600);
+    const b = JDB.addBooking({ operator_id: o.id||'OP-001', visitor_id:'V-004',
+      time: txt.replace('am',':00').replace('pm',':00').replace(':00:00',':30:00') || '12:00',
+      pax: 2, amount: (o.id? (JDB.getOperator(o.id)?.price_min ?? 20) : 20), channel:'whatsapp' });
+    m2('b', `Booked ✅ ${o.name} at ${txt}.\nBooking ID: ${b.id}.\nThe operator confirms via WhatsApp within 1 hour.`, 600);
     m2('b', `💡 100% of this payment reaches the operator — Jelajah Johor takes 0% commission. Terima kasih! 🎉`, 1700);
   } else {
     const bm = txt === 'Bahasa Melayu';
@@ -943,16 +944,12 @@ function setRole(role, btn){
   else window.scrollTo({top:0, behavior:'smooth'});
 }
 
-/* ---------- GOV DATA ---------- */
+/* ---------- GOV DATA (from DB) ---------- */
 function renderGov(){
-  const dists = [
-    ['Kluang', 31, 'RM 744K', 'hi'],
-    ['Kulai', 24, 'RM 576K', 'hi'],
-    ['Muar', 19, 'RM 456K', 'hi'],
-    ['Segamat', 11, 'RM 264K', 'lo'],
-    ['Batu Pahat', 9, 'RM 216K', 'lo'],
-    ['Others', 6, 'RM 144K', 'lo'],
-  ];
+  const dists = JDB.getGovMetrics().map(m=>{
+    const tier = m.share_pct >= 15 ? 'hi' : 'lo';
+    return [m.district, m.share_pct, 'RM '+(m.rural_spend/1000).toFixed(0)+'K', tier, m.operator_count];
+  });
   document.getElementById('govDist').innerHTML = dists.map(d=>`
     <div class="trow">
       <span class="dn">${d[0]}</span>
@@ -961,39 +958,40 @@ function renderGov(){
       <span class="dl ${d[3]}">${d[3]==='hi'?'strong':'grow'}</span>
     </div>`).join('');
 
-  const months = [['Jul',180,64],['Aug',210,72],['Sep',195,66],['Oct',260,80],['Nov',310,88],['Dec',395,100]];
+  const months = JDB.getMonthlySpend().map(m=>[m.month, m.rm_thousand, Math.round(m.rm_thousand/395*100)]);
   const mx = 420;
   document.getElementById('govBars').innerHTML = months.map(m=>`
     <div class="b ${m[2]>=85?'gd':''}" style="height:${Math.round(m[1]/mx*100)}%">
       <span class="v">${m[1]}</span><span class="lb">${m[0]}</span>
     </div>`).join('');
 
-  const pend = REGISTRATIONS.map((r,i)=>`
-    <div class="vrow" data-regrow="${i}">
+  // pending registrations from DB + seeded pending operators
+  const regRows = JDB.getRegistrations('pending').map((r,i)=>{
+    const dbIdx = 'reg:'+r.id;
+    return `
+    <div class="vrow" data-regrow="${dbIdx}">
       <div class="vi"><div class="vn">${r.name}<span class="pillpend" style="margin-left:8px">NEW REGISTRATION</span></div>
       <div class="vl">${r.loc} · ${r.cat} · ${r.price} · Owner: ${r.owner} · 📞 ${r.wa}</div>
       <div class="vl">"${r.desc}" · 📷 AI pre-check passed · duplicate scan clean</div></div>
-      <button class="btn-ok" onclick="approveReg(${i})">Approve</button>
-      <button class="btn-no" onclick="rejectReg(this, ${i})">✕</button>
-    </div>`).join('');
-  const base = `
-    <div class="vrow">
-      <div class="vi"><div class="vn">Hj. Imran River Cruise</div><div class="vl">Batu Pahat · Nature · RM 18/pax · 📷 5 photos · AI pre-check passed</div></div>
-      <button class="btn-ok" onclick="this.textContent='✔ Approved'; this.disabled=true; this.style.opacity=.55">Approve</button>
-      <button class="btn-no" onclick="this.textContent='✕'; this.disabled=true; this.style.opacity=.55">✕</button>
-    </div>
-    <div class="vrow">
-      <div class="vi"><div class="vn">Mak Long Kuih Traditional</div><div class="vl">Jementah · Food · RM 6/pax · 📷 2 photos · needs price confirm</div></div>
-      <button class="btn-ok" onclick="this.textContent='✔ Approved'; this.disabled=true; this.style.opacity=.55">Approve</button>
-      <button class="btn-no" onclick="this.textContent='✕'; this.disabled=true; this.style.opacity=.55">✕</button>
+      <button class="btn-ok" onclick="approveReg('${r.id}')">Approve</button>
+      <button class="btn-no" onclick="rejectReg('${r.id}')">✕</button>
     </div>`;
-  document.getElementById('govQueue').innerHTML = pend + base;
+  }).join('');
+  const seededPending = JDB.getOperators({status:'pending'}).map(o=>`
+    <div class="vrow" data-seedpend="${o.id}">
+      <div class="vi"><div class="vn">${o.name}<span class="pillpend" style="margin-left:8px">AWAITING COUNCIL</span></div>
+      <div class="vl">${o.location} · ${o.category} · ${o.price_display} · Owner: ${o.owner} · 📞 ${o.whatsapp}</div>
+      <div class="vl">"${o.description}" · 📷 ${o.photos} photos · AI pre-check passed</div></div>
+      <button class="btn-ok" onclick="approveSeed('${o.id}')">Approve</button>
+      <button class="btn-no" onclick="this.closest('.vrow').remove(); toast('Listing rejected and owner notified via WhatsApp.')">✕</button>
+    </div>`).join('');
+  document.getElementById('govQueue').innerHTML = regRows + seededPending || '<div style="font-size:13px;color:var(--green);padding:8px 0">🎉 Queue cleared — all listings verified.</div>';
 
   const kpis = [
     ['Rural tourism spending share', 12, 25, '%'],
-    ['Districts with active operators', 6, 8, ''],
+    ['Districts with active operators', JDB.getGovMetrics().filter(m=>m.operator_count>0).length, 8, ''],
     ['Visitors taking ≥1 rural itinerary', 62, 75, '%'],
-    ['Small operators digitally listed', 120, 500, '+'],
+    ['Small operators digitally listed', JDB.getOperators().length + 112, 500, '+'],
   ];
   document.getElementById('govKpi').innerHTML = kpis.map(k=>{
     const pct = Math.min(100, Math.round(k[1]/k[2]*100));
@@ -1006,36 +1004,40 @@ function renderGov(){
   }).join('');
 }
 
-/* ---------- BIZ DATA ---------- */
+/* ---------- BIZ DATA (from DB) ---------- */
+const BIZ_OP = 'OP-002'; // demo logged-in business (Warung Kak Pah)
 function renderBiz(){
-  const bks = [
-    ['Aisyah — visitor from JB (medical stay)', 'Today · 2:30pm · 4 pax', 'RM 92'],
-    ['Daniel — Singapore stopover', 'Today · 12:15pm · 2 pax', 'RM 46'],
-    ['Tan family — ETS day-trip', 'Tomorrow · 1:00pm · 5 pax', 'RM 115'],
-    ['Walk-in via Jelajah Johor QR', 'Yesterday · 1:40pm · 3 pax', 'RM 69'],
-    ['Group booking — Jelajah Johor itinerary', 'Sat · 12:30pm · 8 pax', 'RM 184'],
-  ];
+  const op = JDB.getOperator(BIZ_OP);
+  const vis = { 'V-001':'Aisyah — visitor from JB (medical stay)','V-002':'Daniel — Singapore stopover',
+    'V-003':'Tan family — ETS day-trip','V-004':'Nurul & friends (weekend)','V-005':'Mr Ng (education tour)' };
+  const bks = JDB.getBookings({operator_id:BIZ_OP}).slice(-6).reverse().map(b=>{
+    const dt = new Date(b.date+'T'+(b.time||'12:00'));
+    const today = new Date().toISOString().slice(0,10);
+    const when = (b.date===today?'Today':b.date) + ' · ' + (b.time||'') + ' · ' + b.pax + ' pax · ' + (b.status||'');
+    return [vis[b.visitor_id]||b.visitor_id, when, 'RM '+b.amount];
+  });
   document.getElementById('bizBookings').innerHTML = bks.map(b=>`
     <div class="bk">
       <div><div class="who">${b[0]}</div><div class="when">${b[1]}</div></div>
       <span class="amt">+${b[2]}</span>
     </div>`).join('');
 
-  const pays = [
-    ['Week 1 payout', '3 Nov', 'RM 780'],
-    ['Week 2 payout', '10 Nov', 'RM 925'],
-    ['Week 3 payout', '17 Nov', 'RM 810'],
-    ['Week 4 payout', '24 Nov', 'RM 965'],
-  ];
+  const pays = JDB.getPayouts(BIZ_OP);
+  const total = pays.reduce((s,p)=>s+p.amount,0);
   document.getElementById('bizPayouts').innerHTML = pays.map(p=>`
-    <div class="bk"><div><div class="who">${p[0]}</div><div class="when">${p[1]} · Maybank ****8821</div></div>
-    <span class="amt">+${p[2]}</span></div>`).join('')
-    + `<div class="bk"><div><div class="who" style="color:var(--gold)">Total this month</div><div class="when">Zero commission deducted</div></div><span class="amt">+RM 3,480</span></div>`;
+    <div class="bk"><div><div class="who">${p.week} payout</div><div class="when">${p.date} · ${p.bank}</div></div>
+    <span class="amt">+RM ${p.amount.toLocaleString()}</span></div>`).join('')
+    + `<div class="bk"><div><div class="who" style="color:var(--gold)">Total this month</div><div class="when">Zero commission deducted</div></div><span class="amt">+RM ${total.toLocaleString()}</span></div>`;
 
-  const days = [['Mon',8],['Tue',7],['Wed',9],['Thu',11],['Fri',14],['Sat',22],['Sun',16]];
-  const mx = 25;
+  // weekly bookings chart derived from DB booking dates
+  const days = [['Mon',0],['Tue',0],['Wed',0],['Thu',0],['Fri',0],['Sat',0],['Sun',0]];
+  JDB.getBookings({operator_id:BIZ_OP}).forEach(b=>{
+    const d = new Date(b.date+'T12:00').getDay(); // 0=Sun
+    days[(d+6)%7][1] += b.pax;
+  });
+  const mx = Math.max(20, ...days.map(d=>d[1])+5);
   document.getElementById('bizBars').innerHTML = days.map(d=>`
-    <div class="b ${d[1]>=18?'gd':''}" style="height:${Math.round(d[1]/mx*100)}%">
+    <div class="b ${d[1]>=18?'gd':''}" style="height:${Math.max(6,Math.round(d[1]/mx*100))}%">
       <span class="v">${d[1]}</span><span class="lb">${d[0]}</span>
     </div>`).join('');
 }
@@ -1104,9 +1106,7 @@ function toggleLang(){
 }
 
 /* ============ AUTH ============ */
-const DEMO_USERS = { 'gov@johor.gov.my':'gov', 'biz@kluang.my':'biz' };
-let SESSION = null; // {role, email}
-let REGISTRATIONS = []; // pending business registrations
+let SESSION = null; // {role, email, regId?}
 
 function showLogin(){
   if(SESSION){ // logout
@@ -1132,12 +1132,13 @@ function doLogin(){
   const em = document.getElementById('aEmail').value.trim().toLowerCase();
   const pw = document.getElementById('aPass').value;
   if(!em || !pw) return authErr(LANG==='bm' ? I18N.bm.errFill : 'Please fill in all fields.');
-  if(DEMO_USERS[em] && pw==='demo123'){
-    SESSION = {role: DEMO_USERS[em], email: em};
+  const user = JDB.getUser(em);
+  if(user && user.password === pw){
+    SESSION = {role: user.role, email: user.email};
     closeAuth();
     document.getElementById('userBtn').textContent = LANG==='bm' ? I18N.bm.navLogout : 'Logout';
-    const btn = document.querySelectorAll('.rolebtn')[DEMO_USERS[em]==='gov'?1:2];
-    setRole(DEMO_USERS[em], btn);
+    const btn = document.querySelectorAll('.rolebtn')[user.role==='gov'?1:2];
+    setRole(user.role, btn);
   } else {
     authErr(LANG==='bm' ? I18N.bm.errCred : 'Wrong email or password. Try the demo accounts below.');
   }
@@ -1165,40 +1166,34 @@ function doRegister(){
     document.getElementById('authErr').style.display='block';
     return authErr(LANG==='bm' ? I18N.bm.errFill : 'Please fill in all fields.');
   }
-  REGISTRATIONS.push({name, desc, price, owner, wa, cat, loc, status:'pending'});
+  const reg = JDB.addRegistration({name, desc, price, owner, wa, cat, loc});
+  SESSION = {role:'biz', email: owner.toLowerCase().replace(/\s+/g,'.')+'@pending.jb', regId: reg.id};
   document.getElementById('regForm').style.display='none';
   const ok = document.getElementById('regOk');
   ok.innerHTML = LANG==='bm' ? I18N.bm.okReg :
     '✅ <b>Registration submitted!</b> Your listing is now in the district council verification queue. It goes live only after approval — you\'ll be notified via WhatsApp.<br><br>Try it: switch to the <b>🏛️ Government</b> role (demo: gov@johor.gov.my / demo123) and approve your own listing in the verification queue!';
   ok.style.display='block';
   document.getElementById('userBtn').textContent = LANG==='bm' ? I18N.bm.navLogout : 'Logout';
-  SESSION = {role:'biz', email: owner.toLowerCase().replace(/\s+/g,'.')+'@pending.jb'};
 }
-function approveReg(idx){
-  const r = REGISTRATIONS[idx];
-  r.status = 'live';
-  // add to public marketplace
-  const colors = {Food:'#fbbf24', Nature:'#34d399', Culture:'#f472b6', Family:'#22d3ee'};
-  const card = document.createElement('div');
-  card.className = 'ocard'; card.style.animation = 'rise .5s ease both';
-  card.innerHTML = `
-    <div class="cat" style="color:${colors[r.cat]||'#fbbf24'}">${r.cat}</div>
-    <div class="nm">${r.name}<span class="vb">✔ Verified</span></div>
-    <div class="lc">📍 ${r.loc} · 📞 ${r.wa}</div>
-    <p class="pp">${r.desc}</p>
-    <div class="ft"><span class="pr">${r.price}</span>
-    <button class="btn-book" onclick="openWa(0)">💬 Book via WhatsApp</button></div>`;
-  document.getElementById('ogrid').prepend(card);
-  // update all pending rows UI
-  document.querySelectorAll('[data-regrow]').forEach(el=>{ if(+el.dataset.regrow===idx){ el.remove(); }});
+function approveReg(regId){
+  const op = JDB.setRegistrationStatus(regId, 'approved', 'District Council (demo)');
+  document.querySelectorAll(`[data-regrow="reg:${regId}"]`).forEach(el=>el.remove());
+  if(op) toast(`✅ "${op.name}" is now LIVE on the public marketplace!`);
   const q = document.getElementById('govQueue');
   if(q && !q.children.length) q.innerHTML = '<div style="font-size:13px; color:var(--green); padding:8px 0">🎉 Queue cleared — all listings verified.</div>';
-  // toast
-  toast(`✅ "${r.name}" is now LIVE on the public marketplace!`);
 }
-function rejectReg(btn, idx){
-  REGISTRATIONS[idx].status='rejected';
-  document.querySelectorAll('[data-regrow]').forEach(el=>{ if(+el.dataset.regrow===idx) el.remove(); });
+function approveSeed(opId){
+  JDB.setRegistrationStatus(null, 'approved');
+  const op = JDB.getOperator(opId);
+  if(op){ op.status='live'; op.verified_by='District Council (demo)'; op.verified_at=new Date().toISOString().slice(0,10); }
+  document.querySelectorAll(`[data-seedpend="${opId}"]`).forEach(el=>el.remove());
+  if(op) toast(`✅ "${op.name}" is now LIVE on the public marketplace!`);
+  const q = document.getElementById('govQueue');
+  if(q && !q.children.length) q.innerHTML = '<div style="font-size:13px; color:var(--green); padding:8px 0">🎉 Queue cleared — all listings verified.</div>';
+}
+function rejectReg(regId){
+  JDB.setRegistrationStatus(regId, 'rejected');
+  document.querySelectorAll(`[data-regrow="reg:${regId}"]`).forEach(el=>el.remove());
   toast('Listing rejected and owner notified via WhatsApp.');
 }
 function toast(msg){
