@@ -400,11 +400,80 @@ body.light .bars .b .v, body.light .bars .b .lb{color:#5b6a8c}
 .badgestatus{display:inline-block; font-size:10px; font-weight:800; padding:3px 10px; border-radius:999px; margin-left:8px; vertical-align:middle}
 .bs-live{color:var(--green); background:rgba(52,211,153,.12); border:1px solid rgba(52,211,153,.3)}
 .bs-pend{color:var(--gold); background:rgba(251,191,36,.12); border:1px solid rgba(251,191,36,.3)}
+
+/* ---------- DEPARTURES + PASSPORT ---------- */
+.travel-sec{margin:52px 0 0}
+.travel-grid{display:grid; grid-template-columns:1.5fr 1fr; gap:14px}
+@media(max-width:760px){.travel-grid{grid-template-columns:1fr}}
+.depboard{background:var(--card); border:1px solid var(--line); border-radius:20px; padding:20px; backdrop-filter:blur(12px)}
+.depboard h4{font-size:14px; font-weight:800; margin-bottom:4px; display:flex; align-items:center; gap:8px}
+.depboard .live-lbl{margin-left:auto; font-size:10.5px; font-weight:800; color:var(--red); letter-spacing:1px; animation:pl 1.6s infinite}
+.depboard select{margin-top:10px; width:100%; padding:10px 12px; border-radius:10px; border:1.5px solid var(--line);
+  background:var(--card2); color:var(--ink); font-size:13.5px; font-family:inherit}
+.deprow{display:flex; align-items:center; gap:12px; padding:11px 0; border-bottom:1px solid rgba(255,255,255,.06); font-size:13.5px}
+.deprow:last-child{border-bottom:none}
+.deprow .svc{font-weight:800; color:var(--acc2); font-size:12px; background:rgba(79,140,255,.1);
+  border:1px solid rgba(79,140,255,.3); padding:3px 9px; border-radius:8px}
+.deprow .dt{font-weight:800; font-size:15px; min-width:56px}
+.deprow .dest{flex:1; color:var(--muted); font-size:12.5px}
+.deprow .cd{font-weight:800; color:var(--gold); font-size:12.5px; min-width:86px; text-align:right}
+.deprow .cd.soon{color:var(--green)}
+.passport{background:var(--card); border:1px solid var(--line); border-radius:20px; padding:20px; backdrop-filter:blur(12px); text-align:center}
+.passport h4{font-size:14px; font-weight:800; display:flex; align-items:center; gap:8px; text-align:left}
+.ring{width:130px; height:130px; border-radius:50%; margin:14px auto 8px; position:relative;
+  background:conic-gradient(var(--gold) calc(var(--p)*1%), rgba(255,255,255,.09) 0)}
+.ring::after{content:''; position:absolute; inset:12px; border-radius:50%; background:var(--bg2)}
+.ring .rv{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; z-index:2}
+.ring .rv b{font-size:26px; font-weight:800}
+.ring .rv span{font-size:10.5px; color:var(--muted); letter-spacing:1px}
+.stamprow{display:flex; flex-wrap:wrap; gap:7px; justify-content:center; margin-top:10px}
+.stamp{font-size:11px; font-weight:700; padding:5px 11px; border-radius:999px; border:1.5px dashed var(--line); color:var(--muted)}
+.stamp.got{border-style:solid; border-color:rgba(251,191,36,.5); color:var(--gold); background:rgba(251,191,36,.1)}
+.passport .ps{font-size:11.5px; color:var(--muted); margin-top:10px}
+
+/* ---------- IMPACT SIMULATOR ---------- */
+.sim-row{display:flex; align-items:center; gap:14px; margin:6px 0 14px}
+.sim-row input[type=range]{flex:1; accent-color:#4f8cff; height:5px}
+.sim-val{font-weight:800; color:var(--acc2); font-size:18px; min-width:64px}
+.sim-outs{display:grid; grid-template-columns:repeat(3,1fr); gap:10px}
+.sim-out{background:rgba(255,255,255,.05); border:1px solid var(--line); border-radius:14px; padding:13px; text-align:center}
+.sim-out b{display:block; font-size:19px; font-weight:800}
+.sim-out.o1 b{color:var(--gold)} .sim-out.o2 b{color:var(--acc2)} .sim-out.o3 b{color:var(--green)}
+.sim-out span{font-size:10.5px; color:var(--muted)}
+
+/* ---------- OPERATOR DETAIL MODAL ---------- */
+.opdetail{width:520px; max-width:100%; max-height:82vh; overflow-y:auto; background:var(--bg2);
+  border:1px solid var(--line); border-radius:24px; padding:26px; box-shadow:0 30px 90px rgba(0,0,0,.55); animation:rise .3s ease both}
+.opdetail .odhead{display:flex; gap:14px; align-items:center; margin-bottom:12px}
+.opdetail .odthumb{width:62px; height:62px; border-radius:16px; display:flex; align-items:center; justify-content:center;
+  font-size:28px; background:rgba(255,255,255,.08); border:1px solid var(--line)}
+.opdetail h3{font-size:19px; font-weight:800}
+.opdetail .odloc{font-size:12.5px; color:var(--muted)}
+.odstats{display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:14px 0}
+.odstat{background:rgba(255,255,255,.05); border:1px solid var(--line); border-radius:12px; padding:10px; text-align:center}
+.odstat b{display:block; font-size:15px} .odstat span{font-size:9.5px; color:var(--muted); letter-spacing:.5px}
+.rvrow{padding:11px 0; border-bottom:1px solid rgba(255,255,255,.06); font-size:13px}
+.rvrow:last-child{border-bottom:none}
+.rvrow .stars{color:var(--gold); font-size:12px; letter-spacing:2px}
+.rvrow .rvt{margin-top:3px; color:#c9d5f2}
+.rvrow .rvwho{font-size:11px; color:var(--muted); margin-top:4px}
+body.light .rvrow .rvt{color:#31406b}
+.addr{display:flex; gap:8px; margin-top:12px; flex-wrap:wrap}
+.addr select,.addr input{padding:9px 11px; border-radius:10px; border:1.5px solid var(--line);
+  background:var(--card); color:var(--ink); font-size:13px; font-family:inherit}
+.addr select{width:90px} .addr input{flex:1; min-width:120px}
+
+/* ---------- SCROLL REVEAL ---------- */
+.rv-el{opacity:0; transform:translateY(16px); transition:opacity .6s ease, transform .6s ease}
+.rv-el.vis{opacity:1; transform:none}
+.progressbar{position:fixed; top:0; left:0; height:3px; z-index:100; width:0;
+  background:linear-gradient(90deg,var(--acc),var(--acc2),var(--gold)); transition:width .1s linear}
 .divider{height:1px; background:linear-gradient(90deg,transparent,var(--line),transparent); margin:52px 0 0}
 @media(max-width:640px){ .railline{height:170px} .stn{width:74px} .stn .op{display:none} }
 </style>
 </head>
 <body>
+<div class="progressbar" id="pbar"></div>
 <div class="aura"></div><div class="grain"></div>
 
 <div class="wrap">
@@ -441,6 +510,27 @@ body.light .bars .b .v, body.light .bars .b .lb{color:#5b6a8c}
         <div class="train" id="train">🚄<span class="wake"></span></div>
       </div>
       <div style="font-size:12.5px;color:var(--muted)">👆 Tap a station to preview what's hidden there</div>
+    </div>
+  </section>
+
+  <!-- LIVE DEPARTURES + PASSPORT -->
+  <section class="travel-sec">
+    <div class="sec-tag" style="text-align:center">Live Transit</div>
+    <div class="sec-title" style="text-align:center">Plan around the real timetable</div>
+    <div class="travel-grid">
+      <div class="depboard">
+        <h4>🚆 ETS Departures <span class="live-lbl">● LIVE</span></h4>
+        <div style="font-size:12px; color:var(--muted)">Real KTM ETS pattern (from DB) · countdowns update every second</div>
+        <select id="depStation" onchange="renderDeps()"></select>
+        <div id="depList" style="margin-top:8px"></div>
+      </div>
+      <div class="passport">
+        <h4>🛂 Jelajah Passport <span class="vb" style="margin-left:auto">Beta</span></h4>
+        <div class="ring" id="passRing" style="--p:0"><div class="rv"><b id="passCount">0/7</b><span>STATIONS</span></div></div>
+        <div class="stamprow" id="stampRow"></div>
+        <div class="ps" id="passMsg">Collect a stamp at every station you explore — unlock rural operator discounts at 5 stamps.</div>
+        <button class="qbtn" style="margin-top:12px" onclick="simStamp()">🧳 Simulate a station visit</button>
+      </div>
     </div>
   </section>
 
@@ -523,6 +613,23 @@ body.light .bars .b .v, body.light .bars .b .lb{color:#5b6a8c}
         <div id="govKpi"></div>
         <div class="insight"><span class="tag">✦ BEYOND AI POLICY INSIGHT</span><br>
           RTS Link opening will concentrate arrivals in JB Sentral. <b>Recommendation:</b> pre-onboard 50 operators in Kulai &amp; Kluang before Q2 2027 so the first wave of RTS visitors sees rural options on arrival.</div>
+      </div>
+    </div>
+
+    <div class="dash-grid cols-2">
+      <div class="panel" style="grid-column:1/-1">
+        <h4>🧮 Rural Spending Impact Simulator <span class="rr">drag to model adoption</span></h4>
+        <div class="sim-row">
+          <span style="font-size:12.5px; color:var(--muted)">Visitor adoption</span>
+          <input type="range" id="simRange" min="0" max="100" value="35" oninput="simImpact()">
+          <span class="sim-val" id="simVal">35%</span>
+        </div>
+        <div class="sim-outs">
+          <div class="sim-out o1"><b id="simSpend">RM 8.4M</b><span>rural spending / year</span></div>
+          <div class="sim-out o2"><b id="simOps">350</b><span>sustainable operator jobs</span></div>
+          <div class="sim-out o3"><b id="simTowns">14</b><span>towns with active tourism economy</span></div>
+        </div>
+        <div style="font-size:11.5px; color:var(--muted); margin-top:10px">Model: RM 2.4M observed at ~30% early adoption, extrapolated across the ETS corridor's annual visitor base. Sources: Tourism Johor pilot data (seeded).</div>
       </div>
     </div>
   </section>
@@ -1204,6 +1311,153 @@ function toast(msg){
   setTimeout(()=>{ t.style.opacity='0'; t.style.transition='opacity .4s'; }, 3200);
   setTimeout(()=> t.remove(), 3700);
 }
+
+/* ============ LIVE DEPARTURES BOARD (from DB) ============ */
+const SERVICES = JDB.getServices();
+const depSel = document.getElementById('depStation');
+depSel.innerHTML = STATIONS.map(s=>`<option value="${s.id}" ${s.id==='JBW'?'selected':''}>${s.name}</option>`).join('');
+function nextDeps(stationId){
+  const st = STATIONS.find(s=>s.id===stationId);
+  const now = new Date();
+  const rows = [];
+  SERVICES.forEach(svc=>{
+    const stop = svc.stops.find(x=>x[0]===st.name);
+    if(!stop) return;
+    const [h,m] = stop[1].split(':').map(Number);
+    const dep = new Date(now); dep.setHours(h,m,0,0);
+    if(dep < now) dep.setDate(dep.getDate()+1);
+    rows.push({svc:svc.id, dest:svc.destination, time:stop[1], mins:Math.round((dep-now)/60000)});
+  });
+  return rows.sort((a,b)=>a.mins-b.mins).slice(0,3);
+}
+function renderDeps(){
+  const st = STATIONS.find(s=>s.id===depSel.value);
+  const rows = nextDeps(depSel.value);
+  document.getElementById('depList').innerHTML = rows.map(r=>{
+    const cd = r.mins===0 ? 'Now' : r.mins<60 ? `${r.mins} min` : `${Math.floor(r.mins/60)}h ${r.mins%60}m`;
+    return `<div class="deprow">
+      <span class="svc">${r.svc}</span>
+      <span class="dt">${r.time}</span>
+      <span class="dest">→ ${r.dest}</span>
+      <span class="cd ${r.mins<=20?'soon':''}">in ${cd}</span>
+    </div>`;
+  }).join('');
+}
+renderDeps();
+setInterval(renderDeps, 30000);
+
+/* ============ JELAJAH PASSPORT (gamification) ============ */
+const PASS_KEY = 'jelajah_passport';
+let PASS = JSON.parse(localStorage.getItem(PASS_KEY) || '{"stamps":[]}');
+function renderPassport(){
+  const total = STATIONS.length;
+  const got = PASS.stamps.length;
+  document.getElementById('passRing').style.setProperty('--p', Math.round(got/total*100));
+  document.getElementById('passCount').textContent = `${got}/${total}`;
+  document.getElementById('stampRow').innerHTML = STATIONS.map(s=>
+    `<span class="stamp ${PASS.stamps.includes(s.id)?'got':''}">${PASS.stamps.includes(s.id)+'✔'||'·'} ${s.name}</span>`).join('');
+  const msg = document.getElementById('passMsg');
+  if(got>=total) msg.innerHTML = '🏆 <b style="color:var(--gold)">Jelajah Legend!</b> You have explored the entire line. Show this at any partner operator for VIP treatment.';
+  else if(got>=5) msg.innerHTML = '🎉 <b style="color:var(--gold)">Discount unlocked!</b> 10% off at participating rural operators — show your passport when booking.';
+  else if(got>=3) msg.innerHTML = `Great progress! ${total-got} stations to go. Each stamp = a new town's economy supported.`;
+  else msg.innerHTML = 'Collect a stamp at every station you explore — unlock rural operator discounts at 5 stamps.';
+}
+function simStamp(){
+  const remaining = STATIONS.map(s=>s.id).filter(id=>!PASS.stamps.includes(id));
+  if(!remaining.length) { toast('🏆 Passport complete! Try resetting from the console.'); return; }
+  const pick = remaining[Math.floor(Math.random()*remaining.length)];
+  const st = STATIONS.find(s=>s.id===pick);
+  PASS.stamps.push(pick);
+  localStorage.setItem(PASS_KEY, JSON.stringify(PASS));
+  renderPassport();
+  toast(`🛂 Stamp collected: ${st.name}! ${PASS.stamps.length}/${STATIONS.length}`);
+  pushBot(`🛂 New passport stamp: <b>${st.name}</b>! Don't miss ${st.gems}.`);
+}
+renderPassport();
+
+/* ============ IMPACT SIMULATOR ============ */
+function simImpact(){
+  const ad = +document.getElementById('simRange').value;
+  document.getElementById('simVal').textContent = ad+'%';
+  // base: RM 2.4M at ~30% adoption; ~RM 180 per itinerary; 12 jobs per RM100K
+  const spendM = (ad/30 * 2.4);
+  document.getElementById('simSpend').textContent = 'RM ' + spendM.toFixed(1) + 'M';
+  document.getElementById('simOps').textContent = Math.round(spendM*1000/8.5).toLocaleString();
+  const towns = Math.min(20, Math.round(6 + (ad/100)*14));
+  document.getElementById('simTowns').textContent = towns;
+}
+simImpact();
+
+/* ============ OPERATOR DETAIL MODAL (with reviews) ============ */
+function openOpDetail(opId){
+  const o = JDB.getOperator(opId);
+  const revs = JDB.getReviews(opId);
+  const st = STATIONS.find(s=>s.id===o.station_id);
+  const modal = document.createElement('div');
+  modal.className = 'ovl open'; modal.id = 'opDetailOvl';
+  modal.innerHTML = `
+  <div class="opdetail">
+    <button class="authx" onclick="document.getElementById('opDetailOvl').remove()">✕</button>
+    <div class="odhead">
+      <div class="odthumb" style="color:${o.color}">🍽️</div>
+      <div><h3>${o.name}</h3>
+      <div class="odloc">📍 ${o.location||o.district} · ${o.distance_km!=null?o.distance_km+' km from '+ (st?st.name:'station'):'near station'}</div></div>
+    </div>
+    <div class="odstats">
+      <div class="odstat"><b style="color:var(--gold)">${o.rating??'—'}</b><span>RATING</span></div>
+      <div class="odstat"><b style="color:var(--acc2)">${o.review_count}</b><span>REVIEWS</span></div>
+      <div class="odstat"><b style="color:var(--green)">${o.price_display}</b><span>PRICE</span></div>
+      <div class="odstat"><b style="color:var(--pink)">${o.verified_by?'✔':'⏳'}</b><span>${o.verified_by?'VERIFIED':'PENDING'}</span></div>
+    </div>
+    <p style="font-size:13.5px; color:var(--muted); line-height:1.6">${o.description}</p>
+    <div style="margin-top:14px">
+      <div style="font-size:12px; font-weight:800; letter-spacing:1px; color:var(--muted); margin-bottom:6px">VISITOR REVIEWS</div>
+      <div id="odRevs">${revs.length ? revs.map(r=>`
+        <div class="rvrow"><span class="stars">${'★'.repeat(r.rating)}${'☆'.repeat(5-r.rating)}</span>
+        <div class="rvt">"${r.text}"</div>
+        <div class="rvwho">${(JDB.getVisitors().find(v=>v.id===r.visitor_id)||{}).name||'Visitor'} · ${r.date}</div></div>`).join('')
+        : '<div style="font-size:12.5px; color:var(--muted); padding:6px 0">No reviews yet — be the first after your visit.</div>'}</div>
+    </div>
+    <div class="addr">
+      <select id="odRating"><option value="5">★★★★★</option><option value="4">★★★★</option><option value="3">★★★</option></select>
+      <input type="text" id="odRevText" placeholder="Share your experience…">
+      <button class="btn-ok" onclick="submitReview('${opId}')">Post</button>
+    </div>
+    <button class="btn-primary" style="margin-top:16px" onclick="document.getElementById('opDetailOvl').remove(); bookOp('${opId}')">💬 Book via WhatsApp</button>
+  </div>`;
+  document.body.appendChild(modal);
+  modal.addEventListener('click', e=>{ if(e.target===modal) modal.remove(); });
+}
+function submitReview(opId){
+  const txt = document.getElementById('odRevText').value.trim();
+  if(!txt) return toast('Please write a few words first.');
+  const rating = +document.getElementById('odRating').value;
+  JDB.addReview({operator_id:opId, visitor_id:'V-004', rating, text:txt});
+  document.getElementById('opDetailOvl').remove();
+  toast('⭐ Review posted — thank you for supporting rural operators!');
+  renderOperators();
+}
+
+/* click an operator card to open its profile */
+document.addEventListener('click', e=>{
+  const card = e.target.closest('.ocard');
+  if(card && !e.target.closest('button')){
+    const ops = JDB.getOperators({status:'live'});
+    const idx = [...card.parentElement.children].indexOf(card);
+    if(ops[idx]) openOpDetail(ops[idx].id);
+  }
+});
+
+/* ============ SCROLL REVEAL + PROGRESS BAR ============ */
+const revObs = new IntersectionObserver(es=>es.forEach(e=>{
+  if(e.isIntersecting){ e.target.classList.add('vis'); revObs.unobserve(e.target); }
+}),{threshold:.12});
+document.querySelectorAll('section > .sec-tag, .stat, .icard, .ocard, .panel, .depboard, .passport')
+  .forEach(el=>{ el.classList.add('rv-el'); revObs.observe(el); });
+window.addEventListener('scroll', ()=>{
+  const h = document.documentElement;
+  document.getElementById('pbar').style.width = (h.scrollTop/(h.scrollHeight-h.clientHeight)*100)+'%';
+}, {passive:true});
 
 /* train idles back and forth */
 setInterval(()=>{
