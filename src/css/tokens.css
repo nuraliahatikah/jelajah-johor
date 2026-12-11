@@ -1,0 +1,66 @@
+/* ============================================================
+   JELAJAH JOHOR — DESIGN TOKENS
+   Heritage daylight system: ivory parchment, royal gold, maroon.
+   Night mode overrides via body.night.
+   ============================================================ */
+
+:root {
+  /* surfaces */
+  --bg: #f6efdd;
+  --bg2: #fffdf6;
+  --card: #fffdf6;
+  --card2: #f3ead2;
+  --line: #e2d5b1;
+
+  /* text */
+  --ink: #2e2317;
+  --muted: #7c6e52;
+
+  /* brand accents */
+  --acc: #8a2b2b;        /* maroon — primary actions */
+  --acc2: #b04646;
+  --gold: #c9971f;       /* royal gold */
+  --pink: #a84e6e;
+  --green: #3d7a50;
+  --red: #b04646;
+  --maroon: #8a2b2b;
+  --songket: #eaddb7;
+
+  /* typography */
+  --font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-display: 'Cormorant Garamond', Georgia, serif;
+
+  /* rhythm */
+  --radius: 20px;
+  --radius-sm: 12px;
+  --gap: 16px;
+  --shadow: 0 2px 12px rgba(124, 110, 82, 0.10);
+  --shadow-hover: 0 10px 30px rgba(124, 110, 82, 0.18);
+}
+
+/* ---------- night mode ---------- */
+body.night {
+  --bg: #0a0f1e;
+  --bg2: #101728;
+  --card: rgba(234, 221, 183, 0.05);
+  --card2: rgba(234, 221, 183, 0.09);
+  --line: rgba(234, 221, 183, 0.14);
+  --ink: #f5eeda;
+  --muted: #a99f83;
+  --acc: #d4a531;
+  --acc2: #e0b84f;
+  --gold: #e5b83a;
+  --pink: #c96a7e;
+  --green: #5fae7c;
+  --red: #c25a5a;
+}
+
+/* workspace role themes (keep daylight base) */
+body.appmode.gov-theme {
+  --acc: #8a2b2b;
+  --acc2: #b04646;
+}
+body.appmode.biz-theme {
+  --acc: #3d7a50;
+  --acc2: #55966a;
+}

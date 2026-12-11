@@ -1,0 +1,14 @@
+{
+  "name": "jelajah-johor",
+  "version": "2.0.0",
+  "description": "AI dwell-time journey designer for the Johor Innovation Challenge (PS4)",
+  "private": true,
+  "scripts": {
+    "build": "tsc && node scripts/build-css.mjs",
+    "watch": "node scripts/build-css.mjs --watch",
+    "serve": "python -m http.server 8000"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3"
+  }
+}

@@ -1,0 +1,172 @@
+/** Feature orchestrator: renders all dynamic sections and binds global handlers.
+ *  Thin layer over the TS modules; legacy inline features remain functional
+ *  through the window-adapter at the bottom. */
+
+import { JDB } from '../db.js';
+import { el, toast } from './dom.js';
+import { getSession, isLoggedIn, hasRole } from './auth.js';
+
+/* ---------- operator marketplace (search/filter/saved) ---------- */
+
+export function renderOperators(): void {
+  const grid = document.getElementById('ogrid');
+  if (!grid) return;
+  const q = (document.getElementById('opSearch') as HTMLInputElement | null)?.value.toLowerCase() ?? '';
+  const cat = (document.getElementById('opCat') as HTMLSelectElement | null)?.value ?? '';
+  const dist = (document.getElementById('opDistrict') as HTMLSelectElement | null)?.value ?? '';
+
+  let list = JDB.getOperators({ status: 'live' });
+  if (cat) list = list.filter(o => o.category === cat);
+  if (dist) list = list.filter(o => o.district === dist);
+  if (q) list = list.filter(o => `${o.name} ${o.description} ${o.location}`.toLowerCase().includes(q));
+
+  const noResults = document.getElementById('noResults');
+  if (noResults) noResults.style.display = list.length ? 'none' : 'block';
+
+  const session = getSession();
+  grid.innerHTML = list.map(o => {
+    const saved = session && session.role === 'public' && JDB.isSaved(session.email, o.id);
+    return `
+    <div class="ocard">
+      <button class="heart ${saved ? 'saved' : ''}" onclick="JB.toggleHeart('${o.id}', this)">${saved ? '❤️' : '🤍'}</button>
+      <div class="cat" style="color:${o.color}">${o.category}</div>
+      <div class="nm">${o.name}<span class="vb">✔ Verified</span>${o.ssm_verified ? '<span class="vb" style="color:var(--acc2)">SSM</span>' : ''}</div>
+      <div class="lc">📍 ${o.location || o.district}${o.rating ? ` · ${o.rating}★ (${o.review_count})` : ''}</div>
+      <p class="pp">${o.description}</p>
+      <div class="ft">
+        <span class="pr">${o.price_display}</span>
+        <button class="btn-book" onclick="JB.bookOp('${o.id}')">💬 Book via WhatsApp</button>
+      </div>
+    </div>`;
+  }).join('');
+  updateSavedCount();
+}
+
+export function updateSavedCount(): void {
+  const session = getSession();
+  const n = session ? JDB.getCollections(session.email).reduce((s, c) => s + c.operator_ids.length, 0) : 0;
+  const node = document.getElementById('savedCount');
+  if (node) node.textContent = String(n);
+}
+
+export function toggleHeart(opId: string, btn: HTMLButtonElement): void {
+  const session = getSession();
+  if (!session || session.role !== 'public') {
+    toast('Login as a public user to save places.');
+    return;
+  }
+  const nowSaved = JDB.toggleCollectionItem(session.email, opId);
+  btn.classList.toggle('saved', nowSaved);
+  btn.textContent = nowSaved ? '❤️' : '🤍';
+  toast(nowSaved ? '🔖 Saved to your collection!' : 'Removed from saved places.');
+  updateSavedCount();
+}
+
+/* ---------- WhatsApp-style booking ---------- */
+
+export function bookOp(opId: string): void {
+  const o = JDB.getOperator(opId);
+  if (!o) return;
+  (window as any).__op = { name: o.name, loc: o.location || o.district, price: o.price_display, id: o.id };
+  const chat2 = document.getElementById('chat2');
+  const qrow2 = document.getElementById('qrow2');
+  if (!chat2 || !qrow2) return;
+  const add = (who: string, txt: string): void => {
+    const d = el('div', { class: `m2 ${who}` }, txt);
+    chat2.appendChild(d);
+    chat2.scrollTop = chat2.scrollHeight;
+  };
+  document.getElementById('ovl')?.classList.add('open');
+  add('b', `Great choice! ${o.name} (${o.location || o.district}).\nPrice: ${o.price_display}\nSlots today: 10:00am · 2:30pm · 4:00pm\nWhich suits your free time?`);
+  qrow2.innerHTML = ['10:00am', '2:30pm', '4:00pm']
+    .map(s => `<button class="q2" onclick="JB.waPick('${s}')">${s}</button>`).join('');
+}
+
+export function waPick(txt: string): void {
+  const w = (window as any).__op;
+  if (!w) return;
+  const chat2 = document.getElementById('chat2');
+  const qrow2 = document.getElementById('qrow2');
+  if (!chat2 || !qrow2) return;
+  const add = (who: string, txt: string, delay = 0): void => {
+    setTimeout(() => {
+      const d = el('div', { class: `m2 ${who}` }, txt);
+      chat2.appendChild(d);
+      chat2.scrollTop = chat2.scrollHeight;
+    }, delay);
+  };
+  const me = el('div', { class: 'm2 u' }, txt);
+  chat2.appendChild(me);
+  qrow2.innerHTML = '';
+  if (['10:00am', '2:30pm', '4:00pm'].includes(txt)) {
+    const op = JDB.getOperator(w.id);
+    const b = JDB.addBooking({
+      operator_id: w.id, visitor_id: 'V-004', time: txt.replace(/(am|pm)/, ':00'),
+      pax: 2, amount: op?.price_min ?? 20, channel: 'whatsapp',
+    });
+    add('b', `Booked ✅ ${w.name} at ${txt}.\nBooking ID: ${b.id}.\nThe operator confirms via WhatsApp within 1 hour.`, 500);
+    add('b', '💡 100% of this payment reaches the operator — Jelajah Johor takes 0% commission. Terima kasih! 🎉', 1600);
+  }
+}
+
+/* ---------- role / workspace switching ---------- */
+
+const PUBLIC_SECTIONS = ['sec-ops'];
+
+export function setRole(role: 'public' | 'gov' | 'biz'): void {
+  document.querySelectorAll('.rolebtn').forEach(b => b.classList.remove('on'));
+  document.body.classList.toggle('appmode', role !== 'public');
+  document.body.classList.toggle('gov-theme', role === 'gov');
+  document.body.classList.toggle('biz-theme', role === 'biz');
+  const govBar = document.getElementById('appbar-gov');
+  const bizBar = document.getElementById('appbar-biz');
+  if (govBar) govBar.style.display = role === 'gov' ? 'flex' : '';
+  if (bizBar) bizBar.style.display = role === 'biz' ? 'flex' : '';
+  document.getElementById('dash-gov')?.classList.toggle('show', role === 'gov');
+  document.getElementById('dash-biz')?.classList.toggle('show', role === 'biz');
+  for (const id of PUBLIC_SECTIONS) {
+    const node = document.getElementById(id);
+    if (node) node.style.display = role === 'public' ? '' : 'none';
+  }
+  for (const sel of ['.ai-sec', '.map-sec', '.impact', '.divider', '.travel-sec']) {
+    document.querySelector(sel)?.toggleAttribute('hidden', role !== 'public');
+  }
+  document.querySelectorAll('.ovl').forEach(o => o.classList.remove('open'));
+  if (role === 'gov') (window as any).renderGov?.();
+  if (role === 'biz') (window as any).renderBiz?.();
+  if (role === 'public') renderOperators();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+export function exitAppMode(): void {
+  document.body.classList.remove('appmode', 'gov-theme', 'biz-theme');
+  document.getElementById('appbar-gov')?.style.setProperty('display', '');
+  document.getElementById('appbar-biz')?.style.setProperty('display', '');
+  document.getElementById('dash-gov')?.classList.remove('show');
+  document.getElementById('dash-biz')?.classList.remove('show');
+  for (const id of PUBLIC_SECTIONS) {
+    const node = document.getElementById(id);
+    if (node) node.style.display = '';
+  }
+  for (const sel of ['.ai-sec', '.map-sec', '.impact', '.divider', '.travel-sec']) {
+    document.querySelector(sel)?.removeAttribute('hidden');
+  }
+  renderOperators();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+export function doLogout(): void {
+  // lazily imported to avoid a cycle with legacy auth UI
+  (window as any).legacyLogout?.();
+  exitAppMode();
+  toast('Logged out. See you soon!');
+}
+
+export function isLoggedInPublic(): boolean {
+  return isLoggedIn() && hasRole('public');
+}
+
+/* ---------- global adapter (inline HTML handlers bind to JB.*) ---------- */
+
+import * as api from './features.js';
+(window as any).JB = { ...api, renderOperators, toggleHeart, bookOp, waPick, setRole, exitAppMode, doLogout };
