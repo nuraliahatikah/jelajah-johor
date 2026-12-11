@@ -3,7 +3,7 @@
 import { JDB } from './db.js';
 import { initTheme, toggleTheme, initLang, toggleLang } from './ui/state.js';
 import { countUp, initReveal, initProgressBar } from './ui/dom.js';
-import { bootConcierge, initDeps, initFeed, renderPassport, buildCorridor, renderGov, renderBiz, simImpact } from './ui/features.js';
+import { bootConcierge, initDeps, initFeed, renderPassport, renderGov, renderBiz, simImpact } from './ui/features.js';
 import { buildRailMap, startTrainIdle } from './ui/railmap.js';
 import { renderOperators } from './ui/app.js';
 import './ui/app.js';
@@ -42,7 +42,6 @@ function boot(): void {
   initDeps();
   initFeed();
   renderPassport();
-  buildCorridor();
   renderGov();
   renderBiz();
   const sim = document.getElementById('simRange') as HTMLInputElement | null;

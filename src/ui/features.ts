@@ -4,7 +4,7 @@ import { JDB } from '../db.js';
 import { getSession } from './auth.js';
 import { toast } from './dom.js';
 import { renderOperators, updateSavedCount } from './app.js';
-import { matchOperators, parseTripQuery, scheduleStops, railEtas, fmtDuration } from '../engine.js';
+import { matchOperators, parseTripQuery, scheduleStops } from '../engine.js';
 
 /* ---------- saved collections ---------- */
 
@@ -248,79 +248,8 @@ export function initDeps(): void {
 
 /* ---------- corridor map ---------- */
 
-export function buildCorridor(): void {
-  const svg = document.getElementById('corridorSvg');
-  if (!svg) return;
-  const W = 900, Y = 95, X0 = 60, X1 = 850;
-  const stations = JDB.getStations();
-  const ops = JDB.getOperators({ status: 'live' });
-  const etas = railEtas();
-  const byStation = new Map<string, typeof ops>();
-  for (const o of ops) {
-    const arr = byStation.get(o.station_id) ?? [];
-    arr.push(o);
-    byStation.set(o.station_id, arr);
-  }
-  let html = `<defs><linearGradient id="railg" x1="0" y1="0" x2="1" y2="0">
-    <stop offset="0" stop-color="#8a2b2b"/><stop offset=".5" stop-color="#c9971f"/><stop offset="1" stop-color="#8a2b2b"/></linearGradient></defs>`;
-  html += `<line x1="${X0}" y1="${Y}" x2="${X1}" y2="${Y}" stroke="url(#railg)" stroke-width="4" stroke-linecap="round" opacity=".85"/>`;
-  for (const s of stations) {
-    const x = X0 + ((s.x - 6) / 89) * (X1 - X0);
-    const here = byStation.get(s.id) ?? [];
-    const n = here.length;
-    const cats = [...new Set(here.map(o => o.category))];
-    const rating = n ? (here.reduce((a, o) => a + (o.rating ?? 0), 0) / n).toFixed(1) : null;
-    const eta = etas.find(e => e.id === s.id);
-    html += `<line x1="${x}" y1="${Y - 16}" x2="${x}" y2="${Y + 16}" stroke="rgba(124,110,82,.3)" stroke-width="1"/>`;
-    html += `<g class="cpin" onmouseenter="JB.corTip(event,'${s.id}')" onmouseleave="JB.corTip(null)" onclick="JB.corClick('${s.id}')">
-      <circle class="pinbg" cx="${x}" cy="${Y}" r="${n ? 9 : 7}" fill="#fffdf6" stroke="${n ? 'var(--gold)' : 'var(--maroon)'}" stroke-width="3" opacity="${n ? 1 : 0.55}"/>
-      ${n ? `<circle cx="${x + 13}" cy="${Y - 13}" r="9" fill="var(--maroon)"/><text x="${x + 13}" y="${Y - 9.5}" text-anchor="middle" fill="#fffdf6" font-size="9.5" font-weight="800">${n}</text>` : ''}
-      <text x="${x}" y="${Y - 28}" text-anchor="middle" font-weight="800" font-size="12.5">${s.name}</text>
-      ${eta && eta.mins > 0 ? `<text class="sub" x="${x}" y="${Y - 16}" text-anchor="middle">${fmtDuration(eta.mins)} · RM ${eta.fare}</text>` : `<text class="sub" x="${x}" y="${Y - 16}" text-anchor="middle">origin</text>`}
-      <text class="sub" x="${x}" y="${Y + 30}" text-anchor="middle">${n ? cats.join(' · ') : '—'}</text>
-      <text class="sub" x="${x}" y="${Y + 43}" text-anchor="middle" opacity=".8">${n ? `${n} operator${n !== 1 ? 's' : ''}${rating ? ` · ${rating}★ avg` : ''}` : 'no operators yet'}</text>
-    </g>`;
-  }
-  html += `<g font-size="10.5">
-    <rect x="${X0}" y="${Y + 72}" width="560" height="34" rx="9" fill="rgba(138,43,43,.05)" stroke="var(--line)"/>
-    <circle cx="${X0 + 20}" cy="${Y + 89}" r="6" fill="none" stroke="var(--gold)" stroke-width="3"/>
-    <text x="${X0 + 34}" y="${Y + 93}" class="sub">has operators</text>
-    <circle cx="${X0 + 150}" cy="${Y + 89}" r="6" fill="none" stroke="var(--maroon)" stroke-width="3" opacity=".55"/>
-    <text x="${X0 + 164}" y="${Y + 93}" class="sub">awaiting onboarding</text>
-    <text x="${X0 + 310}" y="${Y + 93}" class="sub" opacity=".85">🚆 = ETS time &amp; fare from JB Sentral</text>
-  </g>`;
-  svg.innerHTML = html;
-}
 
-export function corTip(ev: MouseEvent | null, stId?: string): void {
-  const tip = document.getElementById('cTip');
-  if (!tip) return;
-  if (!ev || !stId) { tip.classList.remove('show'); return; }
-  const s = JDB.getStations().find(x => x.id === stId);
-  if (!s) return;
-  const ops = JDB.getOperators({ status: 'live' }).filter(o => o.station_id === stId);
-  const eta = railEtas().find(e => e.id === stId);
-  const head = eta && eta.mins > 0
-    ? `<div class="ttd" style="color:var(--maroon); font-weight:700">🚆 ${fmtDuration(eta.mins)} from JB · from RM ${eta.fare}</div>` : '';
-  tip.innerHTML = `<b>${s.name}</b>${head}
-    <div class="ttd">${ops.length
-      ? ops.slice(0, 3).map(o => `• <b>${o.name}</b> — ${o.category}${o.rating ? ` ${o.rating}★` : ''}, ${o.price_display}`).join('<br>') + (ops.length > 3 ? `<br>+${ops.length - 3} more — click to open` : '')
-      : 'No operators yet — first-mover opportunity'}</div>
-    <div class="ttd" style="opacity:.8">✨ ${s.gems}</div>`;
-  const cr = document.getElementById('corridorSvg')!.getBoundingClientRect();
-  tip.style.left = Math.min(ev.clientX - cr.left + 14, cr.width - 240) + 'px';
-  tip.style.top = (ev.clientY - cr.top - 10) + 'px';
-  tip.classList.add('show');
-}
 
-export function corClick(stId: string): void {
-  const ops = JDB.getOperators({ status: 'live' }).filter(o => o.station_id === stId);
-  if (ops.length) {
-    (window as any).openOpDetail?.(ops[0]!.id);
-  } else {
-    toast('No verified operators here yet — this is where onboarding teams focus next.');
-  }
-}
 
 /* ---------- operator detail modal ---------- */
 
@@ -583,7 +512,7 @@ export function govDeleteBiz(opId: string): void {
   if (!confirm(`GOV: permanently delete "${o.name}"?`)) return;
   JDB.deleteOperator(opId);
   toast('🗑️ Business deleted.');
-  renderGov(); renderOperators(); buildCorridor();
+  renderGov(); renderOperators(); 
 }
 
 export function approveReg(regId: string): void {
@@ -685,7 +614,7 @@ export function bizEditListing(opId: string): void {
   if (nd === null) return;
   JDB.updateOperator(opId, { name: nn, price_display: np, description: nd });
   toast('✏️ Listing updated.');
-  renderBiz(); renderOperators(); buildCorridor();
+  renderBiz(); renderOperators(); 
 }
 
 export function bizDeleteListing(opId: string): void {
@@ -694,7 +623,7 @@ export function bizDeleteListing(opId: string): void {
   if (!confirm(`Delete "${o.name}" from the marketplace?`)) return;
   JDB.deleteOperator(opId);
   toast('🗑️ Listing deleted.');
-  renderBiz(); renderOperators(); buildCorridor();
+  renderBiz(); renderOperators(); 
 }
 
 export function bizUploadSsm(input: HTMLInputElement): void {
