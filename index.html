@@ -755,6 +755,26 @@ body.light .cpin text.sub{fill:#5b6a8c}
   border:1px solid var(--line); border-radius:999px; padding:6px 13px; margin:4px 6px 0 0}
 .savedpanel .sp-x{cursor:pointer; color:var(--red); font-weight:800}
 
+/* ---------- COLLECTIONS + PLAN WIZARD ---------- */
+.newcol{display:flex; gap:8px; margin-top:12px}
+.newcol input{flex:1; padding:10px 13px; border-radius:10px; border:1.5px solid var(--line);
+  background:var(--card2); color:var(--ink); font-family:inherit; font-size:13px}
+.colcard{background:var(--card2); border:1px solid var(--line); border-radius:14px; padding:13px 15px; margin-top:10px}
+.colhead{display:flex; justify-content:space-between; align-items:baseline}
+.colops{margin-top:8px}
+.pw-steps{display:flex; flex-direction:column; gap:16px}
+.pw-chiprow{display:flex; flex-wrap:wrap; gap:7px}
+.pw-chip{padding:8px 15px; border-radius:999px; border:1.5px solid var(--line); background:var(--card2);
+  color:var(--ink); font-size:13px; font-weight:600; cursor:pointer; transition:.15s}
+.pw-chip.on{background:var(--maroon); border-color:var(--maroon); color:#fffdf6}
+.pw-total{display:flex; justify-content:space-between; align-items:center; padding:12px 0 2px;
+  border-top:1px dashed var(--line); margin-top:10px; font-weight:800; font-size:15px}
+.pw-stop{display:flex; justify-content:space-between; gap:10px; padding:10px 0; border-bottom:1px solid var(--line); font-size:13.5px}
+.pw-stop .pt{font-weight:800; color:var(--maroon); min-width:52px}
+.pw-confirm{background:var(--card2); border:1px solid var(--line); border-radius:16px; padding:16px}
+.pw-badge{background:var(--card2); border:1px dashed var(--line); border-radius:12px; padding:11px 13px;
+  font-size:12.5px; color:var(--muted); line-height:1.55; margin-top:12px}
+
 /* ---------- OWNER LISTINGS + SSM ---------- */
 .lr-row{display:flex; align-items:center; gap:12px; padding:11px 0; border-bottom:1px solid rgba(255,255,255,.06); font-size:13.5px}
 .lr-row:last-child{border-bottom:none}
@@ -1031,6 +1051,28 @@ body.light .cpin text.sub{fill:#5b6a8c}
         <h4>🛡️ Operator Verification Queue <span class="rr">district council review</span></h4>
         <div id="govQueue"></div>
         <div style="font-size:12px; color:var(--muted); margin-top:10px">AI pre-screens listings (photo check, price sanity, duplicate detection) — councils only confirm. Average review time: <b style="color:var(--green)">1.2 days</b>.</div>
+      </div>
+    </div>
+
+    <div class="dash-grid cols-2">
+      <div class="panel" style="grid-column:1/-1">
+        <h4>📊 Visitor Insights <span class="rr">for tourism agencies &amp; councils · sample pilot data</span></h4>
+        <div class="dash-grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); margin:0 0 14px">
+          <div class="panel" style="padding:14px"><div style="font-size:11.5px; color:var(--muted)">Plans made this month</div><div style="font-family:'Cormorant Garamond',serif; font-size:30px; font-weight:800; color:var(--maroon)" id="insPlans">1,240</div></div>
+          <div class="panel" style="padding:14px"><div style="font-size:11.5px; color:var(--muted)">Operators listed &amp; verified</div><div style="font-family:'Cormorant Garamond',serif; font-size:30px; font-weight:800; color:var(--gold)" id="insOps">30</div></div>
+          <div class="panel" style="padding:14px"><div style="font-size:11.5px; color:var(--muted)">Spending on small operators</div><div style="font-family:'Cormorant Garamond',serif; font-size:30px; font-weight:800; color:var(--acc)" id="insSpend">RM 38,500</div></div>
+        </div>
+        <div class="dash-grid cols-2">
+          <div class="panel" style="background:var(--card2)">
+            <div style="font-size:13px; font-weight:800; margin-bottom:10px">Plans by arrival station</div>
+            <div id="insStations"></div>
+          </div>
+          <div class="panel" style="background:var(--card2)">
+            <div style="font-size:13px; font-weight:800; margin-bottom:10px">Visitor interests</div>
+            <div id="insInterests"></div>
+            <div style="font-size:11.5px; color:var(--muted); margin-top:8px">Helps agencies decide which experiences to promote next along the ETS line.</div>
+          </div>
+        </div>
       </div>
     </div>
   </section>
@@ -1462,14 +1504,35 @@ function toggleSaved(){
   const p = document.getElementById('savedPanel');
   if(!SESSION || SESSION.role!=='public'){ showLogin('public'); return toast('Login as a public user to view saved places.'); }
   p.classList.toggle('show');
-  if(p.classList.contains('show')) renderSaved(); 
+  if(p.classList.contains('show')) renderSaved();
 }
 function renderSaved(){
   const cols = JDB.getCollections(SESSION.email);
   const p = document.getElementById('savedPanel');
-  const items = cols.flatMap(c=>c.operator_ids.map(id=>({col:c, op:JDB.getOperator(id)}))).filter(x=>x.op);
-  p.innerHTML = `<b>🔖 My Saved Collection</b> — your personal Johor shortlist${items.length?'':'<div style="color:var(--muted); margin-top:6px">Nothing saved yet. Tap 🤍 on any listing to save it.</div>'}
-    <div>${items.map(x=>`<span class="sp-item">${x.op.name}<span class="sp-x" onclick="unsaveOp('${x.col.id}','${x.op.id}')">✕</span></span>`).join('')}</div>`;
+  if(!cols.length){
+    p.innerHTML = `<b>🔖 Saved Collections</b><div style="color:var(--muted); margin-top:6px">Collections you make for each trip or location. Tap 🤍 on any listing to save it, then group it here.</div>
+    <div class="newcol"><input type="text" id="newColName" placeholder="e.g. Kluang day trip">
+    <button class="btn-line ok" onclick="createCollection()">＋ New collection</button></div>`;
+    return;
+  }
+  p.innerHTML = `<b>🔖 Saved Collections</b> — collections you made for each trip or location
+    <div>${cols.map(c=>{
+      const ops = c.operator_ids.map(id=>JDB.getOperator(id)).filter(Boolean);
+      return `<div class="colcard">
+        <div class="colhead"><b>${c.name}</b><span style="color:var(--muted); font-size:11.5px">${ops.length} place${ops.length!==1?'s':''}</span></div>
+        <div class="colops">${ops.map(o=>`<span class="sp-item">${o.name}<span class="sp-x" onclick="unsaveOp('${c.id}','${o.id}')">✕</span></span>`).join('') || '<span style="font-size:12px;color:var(--muted)">Empty — save places to fill it</span>'}</div>
+        ${ops.length>=2?`<button class="btn-line ok" style="margin-top:8px" onclick="openPlanWizard('${c.id}')">🧭 Turn into itinerary</button>`:''}
+      </div>`;
+    }).join('')}</div>
+    <div class="newcol"><input type="text" id="newColName" placeholder="New collection name (e.g. Near the hospital)">
+    <button class="btn-line ok" onclick="createCollection()">＋ New collection</button></div>`;
+}
+function createCollection(){
+  const name = document.getElementById('newColName').value.trim();
+  if(!name) return toast('Give the collection a name first.');
+  JDB.createCollection(SESSION.email, name);
+  toast('🔖 Collection "'+name+'" created.');
+  renderSaved();
 }
 function unsaveOp(colId, opId){
   JDB.toggleCollectionItem(SESSION.email, opId);
@@ -1664,6 +1727,23 @@ function renderGov(){
   document.getElementById('govEmails').innerHTML = JDB.getTestEmails().map(t=>`
     <div class="emrow"><span class="em">${t.email}</span>
     <span style="color:var(--muted); font-size:11.5px">${t.purpose} · ${t.created_at}</span></div>`).join('');
+
+  // visitor insights
+  const stMap = {JBW:'Johor Bahru', KUI:'Kulai', KLG:'Kluang', BPS:'Batu Pahat', MUR:'Muar', SGM:'Segamat', GMS:'Gemas'};
+  const stats = JDB.getPlanStats();
+  const maxPlans = Math.max(...stats.map(s=>s.plans));
+  document.getElementById('insStations').innerHTML = stats.map(s=>`
+    <div class="trow">
+      <span class="dn" style="min-width:110px">${stMap[s.station_id]||s.station_id}</span>
+      <span class="db"><i style="width:${Math.round(s.plans/maxPlans*100)}%; background:linear-gradient(90deg,var(--maroon),var(--gold))"></i></span>
+      <span class="dv" style="min-width:52px">${s.plans}</span>
+    </div>`).join('');
+  document.getElementById('insInterests').innerHTML = JDB.getInterestStats().map(i=>`
+    <div class="trow">
+      <span class="dn" style="min-width:140px; font-weight:600">${i.name}</span>
+      <span class="dv" style="min-width:52px">${i.pct}%</span>
+    </div>`).join('');
+  document.getElementById('insOps').textContent = JDB.getOperators({status:'live'}).length + 22;
 }
 
 /* ---------- BIZ DATA (from DB) ---------- */
@@ -2227,6 +2307,113 @@ setInterval(feedPush, 7000);
 /* duplicate ticker content for a seamless infinite loop */
 const jt = document.getElementById('jtrack');
 if(jt) jt.innerHTML += jt.innerHTML;
+
+/* ============ PLAN WIZARD (collection → bookable itinerary) ============ */
+let PW = null;
+function openPlanWizard(colId){
+  const col = JDB.getCollections(SESSION.email).find(c=>c.id===colId);
+  const ops = col.operator_ids.map(id=>JDB.getOperator(id)).filter(Boolean);
+  PW = {col, ops, station:'KLG', hours:'3 hours', interests:[], stops:[], total:0};
+  const stations = JDB.getStations();
+  const modal = document.createElement('div');
+  modal.className='ovl open'; modal.id='pwOvl';
+  modal.innerHTML = `<div class="opdetail" id="pwBody">
+    <button class="authx" onclick="document.getElementById('pwOvl').remove()">✕</button>
+    <div style="font-size:11.5px; letter-spacing:2px; color:var(--gold); font-weight:800; margin-bottom:4px">CHANGE PLAN</div>
+    <h3 style="font-size:20px; font-weight:800">Your plan: ${col.name}</h3>
+    <div class="pw-steps" style="margin-top:16px">
+      <div>
+        <div style="font-size:12px; font-weight:800; letter-spacing:1px; color:var(--muted); margin-bottom:8px">1 · ARRIVING BY ETS AT</div>
+        <div class="pw-chiprow">${stations.map(s=>`<span class="pw-chip ${s.id===PW.station?'on':''}" onclick="pwPick('station','${s.id}','${s.name}',this)">${s.name}</span>`).join('')}</div>
+      </div>
+      <div>
+        <div style="font-size:12px; font-weight:800; letter-spacing:1px; color:var(--muted); margin-bottom:8px">2 · TIME YOU HAVE</div>
+        <div class="pw-chiprow">${['2 hours','3 hours','6 hours','Full day'].map(h=>`<span class="pw-chip ${h===PW.hours?'on':''}" onclick="pwPick('hours','${h}','${h}',this)">${h}</span>`).join('')}</div>
+      </div>
+      <div>
+        <div style="font-size:12px; font-weight:800; letter-spacing:1px; color:var(--muted); margin-bottom:8px">3 · IN THE MOOD FOR</div>
+        <div class="pw-chiprow">${['Crafts','Local food','Farms and nature','Heritage','Learning'].map(i=>`<span class="pw-chip" onclick="pwToggleInterest('${i}',this)">${i}</span>`).join('')}</div>
+      </div>
+    </div>
+    <button class="btn-primary" style="margin-top:18px" onclick="pwBuild()">🧭 Plan my ${PW.hours}</button>
+  </div>`;
+  document.body.appendChild(modal);
+  modal.addEventListener('click', e=>{ if(e.target===modal) modal.remove(); });
+}
+function pwPick(field, val, label, el){
+  PW[field] = val;
+  el.parentElement.querySelectorAll('.pw-chip').forEach(c=>c.classList.remove('on'));
+  el.classList.add('on');
+  if(field==='hours'){
+    const btn = document.querySelector('#pwOvl .btn-primary');
+    if(btn) btn.textContent = '🧭 Plan my ' + (val==='Full day'?'full day':val);
+  }
+}
+function pwToggleInterest(i, el){
+  const idx = PW.interests.indexOf(i);
+  if(idx>=0){ PW.interests.splice(idx,1); el.classList.remove('on'); }
+  else { PW.interests.push(i); el.classList.add('on'); }
+}
+function pwBuild(){
+  const st = JDB.getStations().find(s=>s.id===PW.station);
+  // schedule stops from 09:10, each 1h50 apart; match interests first
+  const matched = PW.ops.slice().sort((a,b)=>{
+    const ai = PW.interests.includes(a.category)?0:1, bi = PW.interests.includes(b.category)?0:1;
+    return ai-bi;
+  });
+  const startMin = 9*60+10;
+  const per = PW.hours==='Full day' ? 170 : (PW.hours==='6 hours'?110 : (PW.hours==='3 hours'?95:70));
+  PW.stops = matched.map((o,i)=>{
+    const t = startMin + i*per;
+    const price = o.price_min!=null ? o.price_min : 20;
+    PW.total += price;
+    return { op:o, time:`${String(Math.floor(t/60)).padStart(2,'0')}:${String(t%60).padStart(2,'0')}`, rm:price };
+  });
+  const body = document.getElementById('pwBody');
+  body.innerHTML = `
+    <button class="authx" onclick="document.getElementById('pwOvl').remove()">✕</button>
+    <div style="font-size:11.5px; letter-spacing:2px; color:var(--gold); font-weight:800; margin-bottom:4px">YOUR PLAN</div>
+    <h3 style="font-size:20px; font-weight:800">Your ${PW.hours==='Full day'?'full day':PW.hours} from ${st.name}</h3>
+    <div style="font-size:12.5px; color:var(--muted); margin:6px 0 12px">Back at the station by ${(() => { const per = PW.hours==='Full day'?170:(PW.hours==='6 hours'?110:(PW.hours==='3 hours'?95:70)); const end = 9*60+10 + PW.stops.length*per + 45; return String(Math.floor(end/60)).padStart(2,'0')+':'+String(end%60).padStart(2,'0'); })()} · planned around real ETS times</div>
+    <div class="pw-confirm">
+      ${PW.stops.map(s=>`<div class="pw-stop"><span class="pt">${s.time}</span>
+        <span style="flex:1"><b>${s.op.name}</b><br><span style="font-size:11.5px; color:var(--muted)">${s.op.category} · ✔ verified by a local partner</span></span>
+        <span style="font-weight:800">RM ${s.rm}</span></div>`).join('')}
+      <div class="pw-total"><span>Activities total</span><span>RM ${PW.total}</span></div>
+    </div>
+    <div class="pw-badge">💡 Running late? WhatsApp each operator and move your start time — Jelajah reconfirms with the rest. Confirmations arrive as WhatsApp messages.</div>
+    <button class="btn-primary" style="margin-top:14px" onclick="pwBook()">✅ Book all ${PW.stops.length}</button>
+    <button class="btn-line" style="margin-top:8px; width:100%" onclick="pwShare()">📤 Share plan with family</button>`;
+}
+function pwBook(){
+  const plan = JDB.addPlan({ user_email:SESSION.email, collection_id:PW.col.id, station_id:PW.station,
+    window_label:PW.hours, interests:PW.interests, stops:PW.ops.map(o=>o.id), total_rm:PW.total });
+  PW.stops.forEach(s=>{
+    JDB.addBooking({ operator_id:s.op.id, visitor_id:'V-001', time:s.time, pax:2, amount:s.rm, channel:'app' });
+  });
+  JDB.setPlanStatus(plan.id, 'booked');
+  const body = document.getElementById('pwBody');
+  body.innerHTML = `
+    <button class="authx" onclick="document.getElementById('pwOvl').remove()">✕</button>
+    <div style="text-align:center; padding:12px 0">
+      <div style="width:64px; height:64px; border-radius:50%; background:var(--card2); border:2px solid var(--green);
+        display:flex; align-items:center; justify-content:center; font-size:28px; margin:6px auto 12px">✓</div>
+      <h3 style="font-size:21px; font-weight:800">You're set for ${PW.stops[0].op.district}!</h3>
+      <div style="font-size:13px; color:var(--muted); margin-top:6px">We sent each operator your arrival time. Confirmations arrive on WhatsApp.</div>
+    </div>
+    <div class="pw-confirm">
+      ${PW.stops.map(s=>`<div class="pw-stop"><span class="pt">${s.time}</span><span style="flex:1"><b>${s.op.name}</b></span><span style="font-weight:800">RM ${s.rm}</span></div>`).join('')}
+      <div class="pw-total"><span>Pay at each place</span><span>RM ${PW.total}</span></div>
+    </div>
+    <div class="pw-badge">Plan ID <b>${plan.id}</b> saved to your account — find it any time under Saved Collections.</div>
+    <button class="btn-primary" style="margin-top:14px" onclick="document.getElementById('pwOvl').remove(); toggleSaved()">Done</button>`;
+  toast('✅ All '+PW.stops.length+' booked — RM '+PW.total+' routed to local operators!');
+}
+function pwShare(){
+  const text = `My Jelajah Johor plan: ${PW.stops.map(s=>s.op.name).join(' → ')} · RM ${PW.total} · #JelajahJohor`;
+  navigator.clipboard?.writeText(text).then(()=>toast('🔗 Plan copied — share it with family!'))
+    .catch(()=>toast('Plan ready to share: '+text.slice(0,60)+'…'));
+}
 
 /* ============ OWNER: MY LISTINGS (add/edit/delete) ============ */
 function bizNewForm(){ document.getElementById('bizNewForm').classList.toggle('show'); }

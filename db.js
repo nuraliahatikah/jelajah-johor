@@ -157,9 +157,33 @@ const JDB = (() => {
     { id:'U-003', email:'aisyah@gmail.com',   role:'public', name:'Aisyah (Visitor)', password:'demo123' },
   ];
 
-  // Saved collections (public user favourites, grouped)
+  // Saved collections (public user favourites, grouped by trip/location)
   const collections = [
     { id:'CO-01', user_email:'aisyah@gmail.com', name:'My JB trip', operator_ids:['OP-001','OP-002'] },
+    { id:'CO-02', user_email:'aisyah@gmail.com', name:'Near the hospital', operator_ids:['OP-003','OP-006'] },
+    { id:'CO-03', user_email:'aisyah@gmail.com', name:'Kluang day trip', operator_ids:['OP-001','OP-002','OP-003'] },
+  ];
+
+  // Trip plans generated from collections (station, window, interests)
+  const plans = [
+    { id:'PL-01', user_email:'aisyah@gmail.com', collection_id:'CO-03', station_id:'KLG',
+      window_label:'3 hours', interests:['Crafts','Local food'],
+      stops:['OP-001','OP-002','OP-003'], total_rm:63, status:'booked', created_at:'2026-12-09' },
+    { id:'PL-02', user_email:'aisyah@gmail.com', collection_id:'CO-01', station_id:'JBW',
+      window_label:'Full day', interests:['Heritage'],
+      stops:['OP-007','OP-001'], total_rm:25, status:'draft', created_at:'2026-12-10' },
+    { id:'PL-03', user_email:'aisyah@gmail.com', collection_id:'CO-02', station_id:'KUI',
+      window_label:'6 hours', interests:['Farms and nature'],
+      stops:['OP-006','OP-003'], total_rm:30, status:'booked', created_at:'2026-12-11' },
+  ];
+  // visitor insights (plans by arrival station & interest shares)
+  const plan_stats = [
+    { station_id:'JBW', plans:520 }, { station_id:'KLG', plans:390 },
+    { station_id:'KUI', plans:360 }, { station_id:'SGM', plans:330 },
+  ];
+  const interest_stats = [
+    { name:'Crafts', pct:34 }, { name:'Local food', pct:28 }, { name:'Heritage', pct:19 },
+    { name:'Farms and nature', pct:12 }, { name:'Learning', pct:7 },
   ];
 
   // SSM registration documents uploaded by owners (Companies Commission of Malaysia)
@@ -196,12 +220,12 @@ const JDB = (() => {
   function init(){
     db = load();
     // reseed if schema version changed
-    if(db && db.meta && db.meta.schema !== 'jelajah_db_v2') db = null;
+    if(db && db.meta && db.meta.schema !== 'jelajah_db_v3') db = null;
     if(!db){
       db = { stations, ets_services, operators, visitors, bookings, reviews, users,
-             collections, ssm_docs, test_emails,
+             collections, plans, plan_stats, interest_stats, ssm_docs, test_emails,
              gov_metrics, monthly_spend, registrations:[], payouts:[],
-             meta:{ schema:'jelajah_db_v2', seeded:'2026-12-10' } };
+             meta:{ schema:'jelajah_db_v3', seeded:'2026-12-10' } };
       // derive payouts from completed bookings of demo business user (OP-002)
       db.payouts = [
         { id:'PO-001', operator_id:'OP-002', week:'Week 1', date:'2026-11-03', amount:780, bank:'Maybank ****8821', status:'paid' },
@@ -290,6 +314,16 @@ const JDB = (() => {
       return !!(col && col.operator_ids.includes(opId));
     },
     deleteCollection: colId => { db.collections = db.collections.filter(c=>c.id!==colId); save(); },
+    createCollection: (email, name) => { const c = { id:uid('CO'), user_email:email, name, operator_ids:[] };
+      db.collections.push(c); save(); return c; },
+    renameCollection: (colId, name) => { const c = db.collections.find(x=>x.id===colId); if(c){ c.name=name; save(); } return c; },
+    // plans (trip planning wizard)
+    addPlan: p => { const nu = Object.assign({ id:uid('PL'), created_at:new Date().toISOString().slice(0,10), status:'draft' }, p);
+      db.plans.push(nu); save(); return nu; },
+    getPlans: email => email ? db.plans.filter(p=>p.user_email===email) : db.plans,
+    setPlanStatus: (planId, status) => { const p = db.plans.find(x=>x.id===planId); if(p){ p.status=status; save(); } return p; },
+    getPlanStats: () => db.plan_stats,
+    getInterestStats: () => db.interest_stats,
     // operator CRUD (owner publish / gov manage)
     addOperator: o => { const nu = Object.assign({ id:uid('OP'), status:'live', verified_by:null,
       verified_at:null, rating:null, review_count:0, photos:0, color:'#fbbf24' }, o);
