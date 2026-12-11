@@ -15,7 +15,7 @@
 <div class="wrap">
   <header>
     <div class="nav">
-      <div class="brand"><div class="crown">👑</div> Jelajah Johor <span class="tag" data-brandtag>· <b>Jelajah Seluruh Johor</b></span></div>
+      <div class="brand"><div class="crown">👑</div> Jelajah Johor <span class="tag" data-i18n="brandTag">· <b>Jelajah Seluruh Johor</b></span></div>
       <button class="lang" id="themeBtn" onclick="toggleTheme()" title="Dark / Light mode">🌙</button>
       <button class="lang" id="langBtn" onclick="toggleLang()">🌐 EN</button>
       <div class="roles" id="roles">
@@ -26,13 +26,13 @@
       <button class="lang" id="userBtn" onclick="showLogin()" data-i18n="navLogin">Login</button>
     </div>
     <div class="h-badge"><span class="pulse"></span> PROBLEM STATEMENT 4 · TOURISM, HOSPITALITY &amp; MICE</div>
-    <h1>Johor doesn't end<br>where the city <span class="grad">does.</span></h1>
-    <p class="sub">Dari Johor Bahru hingga Gemas — <b style="color:var(--gold)">Jelajah Seluruh Johor</b>. The first AI journey designer built around <b style="color:var(--gold)">dwell time</b>, turning free hours between ETS rides, hospital visits and meetings into real spending at verified small operators along the line.</p>
+    <h1 data-i18n="heroTitle">Johor doesn't end<br>where the city <span class="grad">does.</span></h1>
+    <p class="sub" data-i18n="heroSub">Dari Johor Bahru hingga Gemas — <b style="color:var(--gold)">Jelajah Seluruh Johor</b>. The first AI journey designer built around <b style="color:var(--gold)">dwell time</b>, turning free hours between ETS rides, hospital visits and meetings into real spending at verified small operators along the line.</p>
     <div class="stats">
-      <div class="stat"><div class="n" id="st1">0</div><div class="l">Towns connected on the ETS line</div></div>
-      <div class="stat"><div class="n" id="st2">0</div><div class="l">Verified small operators</div></div>
-      <div class="stat"><div class="n" id="st3">0</div><div class="l">RM routed to rural operators</div></div>
-      <div class="stat"><div class="n" id="st4">0</div><div class="l">Avg. operator income uplift</div></div>
+      <div class="stat"><div class="n" id="st1">0</div><div class="l" data-i18n="statTowns">Towns connected on the ETS line</div></div>
+      <div class="stat"><div class="n" id="st2">0</div><div class="l" data-i18n="statOps">Verified small operators</div></div>
+      <div class="stat"><div class="n" id="st3">0</div><div class="l" data-i18n="statRouted">RM routed to rural operators</div></div>
+      <div class="stat"><div class="n" id="st4">0</div><div class="l" data-i18n="statUplift">Avg. operator income uplift</div></div>
     </div>
 
     <!-- Johor heritage ticker -->
@@ -52,25 +52,25 @@
 
   <!-- RAIL MAP -->
   <section class="map-sec">
-    <div class="sec-tag">The Line</div>
-    <div class="sec-title">One train line. Eight hidden worlds.</div>
+    <div class="sec-tag" data-i18n="secLine">The Line</div>
+    <div class="sec-title" data-i18n="secLineT">One train line. Eight hidden worlds.</div>
     <div class="rail">
       <div class="railline" id="railline">
         <div class="track"></div>
         <div class="train" id="train">🚄<span class="wake"></span></div>
       </div>
-      <div style="font-size:12.5px;color:var(--muted)">👆 Tap a station to see what's hidden there — the train will take you</div>
+      <div style="font-size:12.5px;color:var(--muted)" data-i18n="hintRail">👆 Tap a station to see what's hidden there — the train will take you</div>
     </div>
   </section>
 
   <!-- LIVE DEPARTURES + PASSPORT -->
   <section class="travel-sec">
-    <div class="sec-tag" style="text-align:center">Live Transit</div>
-    <div class="sec-title" style="text-align:center">Plan around the real timetable</div>
+    <div class="sec-tag" style="text-align:center" data-i18n="secTransit">Live Transit</div>
+    <div class="sec-title" style="text-align:center" data-i18n="secTransitT">Plan around the real timetable</div>
     <div class="travel-grid">
       <div class="depboard">
-        <h4>🚆 ETS Departures <span class="live-lbl">● LIVE</span></h4>
-        <div style="font-size:12px; color:var(--muted)">Real KTM ETS pattern (from DB) · countdowns update every second</div>
+        <h4><span data-i18n="depTitle">🚆 ETS Departures</span> <span class="live-lbl">● LIVE</span></h4>
+        <div style="font-size:12px; color:var(--muted)" data-i18n="depNote">Real KTM ETS pattern (from DB) · countdowns update every second</div>
         <select id="depStation" onchange="renderDeps()"></select>
         <div id="depList" style="margin-top:8px"></div>
       </div>
@@ -78,21 +78,21 @@
         <h4>🛂 Jelajah Passport <span class="vb" style="margin-left:auto">Beta</span></h4>
         <div class="ring" id="passRing" style="--p:0"><div class="rv"><b id="passCount">0/7</b><span>STATIONS</span></div></div>
         <div class="stamprow" id="stampRow"></div>
-        <div class="ps" id="passMsg">Collect a stamp at every station you explore — unlock rural operator discounts at 5 stamps.</div>
-        <button class="qbtn" style="margin-top:12px" onclick="simStamp()">🧳 Simulate a station visit</button>
+        <div class="ps" id="passMsg" data-i18n="passMsg">Collect a stamp at every station you explore — unlock rural operator discounts at 5 stamps.</div>
+        <button class="qbtn" style="margin-top:12px" onclick="simStamp()" data-i18n="passSim">🧳 Simulate a station visit</button>
       </div>
     </div>
   </section>
 
   <!-- AI CONCIERGE -->
   <section class="ai-sec">
-    <div class="sec-tag" style="text-align:center">The Experience</div>
-    <div class="sec-title" style="text-align:center">Meet Jelajah — your AI journey designer</div>
+    <div class="sec-tag" style="text-align:center" data-i18n="secExp">The Experience</div>
+    <div class="sec-title" style="text-align:center" data-i18n="secExpT">Meet Jelajah — your AI journey designer</div>
     <div class="ai-card">
       <div class="ai-head">
         <div class="ai-orb"></div>
-        <div><div class="t">Jelajah AI</div><div class="s">Dwell-time itinerary engine · ETS timetable synced</div></div>
-        <div class="ai-status"><span class="d"></span> LIVE</div>
+        <div><div class="t" data-i18n="aiTitle">Jelajah AI</div><div class="s" data-i18n="aiSub">Dwell-time itinerary engine · ETS timetable synced</div></div>
+        <div class="ai-status"><span class="d"></span> <span data-i18n="aiLive">LIVE</span></div>
       </div>
       <div class="chatbody" id="chatbody"></div>
       <div class="quickrow" id="quickrow"></div>
@@ -122,8 +122,8 @@
 
   <!-- IMPACT -->
   <section class="impact">
-    <div class="sec-tag" style="text-align:center">Why It Matters</div>
-    <div class="sec-title" style="text-align:center">Every itinerary redirects spending</div>
+    <div class="sec-tag" style="text-align:center" data-i18n="secWhy">Why It Matters</div>
+    <div class="sec-title" style="text-align:center" data-i18n="secWhyT">Every itinerary redirects spending</div>
     <div class="igrid">
       <div class="icard ic1"><div class="big" data-count="71" data-suffix="%">0%</div><div class="cap">of a rural itinerary's cost goes directly to small operators</div><div class="bar"><i data-w="71"></i></div></div>
       <div class="icard ic2"><div class="big" data-count="8" data-suffix="">0</div><div class="cap">towns unlocked: Segamat · Kluang · Kulai · Muar &amp; beyond</div><div class="bar"><i data-w="80"></i></div></div>
@@ -137,8 +137,8 @@
   <!-- LIVE ACTIVITY FEED -->
   <section class="travel-sec">
     <div class="feedwrap">
-      <h4>⚡ Live on the Line <span class="flive">● REAL-TIME</span></h4>
-      <div style="font-size:12px; color:var(--muted)">Bookings and passport stamps happening across the corridor right now (simulated stream from DB activity)</div>
+      <h4><span data-i18n="feedTitle">⚡ Live on the Line</span> <span class="flive">● REAL-TIME</span></h4>
+      <div style="font-size:12px; color:var(--muted)" data-i18n="feedNote">Bookings and passport stamps happening across the corridor right now (simulated stream from DB activity)</div>
       <div class="feed" id="liveFeed"></div>
     </div>
   </section>
@@ -378,18 +378,18 @@
 
   <!-- OPERATORS -->
   <section class="ops-sec" id="sec-ops">
-    <div class="sec-tag" style="text-align:center">The Marketplace</div>
-    <div class="sec-title" style="text-align:center">Hidden gems, now visible</div>
+    <div class="sec-tag" style="text-align:center" data-i18n="secMkt">The Marketplace</div>
+    <div class="sec-title" style="text-align:center" data-i18n="secMktT">Hidden gems, now visible</div>
     <div class="searchbar">
-      <input type="text" id="opSearch" placeholder="🔍 Search places — e.g. coffee, durian, waterfall, batik…" oninput="renderOperators()">
+      <input type="text" id="opSearch" placeholder="🔍 Search places — e.g. coffee, durian, waterfall, batik…" data-i18n-ph="searchPh" oninput="renderOperators()">
       <select id="opCat" onchange="renderOperators()">
-        <option value="">All categories</option><option>Food</option><option>Nature</option><option>Culture</option><option>Family</option>
+        <option value="" data-i18n="allCats">All categories</option><option>Food</option><option>Nature</option><option>Culture</option><option>Family</option>
       </select>
       <select id="opDistrict" onchange="renderOperators()">
-        <option value="">All districts</option><option>Johor Bahru</option><option>Kulai</option><option>Kluang</option>
+        <option value="" data-i18n="allDists">All districts</option><option>Johor Bahru</option><option>Kulai</option><option>Kluang</option>
         <option>Batu Pahat</option><option>Muar</option><option>Segamat</option>
       </select>
-      <button class="btn-line" id="savedBtn" onclick="toggleSaved()">🔖 My Saved (<span id="savedCount">0</span>)</button>
+      <button class="btn-line" id="savedBtn" onclick="toggleSaved()"><span data-i18n="mySaved">🔖 My Saved</span> (<span id="savedCount">0</span>)</button>
     </div>
     <div class="savedpanel" id="savedPanel"></div>
     <div class="ogrid" id="ogrid"></div>

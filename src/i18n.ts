@@ -1,0 +1,96 @@
+/** Full BM/EN dictionary — every static UI string in the interface. */
+
+export type Lang = 'en' | 'bm';
+
+/** English originals are in the markup; BM here. Key = data-i18n attribute. */
+export const STRINGS: Record<Lang, Record<string, string>> = {
+  en: {},
+  bm: {
+    /* nav */
+    rolePublic: 'Awam',
+    roleGov: 'Kerajaan',
+    roleBiz: 'Perniagaan',
+    navLogin: 'Log Masuk',
+    navLogout: 'Log Keluar',
+    brandTag: '· <b>Jelajah Seluruh Johor</b>',
+    heroTitle: 'Johor tidak berakhir<br>di hadapan bandar <span class="grad">ini.</span>',
+    heroSub: 'Dari Johor Bahru hingga Gemas — <b style="color:var(--gold)">Jelajah Seluruh Johor</b>. Pereka perjalanan AI pertama yang dibina berdasarkan <b style="color:var(--gold)">masa lapang</b> — menukar jam-jam kosong antara perjalanan ETS, lawatan hospital dan mesyuarat kepada perbelanjaan sebenar di pengendali kecil yang disahkan di sepanjang laluan.',
+    statTowns: 'Bandar di sepanjang laluan ETS',
+    statOps: 'Pengendali kecil yang disahkan',
+    statRouted: 'RM disalurkan ke pengendali luar bandar',
+    statUplift: 'Kenaikan pendapatan pengendali',
+    hintRail: '👆 Ketik sebuah stesen untuk melihat apa yang tersembunyi di sana — kereta api akan membawa anda',
+    secLine: 'Laluan',
+    secLineT: 'Satu laluan keretapi. Lapan dunia tersembunyi.',
+    secTransit: 'Pengangkutan Langsung',
+    secTransitT: 'Rancang berdasarkan jadual waktu sebenar',
+    depTitle: '🚆 Ketibaan ETS',
+    depNote: 'Pola KTM ETS sebenar (dari DB) · kiraan detik dikemas kini setiap 30 saat',
+    passTitle: '🛂 Pasport Jelajah',
+    passMsg: 'Kumpul setem di setiap stesen yang anda terokai — buka diskaun pengendali luar bandar pada 5 setem.',
+    passSim: '🧳 Simulasikan lawatan ke sebuah stesen',
+    secExp: 'Pengalaman',
+    secExpT: 'Jumpa Jelajah — pereka perjalanan AI anda',
+    aiTitle: 'Jelajah AI',
+    aiSub: 'Enjin laluan berasaskan masa lapang · jadual ETS disegerakkan',
+    aiLive: 'LANGSUNG',
+    nlPlaceholder: 'Atau beritahu Jelajah apa sahaja: "5 jam di Kluang, saya suka makanan & alam"',
+    nlChip1: '6 jam di Kulai, air terjun dan ladang buah',
+    nlChip2: '2 hari di Segamat untuk musim durian',
+    nlChip3: 'setengah hari di Muar, warisan dan makanan, bajet RM 30',
+    btnShare: '📤 Kongsi',
+    btnReplan: '↺ Rancang lain',
+    secWhy: 'Kenapa Ia Penting',
+    secWhyT: 'Setiap laluan mengalihkan perbelanjaan',
+    imp1: 'kos laluan luar bandar disalurkan terus kepada pengendali kecil',
+    imp2: 'bandar dibuka: Segamat · Kluang · Kulai · Muar & sebagainya',
+    imp3: 'perbelanjaan pelawat disalurkan semula setiap tahun pada kadar penggunaan 5%',
+    imp4: 'pengendali tidak tersenarai didaftarkan percuma melalui WhatsApp dalam fasa perintis',
+    secMkt: 'Pasaran',
+    secMktT: 'Permata tersembunyi, kini kelihatan',
+    searchPh: '🔍 Cari tempat — cth. kopi, durian, air terjun, batik…',
+    allCats: 'Semua kategori',
+    allDists: 'Semua daerah',
+    mySaved: '🔖 Simpanan Saya',
+    noResults: 'Tiada tempat sepadan dengan carian anda — cuba kata kunci atau daerah lain 🧭',
+    feedTitle: '⚡ Livestream di Laluan',
+    feedNote: 'Tempahan dan setem pasport berlaku di seluruh koridor sekarang (strim terperinci daripada aktiviti DB)',
+
+    /* auth */
+    loginTitle: 'Log Masuk',
+    loginSub: 'Akses Kerajaan &amp; Pemilik Perniagaan. Pengguna awam tidak perlu akaun.',
+    fEmail: 'Emel',
+    fPass: 'Kata Laluan',
+    btnLogin: 'Log Masuk',
+    errFill: 'Sila isi semua ruangan.',
+    errCred: 'Emel atau kata laluan salah.',
+    noAcc: 'Pemilik perniagaan baharu?',
+    regHere: 'Daftarkan perniagaan anda',
+    regTitle: 'Daftarkan Perniagaan Anda',
+    regSub: 'Percuma. Kami menjana senarai anda secara automatik — majlis daerah meluluskan sebelum anda aktif.',
+    fBName: 'Nama perniagaan',
+    fCat: 'Kategori',
+    fLoc: 'Lokasi (Laluan ETS)',
+    fDesc: 'Huraikan aktiviti anda',
+    fPrice: 'Harga (RM)',
+    fOwner: 'Nama pemilik',
+    fWa: 'No. WhatsApp',
+    btnRegister: 'Hantar untuk Kelulusan',
+    haveAcc: 'Sudah berdaftar?',
+    loginHere: 'Log Masuk',
+
+    /* workspaces */
+    govWs: 'RUANG KERJA KERAJAAN',
+    bizWs: 'RUANG KERJA PERNIAGAAN',
+    backSite: '← Kembali ke laman',
+    govTitle: 'Pusat Pemerintahan Kerajaan',
+    govSub: 'Untuk Tourism Johor, majlis daerah &amp; agensi — penglihatan langsung taburan perbelanjaan pelawat',
+    bizTitle: 'Studio Pemilik Perniagaan',
+    bizSub: 'Senarai, tempahan dan pendapatan anda — diurus sepenuhnya melalui WhatsApp, tanpa yuran',
+  },
+};
+
+/** Convenience for runtime translation in JS-generated markup. */
+export function t(lang: Lang, key: string, fallback: string): string {
+  return STRINGS[lang][key] ?? fallback;
+}
