@@ -8,10 +8,16 @@
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
+  /* daylight heritage: ivory parchment, gold + maroon */
+  --bg:#f6efdd; --bg2:#fffdf6; --card:#fffdf6; --card2:#f3ead2;
+  --line:#e2d5b1; --ink:#2e2317; --muted:#7c6e52;
+  --acc:#8a2b2b; --acc2:#b04646; --gold:#c9971f; --pink:#a84e6e; --green:#3d7a50; --red:#b04646;
+  --maroon:#8a2b2b; --songket:#eaddb7;
+}
+body.night{
   --bg:#0a0f1e; --bg2:#101728; --card:rgba(234,221,183,.05); --card2:rgba(234,221,183,.09);
   --line:rgba(234,221,183,.14); --ink:#f5eeda; --muted:#a99f83;
   --acc:#d4a531; --acc2:#e0b84f; --gold:#e5b83a; --pink:#c96a7e; --green:#5fae7c; --red:#c25a5a;
-  --maroon:#8a2b2b; --songket:#eaddb7;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
@@ -25,11 +31,11 @@ body{
   content:''; position:absolute; width:60vw; height:60vw; border-radius:50%;
   filter:blur(120px); opacity:.16;
 }
-.aura::before{background:#8a5a12; top:-20vw; left:-15vw; animation:drift 18s ease-in-out infinite alternate}
-.aura::after{background:#7a2e35; bottom:-25vw; right:-15vw; animation:drift 22s ease-in-out infinite alternate-reverse}
+.aura::before{background:#d9b87a; top:-20vw; left:-15vw; animation:drift 18s ease-in-out infinite alternate; opacity:.25}
+.aura::after{background:#c9a27a; bottom:-25vw; right:-15vw; animation:drift 22s ease-in-out infinite alternate-reverse}
 @keyframes drift{to{transform:translate(6vw,4vw) scale(1.15)}}
 .grain{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.5;
-  background-image:radial-gradient(rgba(255,255,255,.045) 1px, transparent 1px);
+  background-image:radial-gradient(rgba(90,70,40,.05) 1px, transparent 1px);
   background-size:26px 26px}
 .wrap{position:relative; z-index:2; max-width:1080px; margin:0 auto; padding:0 26px}
 
@@ -45,11 +51,11 @@ header{padding:34px 0 10px; text-align:center}
   padding:7px 16px; font-size:13px; cursor:pointer; backdrop-filter:blur(10px)}
 .lang:hover{background:var(--card2)}
 .h-badge{
-  display:inline-flex; align-items:center; gap:8px; font-size:12.5px; color:var(--acc2);
-  border:1px solid rgba(34,211,238,.35); background:rgba(34,211,238,.08);
+  display:inline-flex; align-items:center; gap:8px; font-size:12.5px; color:var(--maroon);
+  border:1px solid rgba(138,43,43,.3); background:#fffdf6;
   padding:6px 14px; border-radius:999px; margin-bottom:18px;
 }
-.h-badge .pulse{width:8px;height:8px;border-radius:50%;background:var(--acc2);animation:pl 1.6s infinite}
+.h-badge .pulse{width:8px;height:8px;border-radius:50%;background:var(--maroon);animation:pl 1.6s infinite}
 @keyframes pl{0%,100%{box-shadow:0 0 0 0 rgba(34,211,238,.6)}50%{box-shadow:0 0 0 7px rgba(34,211,238,0)}}
 h1{
   font-family:'Cormorant Garamond',Georgia,serif;
@@ -64,7 +70,7 @@ h1 .grad{background:linear-gradient(90deg,var(--gold),var(--pink)); -webkit-back
   background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px 22px;
   backdrop-filter:blur(12px); min-width:150px;
 }
-.stat .n{font-family:'Cormorant Garamond',Georgia,serif; font-size:27px; font-weight:800; background:linear-gradient(90deg,var(--acc2),var(--acc));
+.stat .n{font-family:'Cormorant Garamond',Georgia,serif; font-size:27px; font-weight:800; background:linear-gradient(90deg,var(--maroon),var(--gold));
   -webkit-background-clip:text; background-clip:text; color:transparent}
 .stat .l{font-size:12px; color:var(--muted); margin-top:2px}
 
@@ -79,8 +85,8 @@ h1 .grad{background:linear-gradient(90deg,var(--gold),var(--pink)); -webkit-back
 .railline{position:relative; height:150px}
 .track{
   position:absolute; left:4%; right:4%; top:74px; height:5px; border-radius:3px;
-  background:linear-gradient(90deg,var(--acc) 0%,var(--acc2) 45%,var(--gold) 100%);
-  box-shadow:0 0 18px rgba(79,140,255,.5);
+  background:linear-gradient(90deg,var(--maroon) 0%,var(--gold) 55%,var(--maroon) 100%);
+  box-shadow:0 2px 12px rgba(201,151,31,.4);
 }
 .track::after{content:''; position:absolute; inset:0; border-radius:3px;
   background:repeating-linear-gradient(90deg,transparent 0 14px,rgba(255,255,255,.35) 14px 20px);
@@ -336,7 +342,12 @@ footer b{color:var(--acc2)}
   border-radius:10px; padding:8px 15px; font-size:12.5px; font-weight:700; cursor:pointer}
 .btn-line:hover{background:rgba(255,255,255,.13)}
 
-/* ---------- THEME (LIGHT MODE) ---------- */
+/* ---------- THEME (LIGHT MODE) — default is light; .light keeps legacy overrides ---------- */
+body.night{ /* dark optional mode */
+  --bg:#0a0f1e; --bg2:#101728; --card:rgba(234,221,183,.05); --card2:rgba(234,221,183,.09);
+  --line:rgba(234,221,183,.14); --ink:#f5eeda; --muted:#a99f83;
+  --acc:#d4a531; --acc2:#e0b84f; --gold:#e5b83a;
+}
 body.light{ --bg2:#fbf6ec; }
 body.light .bubble.me{color:#fdf6e9}
 body.light .ai-orb::after{background:#fbf6ec}
@@ -578,29 +589,27 @@ body.appmode .appbar{display:flex}
 
 /* GOV theme: official royal blue */
 body.appmode.gov-theme{
-  --card:rgba(234,221,183,.06); --card2:rgba(234,221,183,.11); --line:rgba(229,184,58,.28);
-  --acc:#e5b83a; --acc2:#f0cc6b; --gold:#e5b83a;
-  background:radial-gradient(1100px 500px at 75% -12%, rgba(138,43,43,.35), transparent),
-             linear-gradient(180deg,#0a1024 0%, #0e1730 100%);
+  --card:#fffdf6; --card2:#f3ead2; --line:#e2d5b1; --ink:#2e2317; --muted:#7c6e52;
+  --acc:#8a2b2b; --acc2:#b04646; --gold:#c9971f;
+  background:linear-gradient(180deg,#f6efdd 0%,#f2e7c9 100%);
 }
-body.appmode.gov-theme .appbar{background:rgba(10,16,36,.9); border-bottom:2px solid rgba(229,184,58,.45)}
-body.appmode.gov-theme .awho .avt{background:linear-gradient(135deg,#8a2b2b,#c25a5a); color:#f5eeda}
+body.appmode.gov-theme .appbar{background:#fffdf6; border-bottom:2px solid var(--gold); box-shadow:0 2px 14px rgba(124,110,82,.12)}
+body.appmode.gov-theme .awho .avt{background:linear-gradient(135deg,#8a2b2b,#b04646); color:#fffdf6}
 /* BIZ theme: commerce green */
 body.appmode.biz-theme{
-  --card:rgba(234,221,183,.06); --card2:rgba(234,221,183,.11); --line:rgba(229,184,58,.26);
-  --acc:#e5b83a; --acc2:#f0cc6b; --gold:#e5b83a;
-  background:radial-gradient(1100px 500px at 75% -12%, rgba(146,97,14,.38), transparent),
-             linear-gradient(180deg,#140f08 0%, #1c150b 100%);
+  --card:#fffdf6; --card2:#f0e9d4; --line:#e0d6b4; --ink:#2e2317; --muted:#7c6e52;
+  --acc:#3d7a50; --acc2:#55966a; --gold:#c9971f;
+  background:linear-gradient(180deg,#f4f0dd 0%,#efe7c6 100%);
 }
-body.appmode.biz-theme .appbar{background:rgba(20,15,8,.9); border-bottom:2px solid rgba(229,184,58,.4)}
-body.appmode.biz-theme .awho .avt{background:linear-gradient(135deg,#92610e,#d9a53d); color:#140f08}
+body.appmode.biz-theme .appbar{background:#fffdf6; border-bottom:2px solid var(--gold); box-shadow:0 2px 14px rgba(124,110,82,.12)}
+body.appmode.biz-theme .awho .avt{background:linear-gradient(135deg,#3d7a50,#55966a); color:#fffdf6}
 /* workspace panels adopt theme */
 body.appmode .panel, body.appmode .icard{background:var(--card); border-color:var(--line)}
 body.appmode .dash-head .ic{box-shadow:0 0 24px rgba(0,0,0,.3)}
 body.appmode .dash{margin-top:26px !important}
 .appbar .wtitle{font-size:11px; letter-spacing:2px; font-weight:800; padding:5px 12px; border-radius:999px}
-.gov-theme .appbar .wtitle{background:rgba(229,184,58,.12); color:#e5b83a; border:1px solid rgba(229,184,58,.4); font-family:'Cormorant Garamond',serif; font-size:13px; letter-spacing:3px}
-.biz-theme .appbar .wtitle{background:rgba(229,184,58,.12); color:#e5b83a; border:1px solid rgba(229,184,58,.4); font-family:'Cormorant Garamond',serif; font-size:13px; letter-spacing:3px}
+.gov-theme .appbar .wtitle{background:#f3ead2; color:#8a2b2b; border:1px solid #d9c69a; font-family:'Cormorant Garamond',serif; font-size:13px; letter-spacing:3px}
+.biz-theme .appbar .wtitle{background:#f0e9d4; color:#3d7a50; border:1px solid #cfd6b4; font-family:'Cormorant Garamond',serif; font-size:13px; letter-spacing:3px}
 body.appmode.light-on-app{filter:none}
 
 /* ---------- JOHOR IDENTITY LAYER ---------- */
@@ -1014,7 +1023,7 @@ body.light .cpin text.sub{fill:#5b6a8c}
           <button class="btn-primary" style="width:auto; padding:10px 18px; margin:0" onclick="govCreateEmail()">Create</button>
         </div>
         <div id="govEmails" style="margin-top:8px"></div>
-        <div style="font-size:11.5px; color:var(--muted); margin-top:8px">Created accounts use password <b>demo123</b> and can log in immediately.</div>
+        <div style="font-size:11.5px; color:var(--muted); margin-top:8px">Created accounts are active immediately.</div>
       </div>
       <div class="panel">
         <h4>🛡️ Operator Verification Queue <span class="rr">district council review</span></h4>
@@ -1168,7 +1177,6 @@ body.light .cpin text.sub{fill:#5b6a8c}
       </div>
       <button class="btn-primary" onclick="doLogin()" data-i18n="btnLogin">Login</button>
       <div class="authswap"><span data-i18n="noAcc">New business owner?</span> <a onclick="swapAuth('register')" data-i18n="regHere">Register your business</a></div>
-      <div class="authswap" style="font-size:11.5px; opacity:.75">Demo: gov@johor.gov.my / demo123 · biz@kluang.my / demo123</div>
     </div>
 
     <div id="regPane" style="display:none">
@@ -1438,7 +1446,7 @@ function updateSavedCount(){
 function toggleHeart(opId, btn){
   if(!SESSION || SESSION.role!=='public'){
     showLogin('public');
-    toast('Login as a public user to save places (aisyah@gmail.com / demo123).');
+    toast('Login as a public user to save places.');
     return;
   }
   const nowSaved = JDB.toggleCollectionItem(SESSION.email, opId);
@@ -1717,10 +1725,10 @@ function renderBiz(){
 function toggleTheme(){
   document.body.classList.toggle('light');
   const light = document.body.classList.contains('light');
-  document.getElementById('themeBtn').textContent = light ? '☀️' : '🌙';
+  document.getElementById('themeBtn').textContent = light ? '🌙' : '☀️';
   try{ localStorage.setItem('jb-theme', light?'light':'dark'); }catch(e){}
 }
-try{ if(localStorage.getItem('jb-theme')==='light'){ document.body.classList.add('light'); document.getElementById('themeBtn').textContent='☀️'; } }catch(e){}
+try{ if(localStorage.getItem('jb-theme')!=='dark'){ document.body.classList.add('light'); document.getElementById('themeBtn').textContent='🌙'; } }catch(e){}
 
 /* ============ LANGUAGE (EN / BM) ============ */
 const I18N = {
@@ -1790,7 +1798,7 @@ function showLogin(hintRole){
   swapAuth('login');
   const err = document.getElementById('authErr');
   if(hintRole==='public'){
-    err.textContent = 'Public login — save places to your collection. Demo: aisyah@gmail.com / demo123';
+    err.textContent = 'Public login — save places to your collection.';
     err.style.display = 'block';
   }
   document.getElementById('authOvl').classList.add('open');
@@ -1823,7 +1831,7 @@ function doLogin(){
       setRole(user.role, btn);
     }
   } else {
-    authErr(LANG==='bm' ? I18N.bm.errCred : 'Wrong email or password. Try the demo accounts below.');
+    authErr(LANG==='bm' ? I18N.bm.errCred : 'Wrong email or password.');
   }
 }
 function guardRole(role, btn){
@@ -1835,8 +1843,8 @@ function authNeed(pane){
   swapAuth(pane);
   const err = document.getElementById('authErr');
   err.textContent = LANG==='bm'
-    ? 'Sila log masuk untuk akses papan pemuka ini. (Akaun demo di bawah)'
-    : 'Please login to access this dashboard. (Demo accounts below)';
+    ? 'Sila log masuk untuk akses papan pemuka ini.'
+    : 'Please login to access this dashboard.';
   err.style.display = 'block';
 }
 
@@ -1854,7 +1862,7 @@ function doRegister(){
   document.getElementById('regForm').style.display='none';
   const ok = document.getElementById('regOk');
   ok.innerHTML = LANG==='bm' ? I18N.bm.okReg :
-    '✅ <b>Registration submitted!</b> Your listing is now in the district council verification queue. It goes live only after approval — you\'ll be notified via WhatsApp.<br><br>Try it: switch to the <b>🏛️ Government</b> role (demo: gov@johor.gov.my / demo123) and approve your own listing in the verification queue!';
+    '✅ <b>Registration submitted!</b> Your listing is now in the district council verification queue. It goes live only after approval — you\'ll be notified via WhatsApp.<br><br>Switch to the <b>🏛️ Government</b> role to approve your own listing in the verification queue!';
   ok.style.display='block';
   document.getElementById('userBtn').textContent = LANG==='bm' ? I18N.bm.navLogout : 'Logout';
 }
