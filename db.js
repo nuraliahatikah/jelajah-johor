@@ -154,6 +154,27 @@ const JDB = (() => {
   const users = [
     { id:'U-001', email:'gov@johor.gov.my',   role:'gov', name:'Tourism Johor Officer', password:'demo123' },
     { id:'U-002', email:'biz@kluang.my',      role:'biz', name:'Warung Kak Pah', password:'demo123' },
+    { id:'U-003', email:'aisyah@gmail.com',   role:'public', name:'Aisyah (Visitor)', password:'demo123' },
+  ];
+
+  // Saved collections (public user favourites, grouped)
+  const collections = [
+    { id:'CO-01', user_email:'aisyah@gmail.com', name:'My JB trip', operator_ids:['OP-001','OP-002'] },
+  ];
+
+  // SSM registration documents uploaded by owners (Companies Commission of Malaysia)
+  const ssm_docs = [
+    { id:'SSM-01', operator_id:'OP-002', owner_email:'biz@kluang.my',
+      ssm_number:'SA0123456-K', business_name:'Warung Kak Pah — Lakam',
+      file_name:'ssm-warung-kakpah.pdf', uploaded_at:'2026-11-20',
+      status:'verified', verified_by:'Tourism Johor Officer', verified_at:'2026-11-22' },
+  ];
+
+  // Test emails created by GOV for demo accounts
+  const test_emails = [
+    { id:'TE-01', email:'gov@johor.gov.my',  purpose:'GOV demo account',   created_by:'gov@johor.gov.my', created_at:'2026-09-01' },
+    { id:'TE-02', email:'biz@kluang.my',     purpose:'Business demo',      created_by:'gov@johor.gov.my', created_at:'2026-09-01' },
+    { id:'TE-03', email:'aisyah@gmail.com',  purpose:'Public demo',        created_by:'gov@johor.gov.my', created_at:'2026-09-01' },
   ];
 
   // Government impact metrics (pilot programme figures)
@@ -174,10 +195,13 @@ const JDB = (() => {
   /* ---------- init ---------- */
   function init(){
     db = load();
+    // reseed if schema version changed
+    if(db && db.meta && db.meta.schema !== 'jelajah_db_v2') db = null;
     if(!db){
       db = { stations, ets_services, operators, visitors, bookings, reviews, users,
+             collections, ssm_docs, test_emails,
              gov_metrics, monthly_spend, registrations:[], payouts:[],
-             meta:{ schema:'jelajah_db_v1', seeded:'2026-12-10' } };
+             meta:{ schema:'jelajah_db_v2', seeded:'2026-12-10' } };
       // derive payouts from completed bookings of demo business user (OP-002)
       db.payouts = [
         { id:'PO-001', operator_id:'OP-002', week:'Week 1', date:'2026-11-03', amount:780, bank:'Maybank ****8821', status:'paid' },
@@ -252,6 +276,40 @@ const JDB = (() => {
     // users / auth
     getUser: email => db.users.find(u=>u.email===email.toLowerCase()),
     addUser: u => { const nu = Object.assign({ id:uid('U') }, u); db.users.push(nu); save(); return nu; },
+    // collections (public user saved places)
+    getCollections: email => db.collections.filter(c=>c.user_email===email),
+    toggleCollectionItem: (email, opId) => {
+      let col = db.collections.find(c=>c.user_email===email && c.name==='Saved Places');
+      if(!col){ col = { id:uid('CO'), user_email:email, name:'Saved Places', operator_ids:[] }; db.collections.push(col); }
+      const i = col.operator_ids.indexOf(opId);
+      if(i>=0) col.operator_ids.splice(i,1); else col.operator_ids.push(opId);
+      save(); return col.operator_ids.includes(opId);
+    },
+    isSaved: (email, opId) => {
+      const col = db.collections.find(c=>c.user_email===email && c.name==='Saved Places');
+      return !!(col && col.operator_ids.includes(opId));
+    },
+    deleteCollection: colId => { db.collections = db.collections.filter(c=>c.id!==colId); save(); },
+    // operator CRUD (owner publish / gov manage)
+    addOperator: o => { const nu = Object.assign({ id:uid('OP'), status:'live', verified_by:null,
+      verified_at:null, rating:null, review_count:0, photos:0, color:'#fbbf24' }, o);
+      db.operators.push(nu); save(); return nu; },
+    updateOperator: (id, patch) => { const o = db.operators.find(x=>x.id===id);
+      if(o){ Object.assign(o, patch); save(); } return o; },
+    deleteOperator: id => { db.operators = db.operators.filter(x=>x.id!==id); save(); },
+    // SSM documents
+    addSsmDoc: d => { const nu = Object.assign({ id:uid('SSM'), status:'pending',
+      uploaded_at:new Date().toISOString().slice(0,10), verified_by:null, verified_at:null }, d);
+      db.ssm_docs.push(nu); save(); return nu; },
+    getSsmDocs: status => status ? db.ssm_docs.filter(d=>d.status===status) : db.ssm_docs,
+    setSsmStatus: (id, status, by) => { const d = db.ssm_docs.find(x=>x.id===id);
+      if(d){ d.status=status; d.verified_by=by||'Tourism Johor'; d.verified_at=new Date().toISOString().slice(0,10); }
+      save(); return d; },
+    // test emails (GOV creates demo accounts)
+    getTestEmails: () => db.test_emails,
+    addTestEmail: (email, purpose, by) => { const nu = { id:uid('TE'), email, purpose,
+      created_by:by, created_at:new Date().toISOString().slice(0,10) };
+      db.test_emails.push(nu); save(); return nu; },
     // government analytics
     getGovMetrics: () => db.gov_metrics,
     getMonthlySpend: () => db.monthly_spend,
