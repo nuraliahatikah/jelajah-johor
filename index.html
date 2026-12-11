@@ -573,7 +573,9 @@ body.appmode{background:var(--bg)}
   align-items:center; gap:14px; backdrop-filter:blur(14px);
   border-bottom:1px solid var(--line);
 }
-body.appmode .appbar{display:flex}
+body.appmode .appbar{display:none !important}
+body.appmode.gov-theme #appbar-gov{display:flex !important}
+body.appmode.biz-theme #appbar-biz{display:flex !important}
 .appbar .abrand{display:flex; align-items:center; gap:10px; font-weight:800; font-size:15px}
 .appbar .abrand .crown{width:32px; height:32px; font-size:15px; border-radius:9px}
 .appbar .awho{display:flex; align-items:center; gap:9px; font-size:12.5px; color:var(--muted)}
