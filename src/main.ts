@@ -4,6 +4,7 @@ import { JDB } from './db.js';
 import { initTheme, toggleTheme, initLang, toggleLang } from './ui/state.js';
 import { countUp, initReveal, initProgressBar } from './ui/dom.js';
 import { bootConcierge, initDeps, initFeed, renderPassport, buildCorridor, renderGov, renderBiz, simImpact } from './ui/features.js';
+import { buildRailMap, startTrainIdle } from './ui/railmap.js';
 import { renderOperators } from './ui/app.js';
 import './ui/app.js';
 
@@ -34,6 +35,8 @@ function boot(): void {
   if (jt) jt.innerHTML += jt.innerHTML;
 
   // dynamic sections
+  buildRailMap();
+  startTrainIdle();
   renderOperators();
   bootConcierge();
   initDeps();
