@@ -4,16 +4,19 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Jelajah Johor — AI Journey Designer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#070b16; --bg2:#0b1224; --card:rgba(255,255,255,.055); --card2:rgba(255,255,255,.09);
-  --line:rgba(255,255,255,.10); --ink:#eef2ff; --muted:#8fa0c9;
-  --acc:#4f8cff; --acc2:#22d3ee; --gold:#fbbf24; --pink:#f472b6; --green:#34d399; --red:#fb7185;
+  --bg:#0a0f1e; --bg2:#101728; --card:rgba(234,221,183,.05); --card2:rgba(234,221,183,.09);
+  --line:rgba(234,221,183,.14); --ink:#f5eeda; --muted:#a99f83;
+  --acc:#d4a531; --acc2:#e0b84f; --gold:#e5b83a; --pink:#c96a7e; --green:#5fae7c; --red:#c25a5a;
+  --maroon:#8a2b2b; --songket:#eaddb7;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
 body{
-  font-family:'Segoe UI',system-ui,sans-serif; background:var(--bg); color:var(--ink);
+  font-family:'Plus Jakarta Sans',system-ui,sans-serif; background:var(--bg); color:var(--ink);
   overflow-x:hidden; line-height:1.5;
 }
 /* ambient background */
@@ -22,13 +25,13 @@ body{
   content:''; position:absolute; width:60vw; height:60vw; border-radius:50%;
   filter:blur(120px); opacity:.16;
 }
-.aura::before{background:#2563eb; top:-20vw; left:-15vw; animation:drift 18s ease-in-out infinite alternate}
-.aura::after{background:#0ea5e9; bottom:-25vw; right:-15vw; animation:drift 22s ease-in-out infinite alternate-reverse}
+.aura::before{background:#8a5a12; top:-20vw; left:-15vw; animation:drift 18s ease-in-out infinite alternate}
+.aura::after{background:#7a2e35; bottom:-25vw; right:-15vw; animation:drift 22s ease-in-out infinite alternate-reverse}
 @keyframes drift{to{transform:translate(6vw,4vw) scale(1.15)}}
 .grain{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.5;
   background-image:radial-gradient(rgba(255,255,255,.045) 1px, transparent 1px);
   background-size:26px 26px}
-.wrap{position:relative; z-index:2; max-width:1060px; margin:0 auto; padding:0 22px}
+.wrap{position:relative; z-index:2; max-width:1080px; margin:0 auto; padding:0 26px}
 
 /* ---------- HERO ---------- */
 header{padding:34px 0 10px; text-align:center}
@@ -49,8 +52,9 @@ header{padding:34px 0 10px; text-align:center}
 .h-badge .pulse{width:8px;height:8px;border-radius:50%;background:var(--acc2);animation:pl 1.6s infinite}
 @keyframes pl{0%,100%{box-shadow:0 0 0 0 rgba(34,211,238,.6)}50%{box-shadow:0 0 0 7px rgba(34,211,238,0)}}
 h1{
-  font-size:clamp(34px,6vw,58px); font-weight:800; line-height:1.12; letter-spacing:-1px;
-  background:linear-gradient(120deg,#fff 30%,#93b4ff 70%,#22d3ee);
+  font-family:'Cormorant Garamond',Georgia,serif;
+  font-size:clamp(38px,6.4vw,64px); font-weight:800; line-height:1.08; letter-spacing:.2px;
+  background:linear-gradient(120deg,#f5eeda 25%,#e5b83a 65%,#c98b2d);
   -webkit-background-clip:text; background-clip:text; color:transparent;
 }
 h1 .grad{background:linear-gradient(90deg,var(--gold),var(--pink)); -webkit-background-clip:text; background-clip:text; color:transparent}
@@ -60,14 +64,14 @@ h1 .grad{background:linear-gradient(90deg,var(--gold),var(--pink)); -webkit-back
   background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px 22px;
   backdrop-filter:blur(12px); min-width:150px;
 }
-.stat .n{font-size:24px; font-weight:800; background:linear-gradient(90deg,var(--acc2),var(--acc));
+.stat .n{font-family:'Cormorant Garamond',Georgia,serif; font-size:27px; font-weight:800; background:linear-gradient(90deg,var(--acc2),var(--acc));
   -webkit-background-clip:text; background-clip:text; color:transparent}
 .stat .l{font-size:12px; color:var(--muted); margin-top:2px}
 
 /* ---------- RAIL MAP ---------- */
 .map-sec{margin:52px auto 0; text-align:center}
-.sec-tag{font-size:12px; letter-spacing:3px; text-transform:uppercase; color:var(--acc2); font-weight:700}
-.sec-title{font-size:26px; font-weight:800; margin:6px 0 30px}
+.sec-tag{font-size:12px; letter-spacing:4px; text-transform:uppercase; color:var(--gold); font-weight:700}
+.sec-title{font-family:'Cormorant Garamond',Georgia,serif; font-size:30px; font-weight:800; margin:8px 0 32px; letter-spacing:.3px}
 .rail{
   position:relative; background:var(--card); border:1px solid var(--line); border-radius:24px;
   padding:36px 30px 30px; backdrop-filter:blur(14px); overflow:hidden;
@@ -342,9 +346,9 @@ body.light .bars .b .v, body.light .bars .b .lb{color:#5b6a8c}
 
 /* ---------- LIGHT MODE — warm sand & gold (no white) ---------- */
 body.light{
-  --card:#fbf6ec; --card2:#f5eddc; --line:#e7dcc4; --ink:#2b2113; --muted:#7d6f56;
-  --acc:#b45309; --acc2:#92610e;
-  background:linear-gradient(180deg,#f3ead7 0%,#f8f3e7 45%,#f1e9d4 100%);
+  --card:#f7efdd; --card2:#efe4c8; --line:#dccca4; --ink:#33261a; --muted:#8a7a5c;
+  --acc:#8a2b2b; --acc2:#a84e4e;
+  background:linear-gradient(180deg,#f2e8cf 0%,#f9f3e2 45%,#f0e5c8 100%);
 }
 /* unify: warm cream cards, soft earthy shadows */
 body.light .stat, body.light .rail, body.light .ai-card, body.light .icard, body.light .ocard,
@@ -354,7 +358,7 @@ body.light .corridor, body.light .feedwrap, body.light .jticker{
 body.light .ocard:hover, body.light .panel:hover{box-shadow:0 12px 32px rgba(120,90,40,.18)}
 /* header: warm cream, espresso text, gold crown glows */
 body.light header{background:transparent}
-body.light h1{background:linear-gradient(120deg,#3a2c17 25%,#b45309 65%,#d97706); -webkit-background-clip:text; background-clip:text}
+body.light h1{font-family:'Cormorant Garamond',Georgia,serif; background:linear-gradient(120deg,#3a2c17 25%,#8a2b2b 60%,#b45309); -webkit-background-clip:text; background-clip:text}
 body.light .sub{color:#6d5f45}
 body.light .crown{box-shadow:0 6px 20px rgba(217,119,6,.4), inset 0 1px 0 rgba(255,255,255,.65)}
 body.light .h-badge{background:var(--card); border-color:var(--line); color:#92610e}
@@ -367,9 +371,9 @@ body.light .aura::before,body.light .aura::after{opacity:.12}
 body.light .aura::before{background:#d9b87a} body.light .aura::after{background:#c8e0d8}
 body.light .grain{background-image:radial-gradient(rgba(90,70,40,.06) 1px, transparent 1px)}
 /* buttons */
-body.light .btn-primary{background:linear-gradient(120deg,#b45309,#d97706); box-shadow:0 8px 22px rgba(180,83,9,.3)}
+body.light .btn-primary{background:linear-gradient(120deg,#8a2b2b,#b04646); box-shadow:0 8px 22px rgba(138,43,43,.3)}
 body.light .btn-primary.green{background:linear-gradient(120deg,#15803d,#22a45f)}
-body.light .qbtn{background:#f7f0e0; border-color:#e2d2ab; color:#92610e}
+body.light .qbtn{background:#f2e6cb; border-color:#d9c69a; color:#8a2b2b}
 body.light .qbtn:hover{background:#f1e6cd}
 body.light .btn-line{background:var(--card); border-color:var(--line); color:var(--ink); box-shadow:0 1px 4px rgba(120,90,40,.08)}
 body.light .btn-line:hover{background:#f3ead8}
@@ -399,7 +403,7 @@ body.light .rvrow .rvt{color:#4d3f24}
 /* AI concierge */
 body.light .ai-head{background:linear-gradient(90deg,#f7efdd,#f3e9d2); border-bottom-color:var(--line)}
 body.light .bubble.bot{background:#f5eddc; color:var(--ink)}
-body.light .bubble.me{background:linear-gradient(120deg,#b45309,#d97706); color:#fdf6e9}
+body.light .bubble.me{background:linear-gradient(120deg,#8a2b2b,#b04646); color:#fdf6e9}
 body.light .caret{background:#b45309}
 body.light .nlbox input{background:var(--card); border-color:#e2cf9d; color:var(--ink); box-shadow:0 2px 10px rgba(180,120,30,.12)}
 body.light .nlbox input::placeholder{color:#a3946f}
@@ -574,29 +578,29 @@ body.appmode .appbar{display:flex}
 
 /* GOV theme: official royal blue */
 body.appmode.gov-theme{
-  --card:rgba(59,102,222,.10); --card2:rgba(59,102,222,.16); --line:rgba(96,140,255,.25);
-  --acc:#6085ff; --acc2:#7fb0ff; --gold:#7fb0ff;
-  background:radial-gradient(1200px 600px at 70% -10%, rgba(48,84,190,.35), transparent),
-             linear-gradient(180deg,#0a1330 0%, #0d1a42 100%);
+  --card:rgba(234,221,183,.06); --card2:rgba(234,221,183,.11); --line:rgba(229,184,58,.28);
+  --acc:#e5b83a; --acc2:#f0cc6b; --gold:#e5b83a;
+  background:radial-gradient(1100px 500px at 75% -12%, rgba(138,43,43,.35), transparent),
+             linear-gradient(180deg,#0a1024 0%, #0e1730 100%);
 }
-body.appmode.gov-theme .appbar{background:rgba(10,19,48,.85); border-bottom-color:rgba(96,140,255,.3)}
-body.appmode.gov-theme .awho .avt{background:linear-gradient(135deg,#2563eb,#6085ff); color:#fff}
+body.appmode.gov-theme .appbar{background:rgba(10,16,36,.9); border-bottom:2px solid rgba(229,184,58,.45)}
+body.appmode.gov-theme .awho .avt{background:linear-gradient(135deg,#8a2b2b,#c25a5a); color:#f5eeda}
 /* BIZ theme: commerce green */
 body.appmode.biz-theme{
-  --card:rgba(16,150,100,.10); --card2:rgba(16,150,100,.17); --line:rgba(52,211,153,.28);
-  --acc:#34d399; --acc2:#7ce8c3; --gold:#fbbf24;
-  background:radial-gradient(1200px 600px at 70% -10%, rgba(6,95,70,.4), transparent),
-             linear-gradient(180deg,#07160f 0%, #0a2418 100%);
+  --card:rgba(234,221,183,.06); --card2:rgba(234,221,183,.11); --line:rgba(229,184,58,.26);
+  --acc:#e5b83a; --acc2:#f0cc6b; --gold:#e5b83a;
+  background:radial-gradient(1100px 500px at 75% -12%, rgba(146,97,14,.38), transparent),
+             linear-gradient(180deg,#140f08 0%, #1c150b 100%);
 }
-body.appmode.biz-theme .appbar{background:rgba(7,22,15,.85); border-bottom-color:rgba(52,211,153,.3)}
-body.appmode.biz-theme .awho .avt{background:linear-gradient(135deg,#059669,#34d399); color:#04150e}
+body.appmode.biz-theme .appbar{background:rgba(20,15,8,.9); border-bottom:2px solid rgba(229,184,58,.4)}
+body.appmode.biz-theme .awho .avt{background:linear-gradient(135deg,#92610e,#d9a53d); color:#140f08}
 /* workspace panels adopt theme */
 body.appmode .panel, body.appmode .icard{background:var(--card); border-color:var(--line)}
 body.appmode .dash-head .ic{box-shadow:0 0 24px rgba(0,0,0,.3)}
 body.appmode .dash{margin-top:26px !important}
 .appbar .wtitle{font-size:11px; letter-spacing:2px; font-weight:800; padding:5px 12px; border-radius:999px}
-.gov-theme .appbar .wtitle{background:rgba(96,140,255,.15); color:#9db9ff; border:1px solid rgba(96,140,255,.35)}
-.biz-theme .appbar .wtitle{background:rgba(52,211,153,.15); color:#7ce8c3; border:1px solid rgba(52,211,153,.35)}
+.gov-theme .appbar .wtitle{background:rgba(229,184,58,.12); color:#e5b83a; border:1px solid rgba(229,184,58,.4); font-family:'Cormorant Garamond',serif; font-size:13px; letter-spacing:3px}
+.biz-theme .appbar .wtitle{background:rgba(229,184,58,.12); color:#e5b83a; border:1px solid rgba(229,184,58,.4); font-family:'Cormorant Garamond',serif; font-size:13px; letter-spacing:3px}
 body.appmode.light-on-app{filter:none}
 
 /* ---------- JOHOR IDENTITY LAYER ---------- */
