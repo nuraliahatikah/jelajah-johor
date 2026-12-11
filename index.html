@@ -41,7 +41,8 @@ body{
 
 /* ---------- HERO ---------- */
 header{padding:34px 0 10px; text-align:center}
-.nav{display:flex; align-items:center; justify-content:space-between; margin-bottom:44px}
+.nav{display:flex; align-items:center; justify-content:space-between; margin-bottom:36px; gap:12px; flex-wrap:wrap}
+.nav .roles{flex-wrap:wrap}
 .brand{display:flex; align-items:center; gap:11px; font-weight:800; font-size:18px; letter-spacing:.4px}
 .brand .logo{
   width:36px;height:36px;border-radius:11px; font-size:18px; display:flex;align-items:center;justify-content:center;
@@ -75,7 +76,7 @@ h1 .grad{background:linear-gradient(90deg,var(--gold),var(--pink)); -webkit-back
 .stat .l{font-size:12px; color:var(--muted); margin-top:2px}
 
 /* ---------- RAIL MAP ---------- */
-.map-sec{margin:52px auto 0; text-align:center}
+.map-sec{margin:60px auto 0; text-align:center}
 .sec-tag{font-size:12px; letter-spacing:4px; text-transform:uppercase; color:var(--gold); font-weight:700}
 .sec-title{font-family:'Cormorant Garamond',Georgia,serif; font-size:30px; font-weight:800; margin:8px 0 32px; letter-spacing:.3px}
 .rail{
@@ -130,6 +131,7 @@ h1 .grad{background:linear-gradient(90deg,var(--gold),var(--pink)); -webkit-back
 .ai-head .t{font-weight:800; font-size:16px}
 .ai-head .s{font-size:12px; color:var(--muted)}
 .ai-status{margin-left:auto; font-size:11.5px; color:var(--green); display:flex; align-items:center; gap:6px}
+body:not(.night) .ai-status{color:var(--green)}
 .ai-status .d{width:7px;height:7px;border-radius:50%;background:var(--green);animation:pl 1.8s infinite}
 
 .chatbody{padding:26px 26px 10px; min-height:200px}
@@ -159,7 +161,7 @@ h1 .grad{background:linear-gradient(90deg,var(--gold),var(--pink)); -webkit-back
 .mchip.b{background:rgba(52,211,153,.12); color:var(--green); border:1px solid rgba(52,211,153,.3)}
 .mchip.g{background:rgba(251,191,36,.12); color:var(--gold); border:1px solid rgba(251,191,36,.3)}
 .mchip.p{background:rgba(244,114,182,.12); color:var(--pink); border:1px solid rgba(244,114,182,.3)}
-.legs{position:relative; padding-left:30px}
+.legs{position:relative; padding-left:30px; margin-top:6px}
 .legs::before{content:''; position:absolute; left:9px; top:14px; bottom:14px; width:2px;
   background:linear-gradient(180deg,var(--acc),var(--acc2),var(--gold))}
 .leg{
@@ -263,10 +265,10 @@ footer b{color:var(--acc2)}
   justify-content:center; font-size:22px; flex-shrink:0}
 .dash-head h3{font-size:24px; font-weight:800}
 .dash-head .ds{font-size:13px; color:var(--muted)}
-.dash-grid{display:grid; gap:14px; margin-top:20px}
+.dash-grid{display:grid; gap:18px; margin-top:24px}
 .cols-4{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
 .cols-2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
-.panel{background:var(--card); border:1px solid var(--line); border-radius:20px; padding:20px;
+.panel{background:var(--card); border:1px solid var(--line); border-radius:20px; padding:22px;
   backdrop-filter:blur(12px)}
 .panel h4{font-size:14px; font-weight:800; margin-bottom:12px; display:flex; align-items:center; gap:8px}
 .panel h4 .rr{margin-left:auto; font-size:11px; font-weight:700; color:var(--muted)}
@@ -415,6 +417,7 @@ body.light .rvrow .rvt{color:#4d3f24}
 body.light .ai-head{background:linear-gradient(90deg,#f7efdd,#f3e9d2); border-bottom-color:var(--line)}
 body.light .bubble.bot{background:#f5eddc; color:var(--ink)}
 body.light .bubble.me{background:linear-gradient(120deg,#8a2b2b,#b04646); color:#fdf6e9}
+body:not(.night) .bubble.me{background:linear-gradient(120deg,#8a2b2b,#b04646); color:#fdf6e9}
 body.light .caret{background:#b45309}
 body.light .nlbox input{background:var(--card); border-color:#e2cf9d; color:var(--ink); box-shadow:0 2px 10px rgba(180,120,30,.12)}
 body.light .nlbox input::placeholder{color:#a3946f}
@@ -534,7 +537,7 @@ body.light ::-webkit-scrollbar-thumb{background:#d3c39a; border-radius:8px}
 .sim-out span{font-size:10.5px; color:var(--muted)}
 
 /* ---------- OPERATOR DETAIL MODAL ---------- */
-.opdetail{width:520px; max-width:100%; max-height:82vh; overflow-y:auto; background:var(--bg2);
+.opdetail{width:540px; max-width:100%; max-height:84vh; overflow-y:auto; background:var(--bg2);
   border:1px solid var(--line); border-radius:24px; padding:26px; box-shadow:0 30px 90px rgba(0,0,0,.55); animation:rise .3s ease both}
 .opdetail .odhead{display:flex; gap:14px; align-items:center; margin-bottom:12px}
 .opdetail .odthumb{width:62px; height:62px; border-radius:16px; display:flex; align-items:center; justify-content:center;
@@ -569,9 +572,9 @@ body.appmode footer,
 body.appmode .aura, body.appmode .batik, body.appmode .jticker{display:none !important}
 body.appmode{background:var(--bg)}
 .appbar{
-  display:none; position:sticky; top:0; z-index:40; padding:12px 26px;
-  align-items:center; gap:14px; backdrop-filter:blur(14px);
-  border-bottom:1px solid var(--line);
+  display:none; position:sticky; top:0; z-index:40; padding:10px 26px;
+  align-items:center; gap:12px; backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--line); flex-wrap:wrap;
 }
 body.appmode .appbar{display:none !important}
 body.appmode.gov-theme #appbar-gov{display:flex !important}
@@ -802,7 +805,7 @@ body.light .cpin text.sub{fill:#5b6a8c}
 @media(max-width:640px){ .railline{height:170px} .stn{width:74px} .stn .op{display:none} }
 </style>
 </head>
-<body>
+<body class="light">
 <div class="progressbar" id="pbar"></div>
 <div class="aura"></div><div class="grain"></div><div class="batik"></div>
 
@@ -1805,12 +1808,16 @@ function renderBiz(){
 
 /* ============ THEME ============ */
 function toggleTheme(){
-  document.body.classList.toggle('light');
-  const light = document.body.classList.contains('light');
-  document.getElementById('themeBtn').textContent = light ? '🌙' : '☀️';
-  try{ localStorage.setItem('jb-theme', light?'light':'dark'); }catch(e){}
+  document.body.classList.toggle('night');
+  const night = document.body.classList.contains('night');
+  document.getElementById('themeBtn').textContent = night ? '☀️' : '🌙';
+  try{ localStorage.setItem('jb-theme', night?'night':'day'); }catch(e){}
 }
-try{ if(localStorage.getItem('jb-theme')!=='dark'){ document.body.classList.add('light'); document.getElementById('themeBtn').textContent='🌙'; } }catch(e){}
+try{
+  const t = localStorage.getItem('jb-theme');
+  document.getElementById('themeBtn').textContent = (t==='night') ? '☀️' : '🌙';
+  if(t==='night') document.body.classList.remove('light'), document.body.classList.add('night');
+}catch(e){}
 
 /* ============ LANGUAGE (EN / BM) ============ */
 const I18N = {
