@@ -617,6 +617,12 @@ body.appmode .dash{margin-top:26px !important}
 .biz-theme .appbar .wtitle{background:#f0e9d4; color:#3d7a50; border:1px solid #cfd6b4; font-family:'Cormorant Garamond',serif; font-size:13px; letter-spacing:3px}
 body.appmode.light-on-app{filter:none}
 
+/* ---------- RAIL MAP DETAIL ---------- */
+.stn .raileta{font-size:10px; color:var(--maroon); font-weight:700; margin-top:2px}
+.stn .railcats{font-size:9.5px; color:var(--gold); font-weight:700; letter-spacing:.3px; margin-top:1px}
+body:not(.night) .stn .raileta{color:var(--maroon)}
+body:not(.night) .stn .railcats{color:#a16207}
+
 /* ---------- JOHOR IDENTITY LAYER ---------- */
 /* Batik-inspired ambient pattern (isometric flora motif) */
 .batik{
@@ -1344,17 +1350,40 @@ const ITINS = {
 const rail = document.getElementById('railline');
 const STATIONS = JDB.getStations();
 const OPS = JDB.getOperators({status:'live'}); // convenience alias (DB-backed)
+const SERVICES = JDB.getServices();
+// real travel times & fares from DB timetable (from JB Sentral, cumulative)
+function railLegInfo(){
+  const svc = SERVICES.find(s=>s.direction==='northbound') || SERVICES[0];
+  const jbw = svc.stops[0];
+  const base = new Date(); base.setHours(...jbw[1].split(':').map(Number), 0);
+  return svc.stops.map(stop=>{
+    const st = STATIONS.find(s=>s.name===stop[0]);
+    const [h,m] = stop[1].split(':').map(Number);
+    const minsFromJB = (h*60+m) - (base.getHours()*60+base.getMinutes());
+    return { id: st?st.id:null, time: stop[1], mins: minsFromJB };
+  });
+}
+const RAILINFO = railLegInfo();
 STATIONS.forEach((s,i)=>{
   const d = document.createElement('div');
   d.className = 'stn'; d.style.left = s.x+'%';
-  d.innerHTML = `<div class="dot"></div><div class="nm">${s.name}</div><div class="op">${s.note}</div>`;
+  const info = RAILINFO.find(r=>r.id===s.id);
+  const opsHere = OPS.filter(o=>o.station_id===s.id);
+  const fare = opsHere.length||true ? '' : '';
+  d.innerHTML = `<div class="dot"></div><div class="nm">${s.name}</div>
+    <div class="op">${s.note}</div>
+    ${info?`<div class="raileta">🚆 ${info.mins>=60?Math.floor(info.mins/60)+'h '+(info.mins%60||'')+'m':info.mins+'m'} from JB${info.mins>0?` · from RM ${(17+Math.round(info.mins*0.28)).toFixed(0)}`:''}</div>`:''}
+    ${opsHere.length?`<div class="railcats">${opsHere.slice(0,3).map(o=>o.category).join(' · ')}</div>`:''}`;
   d.onclick = ()=> flashStation(s);
   rail.appendChild(d);
 });
 function flashStation(s){
   document.querySelectorAll('.stn').forEach(el=>el.classList.remove('hot'));
   event.currentTarget.classList.add('hot');
-  pushBot(`✨ ${s.name}: don't miss ${s.gems}. Tap "Design my journey" below and Jelajah will build a route around it.`);
+  const here = OPS.filter(o=>o.station_id===s.id);
+  const next = (()=>{ try{ return nextDeps(s.id)[0]; }catch(e){ return null; } })();
+  const info = RAILINFO.find(r=>r.id===s.id);
+  pushBot(`✨ ${s.name} — ${s.gems}.${info?` About ${info.mins>=60?Math.floor(info.mins/60)+'h '+(info.mins%60)+'m':info.mins+'m'} from JB Sentral by ETS.`:''}${next?` Next train: ${next.svc} at ${next.time} to ${next.dest}.`:''}${here.length?` ${here.length} verified operator${here.length>1?'s':''} here: ${here.slice(0,3).map(o=>o.name).join(', ')}.`:''} Tap "Design my journey" below and Jelajah will build a route around it.`);
 }
 function moveTrain(pct){ document.getElementById('train').style.left = `calc(${pct}% - 16px)`; }
 moveTrain(6);
@@ -1986,7 +2015,6 @@ function toast(msg){
 }
 
 /* ============ LIVE DEPARTURES BOARD (from DB) ============ */
-const SERVICES = JDB.getServices();
 const depSel = document.getElementById('depStation');
 depSel.innerHTML = STATIONS.map(s=>`<option value="${s.id}" ${s.id==='JBW'?'selected':''}>${s.name}</option>`).join('');
 function nextDeps(stationId){
@@ -2253,15 +2281,30 @@ function buildCorridor(){
   html += `<line x1="${X0}" y1="${Y}" x2="${X1}" y2="${Y}" stroke="#fff" stroke-width="1" stroke-dasharray="2 9" opacity=".5"/>`;
   STATIONS.forEach(s=>{
     const x = X0 + (s.x-6)/(95-6)*(X1-X0);
-    const n = (byStation[s.id]||[]).length;
+    const here = byStation[s.id]||[];
+    const n = here.length;
+    const cats = [...new Set(here.map(o=>o.category))];
+    const rating = here.length? (here.reduce((a,o)=>a+(o.rating||0),0)/here.length).toFixed(1) : null;
+    const info = RAILINFO.find(r=>r.id===s.id);
     html += `<line x1="${x}" y1="${Y-16}" x2="${x}" y2="${Y+16}" stroke="rgba(255,255,255,.25)" stroke-width="1"/>`;
     html += `<g class="cpin" data-st="${s.id}" onmouseenter="corTip(event,'${s.id}')" onmouseleave="corTip(null)" onclick="corClick('${s.id}')">
-      <circle class="pinbg" cx="${x}" cy="${Y}" r="8" fill="#0b1224" stroke="${n?'#fbbf24':'#4f8cff'}" stroke-width="3"/>
-      ${n?`<circle cx="${x+12}" cy="${Y-12}" r="8" fill="#fb7185"/><text x="${x+12}" y="${Y-8.5}" text-anchor="middle" fill="#fff" font-size="9" font-weight="800">${n}</text>`:''}
-      <text x="${x}" y="${Y-26}" text-anchor="middle">${s.name}</text>
-      <text class="sub" x="${x}" y="${Y+34}" text-anchor="middle">${n} operator${n!==1?'s':''}</text>
+      <circle class="pinbg" cx="${x}" cy="${Y}" r="${n?9:7}" fill="#fffdf6" stroke="${n?'var(--gold)':'var(--maroon)'}" stroke-width="3" opacity="${n?1:.55}"/>
+      ${n?`<circle cx="${x+13}" cy="${Y-13}" r="9" fill="var(--maroon)"/><text x="${x+13}" y="${Y-9.5}" text-anchor="middle" fill="#fffdf6" font-size="9.5" font-weight="800">${n}</text>`:''}
+      <text x="${x}" y="${Y-28}" text-anchor="middle" font-weight="800" font-size="12.5">${s.name}</text>
+      ${info&&info.mins>0?`<text class="sub" x="${x}" y="${Y-16}" text-anchor="middle">${info.mins>=60?(info.mins/60).toFixed(1).replace('.0','')+'h':info.mins+'m'} · RM ${17+Math.round(info.mins*0.28)}</text>`:`<text class="sub" x="${x}" y="${Y-16}" text-anchor="middle">origin</text>`}
+      <text class="sub" x="${x}" y="${Y+32}" text-anchor="middle">${n?cats.join(' · '):'—'}</text>
+      <text class="sub" x="${x}" y="${Y+45}" text-anchor="middle" opacity=".8">${n?n+' operator'+(n!==1?'s':'')+(rating?' · '+rating+'★ avg':''):'no operators yet'}</text>
     </g>`;
   });
+  // legend
+  html += `<g font-size="10.5">
+    <rect x="${X0}" y="${Y+66}" width="330" height="30" rx="8" fill="rgba(138,43,43,.06)" stroke="var(--line)"/>
+    <circle cx="${X0+18}" cy="${Y+81}" r="6" fill="none" stroke="var(--gold)" stroke-width="3"/>
+    <text x="${X0+32}" y="${Y+85}" class="sub">with operators</text>
+    <circle cx="${X0+140}" cy="${Y+81}" r="6" fill="none" stroke="var(--maroon)" stroke-width="3" opacity=".55"/>
+    <text x="${X0+154}" y="${Y+85}" class="sub">waiting for onboarding</text>
+    <text x="${X0+262}" y="${Y+85}" class="sub" opacity=".8">🚆 = time & fare from JB</text>
+  </g>`;
   svg.innerHTML = html;
 }
 function corTip(ev, stId){
@@ -2269,7 +2312,11 @@ function corTip(ev, stId){
   if(!ev){ tip.classList.remove('show'); return; }
   const s = STATIONS.find(x=>x.id===stId);
   const ops = JDB.getOperators({status:'live'}).filter(o=>o.station_id===stId);
-  tip.innerHTML = `<b>${s.name}</b><div class="ttd">${ops.length? ops.slice(0,3).map(o=>'• '+o.name).join('<br>') + (ops.length>3?`<br>+${ops.length-3} more`:'') : 'No operators yet — first-mover opportunity'}</div>`;
+  const info = RAILINFO.find(r=>r.id===stId);
+  const head = info ? `<div class="ttd" style="color:var(--maroon); font-weight:700">🚆 ${info.mins>=60?Math.floor(info.mins/60)+'h '+(info.mins%60)+'m':info.mins+'m'} from JB · from RM ${17+Math.round(info.mins*0.28)}</div>` : '';
+  tip.innerHTML = `<b>${s.name}</b>${head}
+    <div class="ttd">${ops.length? ops.slice(0,3).map(o=>`• <b>${o.name}</b> — ${o.category}${o.rating?' '+o.rating+'★':''}, ${o.price_display}`).join('<br>') + (ops.length>3?`<br>+${ops.length-3} more — click to open`:'') : 'No operators yet — first-mover opportunity for onboarding teams'}</div>
+    <div class="ttd" style="opacity:.8">✨ ${s.gems}</div>`;
   const cr = document.getElementById('corridorSvg').getBoundingClientRect();
   tip.style.left = Math.min(ev.clientX-cr.left+14, cr.width-240)+'px';
   tip.style.top = (ev.clientY-cr.top-10)+'px';
