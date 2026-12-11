@@ -546,6 +546,59 @@ body.light .rvrow .rvt{color:#31406b}
 .progressbar{position:fixed; top:0; left:0; height:3px; z-index:100; width:0;
   background:linear-gradient(90deg,var(--acc),var(--acc2),var(--gold)); transition:width .1s linear}
 
+/* ---------- WORKSPACE MODE (gov/biz shell — different interface from public site) ---------- */
+body.appmode .wrap > header,
+body.appmode .wrap > section:not(.dash),
+body.appmode .wrap > .divider,
+body.appmode footer,
+body.appmode .aura, body.appmode .batik, body.appmode .jticker{display:none !important}
+body.appmode{background:var(--bg)}
+.appbar{
+  display:none; position:sticky; top:0; z-index:40; padding:12px 26px;
+  align-items:center; gap:14px; backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--line);
+}
+body.appmode .appbar{display:flex}
+.appbar .abrand{display:flex; align-items:center; gap:10px; font-weight:800; font-size:15px}
+.appbar .abrand .crown{width:32px; height:32px; font-size:15px; border-radius:9px}
+.appbar .awho{display:flex; align-items:center; gap:9px; font-size:12.5px; color:var(--muted)}
+.appbar .awho .avt{width:32px; height:32px; border-radius:50%; display:flex; align-items:center;
+  justify-content:center; font-weight:800; font-size:13px}
+.appbar .spacer{flex:1}
+.btn-backsite{background:var(--card); border:1px solid var(--line); color:var(--ink); border-radius:10px;
+  padding:8px 15px; font-size:12.5px; font-weight:700; cursor:pointer; display:flex; align-items:center; gap:7px}
+.btn-backsite:hover{background:var(--card2)}
+.btn-logout2{background:rgba(251,113,133,.12); border:1px solid rgba(251,113,133,.35); color:var(--red);
+  border-radius:10px; padding:8px 15px; font-size:12.5px; font-weight:700; cursor:pointer}
+.btn-logout2:hover{filter:brightness(1.2)}
+
+/* GOV theme: official royal blue */
+body.appmode.gov-theme{
+  --card:rgba(59,102,222,.10); --card2:rgba(59,102,222,.16); --line:rgba(96,140,255,.25);
+  --acc:#6085ff; --acc2:#7fb0ff; --gold:#7fb0ff;
+  background:radial-gradient(1200px 600px at 70% -10%, rgba(48,84,190,.35), transparent),
+             linear-gradient(180deg,#0a1330 0%, #0d1a42 100%);
+}
+body.appmode.gov-theme .appbar{background:rgba(10,19,48,.85); border-bottom-color:rgba(96,140,255,.3)}
+body.appmode.gov-theme .awho .avt{background:linear-gradient(135deg,#2563eb,#6085ff); color:#fff}
+/* BIZ theme: commerce green */
+body.appmode.biz-theme{
+  --card:rgba(16,150,100,.10); --card2:rgba(16,150,100,.17); --line:rgba(52,211,153,.28);
+  --acc:#34d399; --acc2:#7ce8c3; --gold:#fbbf24;
+  background:radial-gradient(1200px 600px at 70% -10%, rgba(6,95,70,.4), transparent),
+             linear-gradient(180deg,#07160f 0%, #0a2418 100%);
+}
+body.appmode.biz-theme .appbar{background:rgba(7,22,15,.85); border-bottom-color:rgba(52,211,153,.3)}
+body.appmode.biz-theme .awho .avt{background:linear-gradient(135deg,#059669,#34d399); color:#04150e}
+/* workspace panels adopt theme */
+body.appmode .panel, body.appmode .icard{background:var(--card); border-color:var(--line)}
+body.appmode .dash-head .ic{box-shadow:0 0 24px rgba(0,0,0,.3)}
+body.appmode .dash{margin-top:26px !important}
+.appbar .wtitle{font-size:11px; letter-spacing:2px; font-weight:800; padding:5px 12px; border-radius:999px}
+.gov-theme .appbar .wtitle{background:rgba(96,140,255,.15); color:#9db9ff; border:1px solid rgba(96,140,255,.35)}
+.biz-theme .appbar .wtitle{background:rgba(52,211,153,.15); color:#7ce8c3; border:1px solid rgba(52,211,153,.35)}
+body.appmode.light-on-app{filter:none}
+
 /* ---------- JOHOR IDENTITY LAYER ---------- */
 /* Batik-inspired ambient pattern (isometric flora motif) */
 .batik{
@@ -855,6 +908,15 @@ body.light .cpin text.sub{fill:#5b6a8c}
   </section>
 
   <!-- ========== GOVERNMENT DASHBOARD ========== -->
+  <!-- ========== GOVERNMENT WORKSPACE ========== -->
+  <div class="appbar" id="appbar-gov">
+    <div class="abrand"><div class="crown">👑</div> Jelajah Johor</div>
+    <span class="wtitle">GOVERNMENT WORKSPACE</span>
+    <div class="spacer"></div>
+    <div class="awho"><div class="avt">G</div> <span id="govWho">Tourism Johor Officer</span></div>
+    <button class="btn-backsite" onclick="exitAppMode()">← Back to site</button>
+    <button class="btn-logout2" onclick="doLogout()">Logout</button>
+  </div>
   <section class="dash" id="dash-gov">
     <div class="dash-head">
       <div class="ic" style="background:rgba(79,140,255,.15); border:1px solid rgba(79,140,255,.4)">🏛️</div>
@@ -959,6 +1021,15 @@ body.light .cpin text.sub{fill:#5b6a8c}
   </section>
 
   <!-- ========== BUSINESS OWNER DASHBOARD ========== -->
+  <!-- ========== BUSINESS WORKSPACE ========== -->
+  <div class="appbar" id="appbar-biz">
+    <div class="abrand"><div class="crown">👑</div> Jelajah Johor</div>
+    <span class="wtitle">BUSINESS WORKSPACE</span>
+    <div class="spacer"></div>
+    <div class="awho"><div class="avt">W</div> <span id="bizWho">Warung Kak Pah</span></div>
+    <button class="btn-backsite" onclick="exitAppMode()">← Back to site</button>
+    <button class="btn-logout2" onclick="doLogout()">Logout</button>
+  </div>
   <section class="dash" id="dash-biz">
     <div class="dash-head">
       <div class="ic" style="background:rgba(251,191,36,.15); border:1px solid rgba(251,191,36,.4)">🏪</div>
@@ -1453,7 +1524,14 @@ document.getElementById('ovl').addEventListener('click', e=>{ if(e.target.id==='
 const PUBLIC_SECTIONS = ['sec-ops'];
 function setRole(role, btn){
   document.querySelectorAll('.rolebtn').forEach(b=>b.classList.remove('on'));
-  btn.classList.add('on');
+  if(btn) btn.classList.add('on');
+  const appMode = role==='gov' || role==='biz';
+  // workspace shell vs public site
+  document.body.classList.toggle('appmode', appMode);
+  document.body.classList.toggle('gov-theme', role==='gov');
+  document.body.classList.toggle('biz-theme', role==='biz');
+  document.getElementById('appbar-gov').style.display = (role==='gov') ? 'flex' : '';
+  document.getElementById('appbar-biz').style.display = (role==='biz') ? 'flex' : '';
   document.getElementById('dash-gov').classList.toggle('show', role==='gov');
   document.getElementById('dash-biz').classList.toggle('show', role==='biz');
   PUBLIC_SECTIONS.forEach(id=>{ document.getElementById(id).style.display = (role==='public') ? '' : 'none'; });
@@ -1464,8 +1542,30 @@ function setRole(role, btn){
   document.querySelectorAll('.ovl').forEach(o=>o.classList.remove('open'));
   if(role==='gov') renderGov();
   if(role==='biz') renderBiz();
-  if(role!=='public') document.getElementById('dash-'+role).scrollIntoView({behavior:'smooth', block:'start'});
+  if(role==='public') renderOperators();
+  if(appMode) window.scrollTo({top:0, behavior:'smooth'});
   else window.scrollTo({top:0, behavior:'smooth'});
+}
+function exitAppMode(){
+  // back to the public website without logging out
+  document.body.classList.remove('appmode','gov-theme','biz-theme');
+  document.getElementById('appbar-gov').style.display='';
+  document.getElementById('appbar-biz').style.display='';
+  document.getElementById('dash-gov').classList.remove('show');
+  document.getElementById('dash-biz').classList.remove('show');
+  PUBLIC_SECTIONS.forEach(id=>{ document.getElementById(id).style.display=''; });
+  document.querySelector('.ai-sec').style.display='';
+  document.querySelector('.map-sec').style.display='';
+  document.querySelector('.impact').style.display='';
+  document.querySelector('.divider').style.display='';
+  renderOperators();
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+function doLogout(){
+  SESSION = null;
+  document.getElementById('userBtn').textContent = LANG==='bm' ? I18N.bm.navLogin : 'Login';
+  exitAppMode();
+  toast('Logged out. See you soon!');
 }
 
 /* ---------- GOV DATA (from DB) ---------- */
