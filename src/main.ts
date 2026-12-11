@@ -26,10 +26,6 @@ function boot(): void {
   if (st3) countUp(st3, stats.routed / 1e6, 1600, v => `RM ${v.toFixed(1)}M`);
   if (st4) countUp(st4, stats.uplift, 1400, v => `${v}%`);
 
-  // nav toggles
-  document.getElementById('themeBtn')?.addEventListener('click', () => toggleTheme());
-  document.getElementById('langBtn')?.addEventListener('click', () => toggleLang());
-
   // seamless heritage ticker
   const jt = document.getElementById('jtrack');
   if (jt) jt.innerHTML += jt.innerHTML;

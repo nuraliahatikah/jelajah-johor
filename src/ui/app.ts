@@ -169,5 +169,53 @@ export function isLoggedInPublic(): boolean {
 /* ---------- global adapter (inline HTML handlers bind to JB.*) ---------- */
 
 import * as api from './features.js';
-(window as any).JB = { ...api, renderOperators, toggleHeart, bookOp, waPick, setRole, exitAppMode, doLogout };
+import * as authModal from './auth-modal.js';
+import * as bizForms from './biz-forms.js';
+import * as govForms from './gov-forms.js';
+import { logout } from './auth.js';
+import { toggleTheme, toggleLang } from './state.js';
+
+const JB = {
+  ...api,
+  renderOperators, toggleHeart, bookOp, waPick, setRole, exitAppMode,
+  doLogout: (): void => { logout(); exitAppMode(); toast('Logged out. See you soon!'); },
+  // auth modal + registration
+  showLogin: authModal.showLogin, closeAuth: authModal.closeAuth, swapAuth: authModal.swapAuth,
+  doLogin: authModal.doLogin, doRegister: authModal.doRegister, guardRole: authModal.guardRole,
+  // WhatsApp assistant
+  openWa: authModal.openWa, closeWa: authModal.closeWa, waPickAssistant: authModal.waPickAssistant,
+  // concierge
+  resetChat: authModal.resetChat, shareItin: authModal.shareItin,
+  // business forms
+  bizNewForm: bizForms.bizNewForm, bizSaveListing: bizForms.bizSaveListing, bizUploadSsm: api.bizUploadSsm,
+  // gov forms
+  govAddBiz: govForms.govAddBiz, govSaveBiz: govForms.govSaveBiz, govCreateEmail: api.govCreateEmail,
+  // theme & language
+  toggleTheme, toggleLang,
+};
+(window as any).JB = JB;
 (window as any).openOpDetail = api.openOpDetail;
+
+// Install legacy global aliases so existing inline HTML handlers keep working.
+const aliases: Record<string, unknown> = {
+  ...JB,
+  // generic fallbacks used in generated markup
+  renderSaved: api.renderSaved,
+  createCollection: api.createCollection,
+  unsaveOp: api.unsaveOp,
+  openPlanWizard: api.openPlanWizard,
+  pwPick: api.pwPick, pwToggleInterest: api.pwToggleInterest,
+  pwBuild: api.pwBuild, pwBook: api.pwBook, pwShare: api.pwShare,
+  nlGo: api.nlGo, nlFill: api.nlFill,
+  renderDeps: api.renderDeps,
+  simStamp: api.simStamp, renderPassport: api.renderPassport,
+  simImpact: api.simImpact,
+  renderGov: api.renderGov, renderBiz: api.renderBiz,
+  govVerifySsm: api.govVerifySsm, govEditBiz: api.govEditBiz, govDeleteBiz: api.govDeleteBiz,
+  approveReg: api.approveReg, rejectReg: api.rejectReg, approveSeed: api.approveSeed,
+  bizEditListing: api.bizEditListing, bizDeleteListing: api.bizDeleteListing,
+  pickPersona: api.pickPersona,
+};
+for (const [k, v] of Object.entries(aliases)) {
+  if (typeof v === 'function') (window as unknown as Record<string, unknown>)[k] = v;
+}
