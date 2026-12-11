@@ -4,6 +4,10 @@
 
 Jelajah Johor is an AI-powered journey designer built for the **Johor Innovation Challenge Programme** — Focus Area: *Tourism, Hospitality & MICE*, **Problem Statement 4: "Connecting visitors in Johor."**
 
+## 🌐 Live
+
+**https://jelajah-johor-three.vercel.app** — deployed on Vercel, HTTPS, works on any device. The database seeds itself in each visitor's browser, so every visitor gets the full demo experience.
+
 > *Johor still ends where the city does.* Visitors concentrate their spending in Johor Bahru while small and medium operators in towns along the ETS line remain unlisted and unreviewed. Jelajah Johor flips that: it plans journeys around **how much time a visitor actually has** — between ETS rides, hospital visits, or meetings — and routes every ringgit to verified small operators across the line.
 
 ---
@@ -94,6 +98,7 @@ dist/                 # compiled output (tsc + css bundle) — what the page loa
 
 ## 🚀 Run It
 
+**Local:**
 ```bash
 npm install        # once
 npm run build      # tsc + css bundle → dist/
@@ -101,6 +106,12 @@ npm run serve      # python -m http.server 8000 → http://localhost:8000
 ```
 
 > Serve over HTTP (not `file://`) — the app loads ES modules from `dist/`.
+
+**Deploy to Vercel:**
+```bash
+npx vercel --prod --yes --name jelajah-johor
+```
+`vercel.json` runs `npm run build` automatically; the site is fully static after build. The live deployment above was created exactly this way.
 
 ### Demo Accounts
 
