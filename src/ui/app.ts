@@ -170,3 +170,4 @@ export function isLoggedInPublic(): boolean {
 
 import * as api from './features.js';
 (window as any).JB = { ...api, renderOperators, toggleHeart, bookOp, waPick, setRole, exitAppMode, doLogout };
+(window as any).openOpDetail = api.openOpDetail;

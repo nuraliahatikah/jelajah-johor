@@ -322,6 +322,44 @@ export function corClick(stId: string): void {
   }
 }
 
+/* ---------- operator detail modal ---------- */
+
+export function openOpDetail(opId: string): void {
+  const o = JDB.getOperator(opId);
+  if (!o) return;
+  const revs = JDB.getReviews(opId);
+  const visitors = JDB.getVisitors();
+  const modal = document.createElement('div');
+  modal.className = 'ovl open';
+  modal.id = 'opDetailOvl';
+  modal.innerHTML = `<div class="opdetail">
+    <button class="authx" onclick="document.getElementById('opDetailOvl').remove()">✕</button>
+    <div class="odhead">
+      <div class="odthumb" style="color:${o.color}">🍽️</div>
+      <div><h3>${o.name}</h3>
+      <div class="odloc">📍 ${o.location || o.district}${o.distance_km != null ? ` · ${o.distance_km} km from station` : ''}</div></div>
+    </div>
+    <div class="odstats">
+      <div class="odstat"><b style="color:var(--gold)">${o.rating ?? '—'}</b><span>RATING</span></div>
+      <div class="odstat"><b style="color:var(--acc2)">${o.review_count}</b><span>REVIEWS</span></div>
+      <div class="odstat"><b style="color:var(--green)">${o.price_display}</b><span>PRICE</span></div>
+      <div class="odstat"><b style="color:var(--pink)">${o.verified_by ? '✔' : '⏳'}</b><span>${o.verified_by ? 'VERIFIED' : 'PENDING'}</span></div>
+    </div>
+    <p style="font-size:13.5px; color:var(--muted); line-height:1.6">${o.description}</p>
+    <div style="margin-top:14px">
+      <div style="font-size:12px; font-weight:800; letter-spacing:1px; color:var(--muted); margin-bottom:6px">VISITOR REVIEWS</div>
+      ${revs.length ? revs.map(r => `
+        <div class="rvrow"><span class="stars">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span>
+        <div class="rvt">"${r.text}"</div>
+        <div class="rvwho">${visitors.find(v => v.id === r.visitor_id)?.name ?? 'Visitor'} · ${r.date}</div></div>`).join('')
+      : '<div style="font-size:12.5px; color:var(--muted); padding:6px 0">No reviews yet — be the first after your visit.</div>'}
+    </div>
+    <button class="btn-primary" style="margin-top:16px" onclick="document.getElementById('opDetailOvl').remove(); JB.bookOp('${opId}')">💬 Book via WhatsApp</button>
+  </div>`;
+  document.body.appendChild(modal);
+  modal.addEventListener('click', e => { if (e.target === modal) modal.remove(); });
+}
+
 /* ---------- passport ---------- */
 
 const PASS_KEY = 'jelajah_passport';
