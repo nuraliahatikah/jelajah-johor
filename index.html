@@ -1163,6 +1163,7 @@ body.light .cpin text.sub{fill:#5b6a8c}
 /* ============ DATA (live from JDB — see db.js) ============ */
 // Stations & operators come from the database (db.js). Seeded itineraries:
 
+var SESSION = null; // {role, email, regId?} — declared early (used by renderOperators)
 const ITINS = {
   medical:{
     title:"🩺 Your 5-hour Kluang food escape",
@@ -1672,7 +1673,6 @@ function toggleLang(){
 }
 
 /* ============ AUTH ============ */
-let SESSION = null; // {role, email, regId?}
 
 function showLogin(hintRole){
   if(SESSION){ // logout
@@ -1827,7 +1827,7 @@ function renderPassport(){
   document.getElementById('passRing').style.setProperty('--p', Math.round(got/total*100));
   document.getElementById('passCount').textContent = `${got}/${total}`;
   document.getElementById('stampRow').innerHTML = STATIONS.map(s=>
-    `<span class="stamp ${PASS.stamps.includes(s.id)?'got':''}">${PASS.stamps.includes(s.id)+'✔'||'·'} ${s.name}</span>`).join('');
+    `<span class="stamp ${PASS.stamps.includes(s.id)?'got':''}">${PASS.stamps.includes(s.id)?'✔':'·'} ${s.name}</span>`).join('');
   const msg = document.getElementById('passMsg');
   if(got>=total) msg.innerHTML = '🏆 <b style="color:var(--gold)">Jelajah Legend!</b> You have explored the entire line. Show this at any partner operator for VIP treatment.';
   else if(got>=5) msg.innerHTML = '🎉 <b style="color:var(--gold)">Discount unlocked!</b> 10% off at participating rural operators — show your passport when booking.';
@@ -2122,7 +2122,7 @@ function bizSaveListing(){
   if(!name||!desc||!price) return toast('Please fill in all fields.');
   JDB.addOperator({ name, category:g('bNfCat'), district:g('bNfDist'), station_id:'JBW',
     location:g('bNfDist'), description:desc, price_display:price, price_min:null, price_max:null,
-    owner:(SESSION?.email)||'biz@kluang.my', whatsapp:'', email:SESSION?.email||'',
+    owner:'Puan Halimah binti Pah', owner_email:'biz@kluang.my', whatsapp:'', email:SESSION?.email||'',
     status:'live', verified_by:'Owner published', verified_at:new Date().toISOString().slice(0,10) });
   ['bNfName','bNfDesc','bNfPrice'].forEach(id=>document.getElementById(id).value='');
   document.getElementById('bizNewForm').classList.remove('show');
