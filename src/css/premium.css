@@ -539,9 +539,9 @@ body.night .jd-name{ color:var(--ink); }
 #stModal .cd{ margin-left:auto; white-space:nowrap; word-spacing:2px; }
 #stModal .dest{ flex:1; }
 /* modal scrolls from top: cap height and center */
-#stModal{ max-height:86vh; overflow-y:auto; width:540px; }
+/* station modal: size the CARD, never the overlay */
+#stModal .opdetail{ max-height:86vh; overflow-y:auto; width:540px; scroll-behavior:smooth; }
 .ovl{ padding: 24px 18px; }
-#stModal .opdetail, #stModal{ scroll-behavior:smooth; }
 /* departure rows: consistent borders */
 #stModal .deprow{ border-bottom:1px solid var(--j-line); padding:10px 0; }
 #stModal .deprow:last-child{ border-bottom:none; }
