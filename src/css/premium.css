@@ -619,3 +619,11 @@ body.night .jj-chat-input{ background:var(--card); border-color:var(--line); }
   .jj-chat-panel{ right:12px; left:12px; width:auto; bottom:86px; }
   .jj-chat-fab{ bottom:16px; right:16px; }
 }
+
+.jj-chat-lang{
+  margin-left:auto; background:rgba(198,161,91,.25); border:1px solid var(--j-gold-2);
+  color:var(--j-gold-2); border-radius:999px; padding:5px 12px; font-size:11px;
+  font-weight:800; cursor:pointer; font-family:inherit;
+}
+.jj-chat-lang:hover{ background:var(--j-gold); color:var(--j-navy); }
+.jj-chat-x{ margin-left:0 !important; }
