@@ -44,6 +44,8 @@ export const api = {
     request<{ operators: any[] }>('POST', '/search', { q, category, district }, false),
   explorer: (q: unknown) => request<any>('POST', '/explorer', q, false),
   corridor: () => request<any>('GET', '/corridor', undefined, false),
+  timetable: (stationId: string) =>
+    request<{ station: any; departures: Array<{ serviceId: string; direction: string; destination: string; departsAt: string; minutesUntil: number }>; fareFromJb: number | null; label: string }>('GET', `/timetable/${stationId}`, undefined, false),
 
   /* authenticated */
   me_bookings: () => request<{ bookings: any[] }>('GET', '/bookings'),

@@ -36,6 +36,7 @@ export const api = {
     search: (q, category, district) => request('POST', '/search', { q, category, district }, false),
     explorer: (q) => request('POST', '/explorer', q, false),
     corridor: () => request('GET', '/corridor', undefined, false),
+    timetable: (stationId) => request('GET', `/timetable/${stationId}`, undefined, false),
     /* authenticated */
     me_bookings: () => request('GET', '/bookings'),
     addBooking: (operatorId, time, pax, amount) => request('POST', '/bookings', { operatorId, time, pax, amount }),

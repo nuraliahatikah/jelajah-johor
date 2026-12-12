@@ -3,6 +3,7 @@
 import { api, getToken, setToken, clearToken } from './lib/api.js';
 import { initSession, login, register, logout, getUser, hasRole } from './lib/session.js';
 import { runExplorer, type ExplorerQuery } from './lib/explorer-client.js';
+import { openStationModal } from './ui/station-modal.js';
 
 /* ---------- tiny DOM helpers ---------- */
 const $ = (id: string): HTMLElement => {
@@ -150,6 +151,7 @@ function bindAuth(): void {
 
 // inline HTML onclick handlers need showPage on window
 (window as unknown as { showPage: typeof showPage }).showPage = showPage;
+(window as any).openStationModal = openStationModal;
 
 /* ---------- hero / destinations / districts / categories ---------- */
 async function loadHero(): Promise<void> {
@@ -516,12 +518,7 @@ async function loadCorridor(): Promise<void> {
         '<text class="sub" x="' + x + '" y="' + (Y + 34) + '" text-anchor="middle">' + (ops.length ? ops.length + ' operator' + (ops.length > 1 ? 's' : '') : 'awaiting onboarding') + '</text></g>';
     }).join('');
   rail.querySelectorAll<HTMLElement>('.cpin').forEach(pin =>
-    pin.addEventListener('click', () => {
-      const ops = operatorsByStation[pin.dataset.st!] ?? [];
-      toast(ops.length
-        ? ops.length + ' verified operator' + (ops.length > 1 ? 's' : '') + ' at this station - see marketplace below.'
-        : 'No operators yet - awaiting onboarding.');
-    }));
+    pin.addEventListener('click', () => { void openStationModal(pin.dataset.st!); }));
 }
 
 /* ---------- dashboards ---------- */

@@ -32,7 +32,7 @@ function requireRole(req: ApiRequest, roles: Role[]): { email: string; role: Rol
 }
 
 /** Main router — returns an ApiResponse or null if route not matched. */
-export function handleApi(req: ApiRequest): ApiResponse | null {
+export async function handleApi(req: ApiRequest): Promise<ApiResponse | null> {
   const { method, path } = req;
   const seg = path.replace(/^\/api\//, '').split('/').filter(Boolean);
   const [root, id, action] = seg;
@@ -112,6 +112,17 @@ export function handleApi(req: ApiRequest): ApiResponse | null {
       walkableOnly: !!b.walkableOnly,
     };
     return ok(runExplorer(q));
+  }
+  if (root === 'timetable' && id && method === 'GET') {
+    const { nextDepartures, FARES_FROM_JB } = await import('./ets.js');
+    const station = store.getStations().find(s => s.id === id);
+    if (!station) return err(404, 'Station not found.');
+    return ok({
+      station,
+      departures: nextDepartures(station.name, 4),
+      fareFromJb: FARES_FROM_JB[station.name] ?? null,
+      label: 'Demo timetable following the published KTM ETS pattern. Confirm live times at ktmb.com.',
+    });
   }
   if (root === 'corridor' && method === 'GET') {
     return ok({

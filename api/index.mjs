@@ -3,7 +3,7 @@ import { handleApi } from '../dist-api/api.js';
 
 export default async function handler(req, res) {
   const token = (req.headers.authorization ?? '').replace(/^Bearer\s+/i, '') || null;
-  const response = handleApi({
+  const response = await handleApi({
     method: req.method ?? 'GET',
     path: (req.url ?? '/api/').split('?')[0],
     body: req.body ?? {},

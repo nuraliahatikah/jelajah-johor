@@ -8,7 +8,7 @@ const MIME = {
     '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript',
     '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml',
 };
-http.createServer((req, res) => {
+http.createServer(async (req, res) => {
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PATCH,DELETE,OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
@@ -29,14 +29,14 @@ http.createServer((req, res) => {
     }
     let body = '';
     req.on('data', chunk => { body += chunk; });
-    req.on('end', () => {
+    req.on('end', async () => {
         let parsed = {};
         try {
             parsed = body ? JSON.parse(body) : {};
         }
         catch { /* empty */ }
         const token = req.headers.authorization?.replace(/^Bearer\s+/i, '') ?? null;
-        const response = handleApi({
+        const response = await handleApi({
             method: req.method ?? 'GET',
             path: req.url?.split('?')[0] ?? '/api/',
             body: parsed,
