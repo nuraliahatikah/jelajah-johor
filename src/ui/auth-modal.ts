@@ -52,7 +52,7 @@ export function doLogin(): void {
 }
 
 /** Role-button gate: public is free; gov/biz require the matching session. */
-export function guardRole(role: 'public' | 'gov' | 'biz'): void {
+export function guardRole(role: 'public' | 'gov' | 'biz' | 'admin'): void {
   const session = getSession();
   if (session?.role === role) { setRole(role); return; }
   if (role === 'public') { setRole('public'); return; }
@@ -62,7 +62,9 @@ export function guardRole(role: 'public' | 'gov' | 'biz'): void {
     document.getElementById('authOvl')?.classList.add('open');
     return;
   }
-  showLogin();
+  swapAuth('login');
+  authErr('Please login to access this dashboard.');
+  document.getElementById('authOvl')?.classList.add('open');
 }
 
 export function doRegister(): void {
