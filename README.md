@@ -12,7 +12,7 @@ Jelajah Johor is a full-stack tourism connectivity platform built for the **Joho
 
 ---
 
-## ✨ The Four Signature Features
+## ✨ The Five Signature Features
 
 ### 1. 🧭 Smart Free-Time Explorer
 The platform's core innovation. Visitors enter their location, nearest ETS station, available time, budget and interests (or tap a scenario shortcut: Medical Visitor / Business Traveller / ETS Traveller / Leisure / Educational). The recommendation engine matches their free hours with verified local operators and returns a **time-scheduled plan with explainable recommendations** — every stop shows *why* it was chosen (interest match, distance, budget fit, duration fit, rating). Includes budget indicator, live departure context, and Details/Book actions.
@@ -23,7 +23,10 @@ An interactive corridor map of all 7 ETS stations (JB Sentral → Gemas). Clicki
 ### 3. 💎 Local Gems Marketplace
 Verified small and medium operators across the corridor — food stalls, homestays, craft workshops, nature guides. Search, category and district filters, operator detail profiles with reviews, and **WhatsApp booking at 0% commission**. New operators register free and go live only after district-council verification.
 
-### 4. 🏛️ Three Authenticated Portals
+### 4. ✦ Jelajah AI Assistant
+A bilingual chat assistant (gold ✦ floating button, available on every page) that answers visitor questions **grounded in live platform data** — ETS ticket prices per station, departure patterns, verified operators by station/interest, destination history, entry fees, and booking guidance. Understands both **English and Bahasa Melayu** questions, with a BM/BI toggle in the chat header that switches the whole conversation. Falls back to helpful example questions instead of dead ends.
+
+### 5. 🏛️ Three Authenticated Portals
 - **Business Owner Studio** — create/edit/delete listings, submit SSM certificates, view bookings and stats
 - **Government Intelligence Dashboard** — verification queue, operator distribution by district, platform KPIs derived from actual records
 - **Platform Administration** — listing management, moderation, platform stats
@@ -52,6 +55,7 @@ Plus: destination explorer with real Johor places (history, entry fees, opening 
 │   ├── lib/session.ts   # token-backed session state
 │   ├── lib/explorer-client.ts
 │   ├── main.ts          # API-driven sections + hash-page router
+│   ├── ui/chatbot.ts    # Jelajah AI bilingual assistant (BM/EN)
 │   └── css/             # design system (tokens + components + premium)
 ├── public/index.html    # frontend markup (deployed static root)
 ├── schema.sql           # production PostgreSQL migration path
@@ -110,6 +114,7 @@ npx vercel --prod --yes --name jelajah-johor
 5. Open **ETS Corridor** → click **Kluang** → ticket price + live departures countdown
 6. Sign in as **Owner** → publish a listing → sign in as **Government** → approve it live
 7. **Government Intelligence** → operator distribution by district from real records
+8. Click the gold **✦ Jelajah AI** button → ask *"Berapa harga tiket ke Kluang?"* → answers RM 25 in BM
 
 ---
 
