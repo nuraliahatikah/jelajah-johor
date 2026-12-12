@@ -1,138 +1,115 @@
 # 👑 Jelajah Johor
 
-**Discover Johor by dwell time, not destination.**
+**Discover Beyond the City. Connect with Local Experiences.**
 
-Jelajah Johor is an AI-powered journey designer built for the **Johor Innovation Challenge Programme** — Focus Area: *Tourism, Hospitality & MICE*, **Problem Statement 4: "Connecting visitors in Johor."**
+Jelajah Johor is a full-stack tourism connectivity platform built for the **Johor Innovation Challenge 2026** — Focus Area: *Tourism, Hospitality & MICE*, **Problem Statement 4: "How might we help visitors in Johor discover leisure and educational activities, focusing on small and medium operators, across the ETS line?"**
 
 ## 🌐 Live
 
-**https://jelajah-johor-three.vercel.app** — deployed on Vercel, HTTPS, works on any device. The database seeds itself in each visitor's browser, so every visitor gets the full demo experience.
+**https://jelajah-johor-three.vercel.app** — full-stack deployment on Vercel: serverless REST API + static frontend, HTTPS, works on any device.
 
 > *Johor still ends where the city does.* Visitors concentrate their spending in Johor Bahru while small and medium operators in towns along the ETS line remain unlisted and unreviewed. Jelajah Johor flips that: it plans journeys around **how much time a visitor actually has** — between ETS rides, hospital visits, or meetings — and routes every ringgit to verified small operators across the line.
 
 ---
 
-## ✨ Features
+## ✨ The Four Signature Features
 
-### 🧳 Public — AI Journey Designer
-- **Natural-language trip designer** — type anything: *"2 days in Segamat for durian season"* or *"half day in Muar, heritage and food, budget RM 30."* Jelajah parses duration, station, interests and budget, then builds a scheduled route from live operator data
-- **AI concierge chat** — persona-based itineraries (medical visitor, leisure stopover, nature lover, weekend explorer)
-- **Interactive rail map** — click a station and the train animates there; a compact popup shows travel time, fare, the next departing service, hidden gems, and a **More details** button that opens the full station page (all places, prices, ratings)
-- **Live ETS departures board** — real KTM timetable (from the DB) with countdowns, refreshed every 30 seconds
-- **Operator profile pages** — ratings, distance from station, verification status, visitor reviews
-- **Saved Collections + Trip Wizard** 🛂 — save places with 🤍, group them into named collections per trip, then **"Turn into itinerary"**: pick your arrival station, time window and interests → a time-scheduled plan → **Book all** with a confirmation screen
-- **Jelajah Passport** — gamified station stamps with a progress ring; unlock operator discounts at 5 stamps, become a *Jelajah Legend* at 7/7 (persisted)
-- **WhatsApp booking** — operators confirm within an hour; **0% commission, forever**
-- **Live activity feed** — real-time stream of bookings, reviews and passport stamps across the corridor
+### 1. 🧭 Smart Free-Time Explorer
+The platform's core innovation. Visitors enter their location, nearest ETS station, available time, budget and interests (or tap a scenario shortcut: Medical Visitor / Business Traveller / ETS Traveller / Leisure / Educational). The recommendation engine matches their free hours with verified local operators and returns a **time-scheduled plan with explainable recommendations** — every stop shows *why* it was chosen (interest match, distance, budget fit, duration fit, rating). Includes budget indicator, live departure context, and Details/Book actions.
 
-### 🏛️ Government — Command Centre
-- Spending-distribution analytics by district (computed from DB), monthly trends, KPIs vs Visit Johor 2027 targets
-- **AI policy insights** — where to onboard next for highest ROI, RTS-readiness recommendations
-- **Impact simulator** — drag an adoption slider (0–100%) to project rural spending, sustainable jobs, and towns with an active tourism economy
-- **Operator verification queue** — AI pre-screens listings; councils approve before listings go live
-- **SSM verification** — verify owners' Companies Commission certificates; verified businesses earn an SSM badge on the marketplace
-- **Business management** — add / edit / delete any listing on an owner's behalf
-- **Test accounts** — create instant demo accounts for any role
-- **Visitor Insights** — plans by arrival station, visitor interest breakdown, spending KPIs
+### 2. 🚆 ETS Corridor Tourism Discovery
+An interactive corridor map of all 7 ETS stations (JB Sentral → Gemas). Clicking a station opens a detail popup with the **ETS ticket price from JB Sentral**, **next departures with live countdowns** (following the published KTM ETS service pattern, labelled as demo data), verified operators at that station, and hidden gems. Destinations are honestly marked 🚆 ETS-connected or 🚗 onward-transport-required.
 
-### 🏪 Business Owner — Studio
-- **Free registration flow**: business name, category, ETS-line location, description, price, WhatsApp — no website or app needed
-- **Approval workflow**: registrations enter the council verification queue and go live **only after approval** (register → login as Government → approve → listing appears live)
-- **My Listings** — publish, edit and delete your own places
-- **SSM upload** — submit your SSM certificate for verification
-- Bookings, weekly payouts, ratings, and an AI coach — all manageable via WhatsApp
+### 3. 💎 Local Gems Marketplace
+Verified small and medium operators across the corridor — food stalls, homestays, craft workshops, nature guides. Search, category and district filters, operator detail profiles with reviews, and **WhatsApp booking at 0% commission**. New operators register free and go live only after district-council verification.
 
-### 🔐 Platform
-- **Role system**: Public / Government / Business Owner — Government and Business logins open a **dedicated workspace interface** (own theme, topbar, back-to-site button), completely separate from the public site
-- **Database-backed**: every listing, booking, review, payout, plan and registration is stored and computed live
-- **Day / Night themes** (persisted) and a **full BM / English interface toggle** — every static and dynamic string switches both ways, no reload needed
+### 4. 🏛️ Three Authenticated Portals
+- **Business Owner Studio** — create/edit/delete listings, submit SSM certificates, view bookings and stats
+- **Government Intelligence Dashboard** — verification queue, operator distribution by district, platform KPIs derived from actual records
+- **Platform Administration** — listing management, moderation, platform stats
+- Dashboards are **auth-gated pages**: they appear only when the matching role signs in, and every API call re-enforces permissions server-side.
+
+Plus: destination explorer with real Johor places (history, entry fees, opening hours, access notes), ten-district guide, visitor collections & trip plans, day/night themes.
 
 ---
 
-## 🏗️ Project Structure (TypeScript)
-
-The app is a typed, modular codebase compiled with `tsc` (strict mode):
+## 🏗️ Architecture (v3 — full-stack rebuild)
 
 ```
-src/
-├── types.ts          # domain model: Station, Operator, Plan, Session, TripQuery…
-├── db.ts             # Database class — typed CRUD mirroring schema.sql, seeding, subscriptions
-├── engine.ts         # pure logic: NL trip parser, dwell-time scheduler, ETS departures, ETA/fare math
-├── i18n.ts           # full BM/EN dictionary
-├── main.ts           # boot sequence
-├── css/
-│   ├── tokens.css    # design tokens: palette, typography, spacing (day + night themes)
-│   └── components.css# component styles
-└── ui/
-    ├── state.ts      # theme + language state (bidirectional switching)
-    ├── auth.ts       # session & role management
-    ├── auth-modal.ts # login/register modal, WhatsApp assistant, share
-    ├── railmap.ts    # animated rail map, station popups, train animation
-    ├── features.ts   # marketplace, plan wizard, dashboards, passport, live feed
-    ├── biz-forms.ts  # owner listing forms
-    ├── gov-forms.ts  # government business forms
-    ├── app.ts        # role/workspace switching + global handler bridge
-    └── dom.ts        # DOM helpers, toasts, counters, scroll reveal
-scripts/build-css.mjs # bundles src/css → dist/css/jelajah.css
-dist/                 # compiled output (tsc + css bundle) — what the page loads
+├── api/index.mjs        # Vercel serverless entry → routes /api/* to the router
+├── server/              # BACKEND (TypeScript → dist-api/)
+│   ├── types.ts         # shared domain model (Station, Operator, Booking, Plan…)
+│   ├── store.ts         # data store: scrypt-hashed passwords, session tokens,
+│   │                    #   deterministic Johor seed data, CRUD with role checks
+│   ├── explorer.ts      # explainable recommendation engine (scoring + reasons)
+│   ├── ets.ts           # KTM ETS service pattern, fares, departure search
+│   ├── api.ts           # REST router: auth, operators, search, explorer,
+│   │                    #   corridor, timetable, bookings, reviews, collections,
+│   │                    #   plans, owner CRUD, gov queue/intel, admin
+│   └── dev.ts           # local dev server (API + static files on :3001)
+├── src/                 # FRONTEND (TypeScript → public/js/)
+│   ├── lib/api.ts       # typed REST client
+│   ├── lib/session.ts   # token-backed session state
+│   ├── lib/explorer-client.ts
+│   ├── main.ts          # API-driven sections + hash-page router
+│   └── css/             # design system (tokens + components + premium)
+├── public/index.html    # frontend markup (deployed static root)
+├── schema.sql           # production PostgreSQL migration path
+└── vercel.json          # build + output config
 ```
 
-**Design system**: heritage daylight theme — ivory parchment, royal gold, maroon accents, serif display type (Cormorant Garamond) with batik-pattern textures; optional night mode. All colors are CSS tokens in `tokens.css`.
+**Auth:** scrypt-hashed passwords, server-side session tokens (7-day expiry), role-based access control enforced on every endpoint (visitor / owner / gov / admin).
+
+**Data:** JSON-file persistence seeded with deterministic demo records — clearly labelled as demonstration data. `store.ts` methods map 1:1 to `schema.sql` tables for a straightforward production swap to PostgreSQL.
 
 ---
 
-## 🗄️ Database
+## 🗄️ Demo Dataset (clearly labelled)
 
-- **`src/db.ts`** — persistent CRUD store (localStorage-backed) exposing a typed API (`JDB.getOperators()`, `JDB.addBooking()`, `JDB.setRegistrationStatus()`, …) used by every module
-- **`schema.sql`** — the production PostgreSQL design the store mirrors 1:1 (stations, services, service_stops, operators, registrations, visitors, bookings, reviews, payouts, itineraries, plus a `district_spend` materialized view)
-
-### Real seeded data
 - **7 ETS stations** with actual KTM codes: JBW (JB Sentral), KUI (Kulai), KLG (Kluang), BPS (Batu Pahat), MUR (Muar), SGM (Segamat), GMS (Gemas)
-- **4 ETS services** (ET-2741–2744) with stop-by-stop times and published fares
-- **10 operators** along the line — 8 live, 2 pending council approval
-- **13 bookings**, 5 reviews, weekly payouts, per-district analytics, trip plans and visitor-insight stats
+- **4 ETS services** (ET-2741–2744) following the published Gemas–JB Sentral pattern
+- **10 operators** — 8 live, 2 pending council approval (Kluang Rail Coffee, Warung Kak Pah, Zenxin Organic Park, Ulu Endau Homestay, and more)
+- **9 destinations** with real history, entry fees, opening hours and access notes (LEGOLAND, Desaru Coast, Gunung Ledang, Endau-Rompin, Sultan Abu Bakar Mosque…)
+- Bookings, reviews, collections, trip plans, per-district metrics
 
-> ℹ️ Figures are **research-based pilot seed data** for demonstration. The production engine connects to live ETS timetable APIs, district council registries and payment rails — see `schema.sql` for the migration path.
+> ℹ️ All figures are **research-based demonstration data**. Timetables follow the published KTM ETS pattern; confirm live times at ktmb.com. The platform does not fabricate ratings, reviews or official statistics — dashboards state "derived from demo platform records."
 
 ---
 
 ## 🚀 Run It
 
-**Local:**
+**Local (API + frontend on one server):**
 ```bash
-npm install        # once
-npm run build      # tsc + css bundle → dist/
-npm run serve      # python -m http.server 8000 → http://localhost:8000
+npm install
+npm run build:all   # compile frontend + API, bundle CSS, copy assets
+node dist-api/dev.js   # → http://localhost:3001
 ```
-
-> Serve over HTTP (not `file://`) — the app loads ES modules from `dist/`.
 
 **Deploy to Vercel:**
 ```bash
 npx vercel --prod --yes --name jelajah-johor
 ```
-`vercel.json` runs `npm run build` automatically; the site is fully static after build. The live deployment above was created exactly this way.
+`vercel.json` runs `npm run build:all`; the API deploys as a serverless function from `api/`.
 
 ### Demo Accounts
 
 | Role | Email | Password |
 |---|---|---|
-| 🏛️ Government | `gov@johor.gov.my` | `demo123` |
-| 🏪 Business | `biz@kluang.my` | `demo123` |
-| 🧳 Public | `aisyah@gmail.com` | `demo123` |
+| 🏛️ Government | `gov@demo.johor` | `demo123` |
+| 🏪 Business Owner | `owner@demo.johor` | `demo123` |
+| 🧳 Visitor | `aisyah@demo.johor` | `demo123` |
+| 🛡️ Administrator | `admin@demo.johor` | `demo123` |
 
-> Public browsing works without an account; login adds saved collections and the trip wizard.
+> Visitors can browse, explore and use the Smart Explorer without an account. Sign-in unlocks bookings, reviews, saved collections and the role portals.
 
-### Demo walkthrough (2-minute video script)
-1. Type *"5 hours in Kluang, I love food"* in the NL designer → itinerary generates from DB
-2. Click **Kluang** on the rail map → train animates there → popup → **More details**
-3. Departures board countdown → proves timetable sync
-4. Open **Saved Collections** → **Turn into itinerary** → Book all → confirmation
-5. Register a business → login as Government → approve → it goes live (toast fires)
-6. Government workspace: impact simulator, SSM verification, Visitor Insights
-7. Toggle 🌐 BM — the entire interface switches
-
-Reset the database anytime: `JDB.reset()` in the browser console.
+### Judges' demonstration journey
+1. **Homepage** → introduces the Smart Free-Time Explorer
+2. Tap the **🩺 Medical Visitor** scenario → *"4 hours free, RM60 budget, food & culture"*
+3. **Explainable plan** appears → each stop shows why it was chosen
+4. Click a stop's **Details** → operator profile with reviews and booking
+5. Open **ETS Corridor** → click **Kluang** → ticket price + live departures countdown
+6. Sign in as **Owner** → publish a listing → sign in as **Government** → approve it live
+7. **Government Intelligence** → operator distribution by district from real records
 
 ---
 
@@ -140,17 +117,17 @@ Reset the database anytime: `JDB.reset()` in the browser console.
 
 | | |
 |---|---|
-| **Who is affected** | Business travellers, medical tourists, and leisure visitors — plus 120+ unlisted small operators |
-| **What goes wrong** | Spending concentrates in JB city centre; visitors with free time (especially medical travellers) have no trustworthy way to find or reach towns along the ETS line |
-| **Why it matters** | If unsolved, JS-SEZ and RTS investments will deepen the imbalance — Johor remains, for most visitors, just JB |
+| **Who is affected** | Medical visitors, business travellers, transit passengers and leisure visitors — plus the small and medium operators they never find |
+| **What goes wrong** | Spending concentrates in JB city centre; visitors with free time have no trustworthy way to discover towns along the ETS line |
+| **Why it matters** | JS-SEZ and RTS investments will deepen the imbalance unless discovery extends beyond the city |
 
-**Root cause:** a *discovery and trust* gap, not a lack of attractions. Small operators can't afford OTA listings; no existing tool answers *"what can I do in 5 hours near Kluang station?"*
+**Root cause:** a *discovery and trust* gap, not a lack of attractions. Small operators can't afford OTA listings; no existing tool answers *"what can I do in 4 hours near Kluang station?"*
 
-**Our differentiator:** every other travel app plans by destination. Jelajah Johor plans by **dwell time** — the one input every visitor already knows and no platform uses. Trust is solved structurally: district-council + SSM verification instead of cold-start reviews.
+**Our differentiator:** dwell-time planning + explainable AI recommendations + structural trust (district-council + SSM verification) + a full-stack platform ready to pilot.
 
 ## 👥 Team
 
-Built by a student team for the **Johor Innovation Challenge Programme** — Problem Statement 4 (Tourism, Hospitality & MICE).
+Built by a student team for the **Johor Innovation Challenge 2026** — Problem Statement 4 (Tourism, Hospitality & MICE).
 
 ## 📄 License
 
