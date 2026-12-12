@@ -4,6 +4,7 @@ import { api, getToken, setToken, clearToken } from './lib/api.js';
 import { initSession, login, register, logout, getUser, hasRole } from './lib/session.js';
 import { runExplorer, type ExplorerQuery } from './lib/explorer-client.js';
 import { openStationModal } from './ui/station-modal.js';
+import { initChatbot } from './ui/chatbot.js';
 
 /* ---------- tiny DOM helpers ---------- */
 const $ = (id: string): HTMLElement => {
@@ -679,6 +680,7 @@ function initNav(): void {
 
 async function boot(): Promise<void> {
   initNav();
+  initChatbot();
   bindAuth();
   await initSession();
   paintSession();

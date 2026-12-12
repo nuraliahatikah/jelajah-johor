@@ -3,6 +3,7 @@ import { api } from './lib/api.js';
 import { initSession, login, register, logout, getUser, hasRole } from './lib/session.js';
 import { runExplorer } from './lib/explorer-client.js';
 import { openStationModal } from './ui/station-modal.js';
+import { initChatbot } from './ui/chatbot.js';
 /* ---------- tiny DOM helpers ---------- */
 const $ = (id) => {
     const n = document.getElementById(id);
@@ -725,6 +726,7 @@ function initNav() {
 }
 async function boot() {
     initNav();
+    initChatbot();
     bindAuth();
     await initSession();
     paintSession();
