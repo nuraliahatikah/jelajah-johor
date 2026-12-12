@@ -1163,11 +1163,13 @@ body.night .jnav.scrolled{ background: rgba(12,27,46,.95); }
 }
 .jbrand{ display: flex; align-items: center; gap: 11px; text-decoration: none; }
 .jbrand-logo{
-  width: 42px; height: 42px; border-radius: 13px; flex-shrink: 0;
-  background: linear-gradient(140deg, var(--j-navy), var(--j-blue));
-  display: flex; align-items: center; justify-content: center;
-  box-shadow: inset 0 0 0 1px rgba(198,161,91,.6);
+  width: 48px; height: 48px; border-radius: 50%; flex-shrink: 0;
+  overflow: hidden;
+  box-shadow: 0 0 0 2px var(--j-gold), 0 4px 14px rgba(16,36,58,.25);
+  background: #fff;
 }
+.jbrand-logo img{ width: 100%; height: 100%; object-fit: cover; display: block; }
+.jfooter .jbrand-logo{ width: 52px; height: 52px; }
 .jbrand-logo svg{ width: 26px; height: 26px; }
 .jbrand-name{ font-weight: 800; font-size: 17px; color: var(--j-navy); letter-spacing: .3px; line-height: 1.1; }
 body.night .jbrand-name{ color: var(--ink); }
@@ -1629,3 +1631,15 @@ body.night .jd-name{ color:var(--ink); }
 /* corridor pin hit-areas: invisible but clickable, keyboard focusable */
 .cpin .pinhit{ pointer-events:all; }
 .cpin:focus{ outline:2px solid var(--j-gold); outline-offset:4px; border-radius:8px; }
+
+/* hero with official logo art backdrop: white logo art needs a deeper navy veil for text contrast */
+.jhero::after{
+  background: linear-gradient(180deg, rgba(16,36,58,.72) 0%, rgba(16,36,58,.55) 45%, rgba(16,36,58,.88) 100%);
+}
+.jhero-img{ background-color: var(--j-navy); background-repeat: no-repeat; background-position: center 30%; }
+/* landscape logo art has lots of white — blend it into navy via a subtle multiply-style veil */
+.jhero-img::after{
+  content:''; position:absolute; inset:0;
+  background: rgba(16,36,58,.35);
+  mix-blend-mode: multiply;
+}
