@@ -1625,3 +1625,7 @@ body.night .jd-name{ color:var(--ink); }
 /* departure rows: consistent borders */
 #stModal .deprow{ border-bottom:1px solid var(--j-line); padding:10px 0; }
 #stModal .deprow:last-child{ border-bottom:none; }
+
+/* corridor pin hit-areas: invisible but clickable, keyboard focusable */
+.cpin .pinhit{ pointer-events:all; }
+.cpin:focus{ outline:2px solid var(--j-gold); outline-offset:4px; border-radius:8px; }

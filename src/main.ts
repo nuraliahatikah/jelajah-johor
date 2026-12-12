@@ -152,6 +152,7 @@ function bindAuth(): void {
 // inline HTML onclick handlers need showPage on window
 (window as unknown as { showPage: typeof showPage }).showPage = showPage;
 (window as any).openStationModal = openStationModal;
+(window as any).openOperatorModal = openOperator;
 
 /* ---------- hero / destinations / districts / categories ---------- */
 async function loadHero(): Promise<void> {

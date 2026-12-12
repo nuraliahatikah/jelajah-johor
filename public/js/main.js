@@ -162,6 +162,7 @@ function bindAuth() {
 // inline HTML onclick handlers need showPage on window
 window.showPage = showPage;
 window.openStationModal = openStationModal;
+window.openOperatorModal = openOperator;
 /* ---------- hero / destinations / districts / categories ---------- */
 async function loadHero() {
     const { stations } = await api.stations();
