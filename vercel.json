@@ -3,15 +3,15 @@
   "buildCommand": "npm run build:all",
   "outputDirectory": "public",
   "cleanUrls": true,
-  "functions": {
-    "api/**/*.ts": {
-      "runtime": "@vercel/node@3"
-    }
-  },
   "rewrites": [
     {
       "source": "/api/(.*)",
-      "destination": "/api/$1"
+      "destination": "/api/index"
     }
-  ]
+  ],
+  "functions": {
+    "api/index.mjs": {
+      "memory": 300
+    }
+  }
 }
