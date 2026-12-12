@@ -39,13 +39,12 @@ export function handleApi(req: ApiRequest): ApiResponse | null {
 
   /* ---------- public: stations / destinations / corridor ---------- */
   if (root === 'stations' && method === 'GET') return ok({ stations: store.getStations(), etas: corridorEtas() });
-  if (root === 'destinations' && method === 'GET') {
-    const stationId = req.body?.stationId;
-    return ok({ destinations: store.getDestinations(), destination: stationId ? store.getDestination(stationId) ?? null : null });
-  }
   if (root === 'destinations' && id && method === 'GET') {
     const d = store.getDestination(id);
     return d ? ok({ destination: d }) : err(404, 'Destination not found.');
+  }
+  if (root === 'destinations' && method === 'GET') {
+    return ok({ destinations: store.getDestinations() });
   }
 
   /* ---------- public: operators (by-id before list) ---------- */

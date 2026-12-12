@@ -26,6 +26,11 @@ export interface Destination {
   highlights: string[];
   /** nearest ETS station, or null when onward transport is required */
   stationId: StationId | null;
+  /** how to get there (honest demo-labelled guidance) */
+  access: string;
+  entry: string;
+  hours: string;
+  history: string;
 }
 
 export interface Operator {

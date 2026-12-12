@@ -30,6 +30,7 @@ export const api = {
     /* public */
     stations: () => request('GET', '/stations', undefined, false),
     destinations: () => request('GET', '/destinations', undefined, false),
+    destination: (id) => request('GET', `/destinations/${id}`, undefined, false),
     operators: () => request('GET', '/operators', undefined, false),
     operator: (id) => request('GET', `/operators/${id}`, undefined, false),
     search: (q, category, district) => request('POST', '/search', { q, category, district }, false),
