@@ -1,0 +1,282 @@
+/** REST API router — shared by Vercel serverless function and local dev server. */
+import { store, verifyPassword } from './store.js';
+import { runExplorer, corridorEtas } from './explorer.js';
+function ok(json, status = 200) { return { status, json }; }
+function err(status, message) { return { status, json: { error: message } }; }
+function auth(req) {
+    if (!req.token)
+        return null;
+    return store.getSession(req.token);
+}
+function requireRole(req, roles) {
+    const session = auth(req);
+    if (!session)
+        return err(401, 'Login required.');
+    if (!roles.includes(session.role))
+        return err(403, 'Insufficient permissions for this role.');
+    return session;
+}
+/** Main router — returns an ApiResponse or null if route not matched. */
+export function handleApi(req) {
+    const { method, path } = req;
+    const seg = path.replace(/^\/api\//, '').split('/').filter(Boolean);
+    const [root, id, action] = seg;
+    /* ---------- public: stations / destinations / corridor ---------- */
+    if (root === 'stations' && method === 'GET')
+        return ok({ stations: store.getStations(), etas: corridorEtas() });
+    if (root === 'destinations' && method === 'GET') {
+        const stationId = req.body?.stationId;
+        return ok({ destinations: store.getDestinations(), destination: stationId ? store.getDestination(stationId) ?? null : null });
+    }
+    if (root === 'destinations' && id && method === 'GET') {
+        const d = store.getDestination(id);
+        return d ? ok({ destination: d }) : err(404, 'Destination not found.');
+    }
+    /* ---------- public: operators ---------- */
+    if (root === 'operators' && method === 'GET') {
+        return ok({ operators: store.getOperators({ status: 'live' }) });
+    }
+    if (root === 'operators' && id && method === 'GET') {
+        const op = store.getOperator(id);
+        if (!op)
+            return err(404, 'Operator not found.');
+        const session = auth(req);
+        return ok({ operator: op, reviews: store.getReviews(id), saved: session ? store.isSaved(session.email, id) : false });
+    }
+    // search (public)
+    if (root === 'search' && method === 'POST') {
+        const { q, category, district } = req.body ?? {};
+        let list = store.getOperators({ status: 'live' });
+        if (category)
+            list = list.filter(o => o.category === category);
+        if (district)
+            list = list.filter(o => o.district === district);
+        if (q)
+            list = list.filter(o => `${o.name} ${o.description} ${o.location}`.toLowerCase().includes(String(q).toLowerCase()));
+        return ok({ operators: list });
+    }
+    /* ---------- auth ---------- */
+    if (root === 'auth' && id === 'login' && method === 'POST') {
+        const { email, password } = req.body ?? {};
+        const user = email ? store.getUser(String(email)) : undefined;
+        if (!user || !password || !verifyPassword(String(password), user.passwordHash)) {
+            return err(401, 'Wrong email or password.');
+        }
+        const token = store.createSession(user.email, user.role);
+        return ok({ token, user: { email: user.email, name: user.name, role: user.role } });
+    }
+    if (root === 'auth' && id === 'register' && method === 'POST') {
+        const { email, name, password, role } = req.body ?? {};
+        if (!email || !name || !password)
+            return err(400, 'Email, name and password are required.');
+        if (!/\S+@\S+\.\S+/.test(email))
+            return err(400, 'Enter a valid email.');
+        if (String(password).length < 6)
+            return err(400, 'Password must be at least 6 characters.');
+        if (store.getUser(email))
+            return err(409, 'An account with this email already exists.');
+        const r = role === 'owner' ? 'owner' : 'visitor';
+        const user = store.addUser(String(email), String(name), r, String(password));
+        const token = store.createSession(user.email, user.role);
+        return ok({ token, user: { email: user.email, name: user.name, role: user.role } }, 201);
+    }
+    if (root === 'auth' && id === 'me' && method === 'GET') {
+        const session = auth(req);
+        if (!session)
+            return err(401, 'Login required.');
+        const user = store.getUser(session.email);
+        return ok({ user: { email: user.email, name: user.name, role: user.role } });
+    }
+    if (root === 'auth' && id === 'logout' && method === 'POST') {
+        if (req.token)
+            store.destroySession(req.token);
+        return ok({ ok: true });
+    }
+    /* ---------- explorer (public, explainable) ---------- */
+    if (root === 'explorer' && method === 'POST') {
+        const b = req.body ?? {};
+        const q = {
+            location: String(b.location ?? ''),
+            stationId: b.stationId ?? 'KLG',
+            duration: b.duration ?? '4 hours',
+            budget: b.budget != null && b.budget !== '' ? Number(b.budget) : null,
+            pax: Math.max(1, Number(b.pax) || 1),
+            interests: (b.interests ?? ['Food']),
+            walkableOnly: !!b.walkableOnly,
+        };
+        return ok(runExplorer(q));
+    }
+    if (root === 'corridor' && method === 'GET') {
+        return ok({
+            stations: store.getStations(),
+            etas: corridorEtas(),
+            operatorsByStation: Object.fromEntries(store.getStations().map(s => [s.id, store.getOperators({ status: 'live', stationId: s.id })])),
+        });
+    }
+    /* ---------- authenticated: bookings / reviews / collections / plans ---------- */
+    if (root === 'bookings') {
+        const session = auth(req);
+        if (!session)
+            return err(401, 'Login required.');
+        if (method === 'GET')
+            return ok({ bookings: store.getBookings(session.email) });
+        if (method === 'POST') {
+            const { operatorId, time, pax, amount } = req.body ?? {};
+            const op = operatorId ? store.getOperator(operatorId) : undefined;
+            if (!op)
+                return err(404, 'Operator not found.');
+            const b = store.addBooking({
+                operatorId: op.id, userEmail: session.email,
+                date: new Date().toISOString().slice(0, 10),
+                time: String(time ?? '10:00'), pax: Math.max(1, Number(pax) || 1),
+                amount: Number(amount) || op.priceMin, status: 'confirmed',
+            });
+            return ok({ booking: b }, 201);
+        }
+    }
+    if (root === 'reviews' && method === 'POST') {
+        const session = auth(req);
+        if (!session)
+            return err(401, 'Login required to review.');
+        const { operatorId, rating, text } = req.body ?? {};
+        const op = operatorId ? store.getOperator(operatorId) : undefined;
+        if (!op)
+            return err(404, 'Operator not found.');
+        const stars = Math.min(5, Math.max(1, Number(rating) || 5));
+        return ok({ review: store.addReview({ operatorId: op.id, userEmail: session.email, rating: stars, text: String(text ?? '') }) }, 201);
+    }
+    if (root === 'collections') {
+        const session = auth(req);
+        if (!session)
+            return err(401, 'Login required.');
+        if (method === 'GET')
+            return ok({ collections: store.getCollections(session.email) });
+        if (method === 'POST' && id === 'toggle') {
+            const { operatorId } = req.body ?? {};
+            if (!store.getOperator(operatorId))
+                return err(404, 'Operator not found.');
+            return ok({ saved: store.toggleCollection(session.email, operatorId) });
+        }
+    }
+    if (root === 'plans') {
+        const session = auth(req);
+        if (!session)
+            return err(401, 'Login required.');
+        if (method === 'GET')
+            return ok({ plans: store.getPlans(session.email) });
+        if (method === 'POST') {
+            const { stationId, duration, budget, interests, stopIds, totalRm } = req.body ?? {};
+            const plan = store.addPlan({
+                userEmail: session.email, stationId: stationId ?? 'KLG',
+                duration: String(duration ?? '4 hours'), budget: budget ?? null,
+                interests: (interests ?? []), stopIds: stopIds ?? [],
+                totalRm: Number(totalRm) || 0,
+            });
+            return ok({ plan }, 201);
+        }
+    }
+    /* ---------- owner: my listings ---------- */
+    if (root === 'owner' && id === 'listings' && method === 'GET') {
+        const s = requireRole(req, ['owner', 'admin']);
+        if ('status' in s)
+            return s;
+        const mine = store.getOperators().filter(o => o.ownerEmail === s.email);
+        const bookings = mine.flatMap(op => store.getBookingsForOperator(op.id));
+        return ok({ listings: mine, bookings, stats: { listings: mine.length, bookings: bookings.length } });
+    }
+    if (root === 'owner' && id === 'listings' && method === 'POST') {
+        const s = requireRole(req, ['owner', 'admin']);
+        if ('status' in s)
+            return s;
+        const { name, category, district, stationId, distanceKm, location, description, priceMin, priceMax, whatsapp } = req.body ?? {};
+        if (!name || !description)
+            return err(400, 'Name and description are required.');
+        const op = store.addOperator({
+            name: String(name), category: (category ?? 'Food'),
+            district: String(district ?? 'Kluang'), stationId: stationId ?? 'KLG',
+            distanceKm: distanceKm != null ? Number(distanceKm) : null,
+            location: String(location ?? district ?? ''),
+            description: String(description),
+            priceMin: Number(priceMin) || 0, priceMax: Number(priceMax) || Number(priceMin) || 0,
+            ownerEmail: s.email, whatsapp: String(whatsapp ?? ''),
+            ssmVerified: false, ssmNumber: null,
+        });
+        return ok({ operator: op }, 201);
+    }
+    if (root === 'owner' && id && action === undefined && method === 'PATCH') {
+        const s = requireRole(req, ['owner', 'admin']);
+        if ('status' in s)
+            return s;
+        const op = store.getOperator(id);
+        if (!op)
+            return err(404, 'Operator not found.');
+        if (op.ownerEmail !== s.email && s.role !== 'admin')
+            return err(403, 'Not your listing.');
+        const updated = store.updateOperator(id, req.body ?? {}, s.role);
+        return ok({ operator: updated });
+    }
+    if (root === 'owner' && id && method === 'DELETE') {
+        const s = requireRole(req, ['owner', 'admin']);
+        if ('status' in s)
+            return s;
+        const op = store.getOperator(id);
+        if (!op)
+            return err(404, 'Not found.');
+        if (op.ownerEmail !== s.email && s.role !== 'admin')
+            return err(403, 'Not your listing.');
+        return store.deleteOperator(id, s.role) ? ok({ ok: true }) : err(500, 'Delete failed.');
+    }
+    /* ---------- gov: verification + intelligence ---------- */
+    if (root === 'gov' && id === 'queue' && method === 'GET') {
+        const s = requireRole(req, ['gov', 'admin']);
+        if ('status' in s)
+            return s;
+        return ok({ pending: store.getOperators({ status: 'pending' }) });
+    }
+    if (root === 'gov' && id === 'approve' && method === 'POST') {
+        const s = requireRole(req, ['gov', 'admin']);
+        if ('status' in s)
+            return s;
+        const opId = req.body?.operatorId;
+        const op = opId ? store.setOperatorStatus(opId, 'live') : undefined;
+        return op ? ok({ operator: op }) : err(404, 'Operator not found.');
+    }
+    if (root === 'gov' && id === 'reject' && method === 'POST') {
+        const s = requireRole(req, ['gov', 'admin']);
+        if ('status' in s)
+            return s;
+        const opId = req.body?.operatorId;
+        const op = opId ? store.setOperatorStatus(opId, 'rejected') : undefined;
+        return op ? ok({ operator: op }) : err(404, 'Operator not found.');
+    }
+    if (root === 'gov' && id === 'intel' && method === 'GET') {
+        const s = requireRole(req, ['gov', 'admin']);
+        if ('status' in s)
+            return s;
+        return ok({
+            stats: store.stats(),
+            byDistrict: store.metricsByDistrict(),
+            label: 'Derived from demo platform records — not official tourism statistics.',
+        });
+    }
+    /* ---------- admin: users + stats ---------- */
+    if (root === 'admin' && id === 'stats' && method === 'GET') {
+        const s = requireRole(req, ['admin']);
+        if ('status' in s)
+            return s;
+        return ok({ stats: store.stats(), label: 'Demo dataset — seeded sample records.' });
+    }
+    if (root === 'admin' && id === 'listings' && method === 'GET') {
+        const s = requireRole(req, ['admin']);
+        if ('status' in s)
+            return s;
+        return ok({ operators: store.getOperators() });
+    }
+    if (root === 'admin' && id && method === 'DELETE') {
+        const s = requireRole(req, ['admin']);
+        if ('status' in s)
+            return s;
+        return store.deleteOperator(id, 'admin') ? ok({ ok: true }) : err(404, 'Not found.');
+    }
+    return null;
+}

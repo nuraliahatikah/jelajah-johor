@@ -1,14 +1,18 @@
 {
   "name": "jelajah-johor",
-  "version": "2.0.0",
-  "description": "AI dwell-time journey designer for the Johor Innovation Challenge (PS4)",
-  "private": true,
+  "version": "3.0.0",
+  "type": "module",
   "scripts": {
-    "build": "tsc && node scripts/build-css.mjs",
-    "watch": "node scripts/build-css.mjs --watch",
-    "serve": "python -m http.server 8000"
+    "build": "tsc -p tsconfig.json",
+    "build:api": "tsc -p tsconfig.api.json",
+    "build:all": "npm run build && npm run build:api && node scripts/build-css.mjs && node scripts/copy-assets.mjs",
+    "serve": "python -m http.server 8000",
+    "dev:api": "node dist-api/dev.js"
   },
   "devDependencies": {
     "typescript": "^5.9.3"
+  },
+  "dependencies": {
+    "@vercel/node": "^40.0.0"
   }
 }

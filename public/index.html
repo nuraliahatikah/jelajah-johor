@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jelajah Johor — Smart Free-Time Explorer</title>
+<meta name="description" content="Discover leisure and educational experiences across Johor's ETS corridor, connecting visitors with verified small and medium local operators.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/jelajah.css">
+</head>
+<body>
+<div class="progressbar" id="pbar"></div>
+<div class="aura"></div><div class="batik"></div>
+
+<!-- ================= NAV ================= -->
+<nav class="jnav">
+  <div class="jnav-inner">
+    <a class="jbrand" href="#top">
+      <span class="jbrand-logo">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M4 20h16M6 20V11a6 6 0 0 1 12 0v9" stroke="#C6A15B" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="5" r="2.2" fill="#C6A15B"/><path d="M8.5 15.5h7M9.5 12.5h5" stroke="#F8F6F0" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </span>
+      <span class="jbrand-name">Jelajah Johor<small>Tourism · Heritage · Discovery</small></span>
+    </a>
+    <div class="jlinks">
+      <button class="jlink" data-nav="explorer">Smart Explorer</button>
+      <button class="jlink" data-nav="destinations">Explore Johor</button>
+      <button class="jlink" data-nav="corridor">ETS Corridor</button>
+      <button class="jlink" data-nav="marketplace">Local Gems</button>
+      <button class="jlink" id="ownerNav">Owner Portal</button>
+      <button class="jlink" id="govNav">Gov Portal</button>
+      <button class="jlink" id="adminNav">Admin</button>
+    </div>
+    <div class="jnav-tools">
+      <button class="lang" id="themeBtn" onclick="toggleTheme()" title="Dark / Light mode">🌙</button>
+      <button class="lang jnav-cta" id="jjLoginBtn">Sign in</button>
+      <button class="jburger" aria-label="Menu"><span></span><span></span><span></span></button>
+    </div>
+    <div class="jmobile">
+      <button class="jlink" data-nav="explorer">Smart Explorer</button>
+      <button class="jlink" data-nav="destinations">Explore Johor</button>
+      <button class="jlink" data-nav="corridor">ETS Corridor</button>
+      <button class="jlink" data-nav="marketplace">Local Gems</button>
+      <button class="jlink" id="ownerNav">Owner Portal</button>
+      <button class="jlink" id="govNav">Gov Portal</button>
+      <button class="jlink" id="adminNav">Admin</button>
+    </div>
+  </div>
+</nav>
+
+<!-- ================= HERO ================= -->
+<section class="jhero" id="top">
+  <div class="jhero-img" style="background-image:url('https://images.unsplash.com/photo-1552465011-b4e21bf6e79a?auto=format&fit=crop&w=1920&q=80')"></div>
+  <div class="jhero-content">
+    <span class="jhero-kicker">Jelajah Johor · Where Heritage Meets Modern Exploration</span>
+    <h1>Have Some Free Time in Johor?<br><em>Discover More</em> Beyond the City.</h1>
+    <p>Explore hidden gems, local experiences, and educational attractions across Johor. Let us connect your available time with unforgettable local experiences.</p>
+    <div class="jhero-ctas">
+      <button class="jbtn jbtn-gold" id="heroPlanBtn">Find Experiences Near Me</button>
+      <button class="jbtn jbtn-ghost" id="heroCorridorBtn">Explore Johor's ETS Corridor</button>
+    </div>
+    <div class="jhero-stats">
+      <div class="jhero-stat"><b id="heroTowns">—</b><span>Towns on the ETS line</span></div>
+      <div class="jhero-stat"><b id="heroOps">—</b><span>Verified local operators</span></div>
+      <div class="jhero-stat"><b>0%</b><span>Commission — support local directly</span></div>
+      <div class="jhero-stat"><b>✔</b><span>Council + SSM verified listings</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= SMART FREE-TIME EXPLORER ================= -->
+<section class="jsec" id="explorer">
+  <div class="jsec-head">
+    <span class="jkicker">Signature Innovation</span>
+    <h2 class="jsec-title">The Smart Free-Time Explorer</h2>
+    <p class="jsec-desc">Tell us where you are, how much time you have, and what you love — our engine matches your free hours with verified local experiences along the corridor.</p>
+  </div>
+  <div class="xq-card">
+    <div class="xq-scenarios" id="xqScenarios"></div>
+    <div class="xq-form">
+      <div class="xq-row">
+        <div class="xq-field"><label>Where are you?</label>
+          <input type="text" id="xqLocation" placeholder="e.g. Hospital Sultanah Aminah, JB"></div>
+        <div class="xq-field"><label>Nearest ETS station</label>
+          <select id="xqStation"></select></div>
+        <div class="xq-field"><label>Visitors</label>
+          <input type="number" id="xqPax" min="1" max="20" value="2"></div>
+      </div>
+      <div class="xq-row">
+        <div class="xq-field"><label>Free time</label>
+          <select id="xqDuration"></select></div>
+        <div class="xq-field"><label>Budget (RM, optional)</label>
+          <input type="number" id="xqBudget" min="0" placeholder="any" value="60"></div>
+        <div class="xq-field"><label>Transport</label>
+          <div class="xq-chiprow" id="xqChips">
+            <span class="xq-chip on" data-i="Food">Food</span>
+            <span class="xq-chip on" data-i="Culture">Culture</span>
+            <span class="xq-chip" data-i="Nature">Nature</span>
+            <span class="xq-chip" data-i="Family">Family</span>
+            <span class="xq-chip" data-i="walk">🚶 Walkable</span>
+          </div></div>
+      </div>
+      <button class="jbtn jbtn-gold xq-go" id="xqGo">✨ Find experiences for my free time</button>
+    </div>
+  </div>
+  <div id="xqResult"></div>
+</section>
+
+<!-- ================= DESTINATIONS ================= -->
+<section class="jsec" id="destinations">
+  <div class="jsec-head">
+    <span class="jkicker">Explore Johor</span>
+    <h2 class="jsec-title">Iconic Johor, beautifully curated</h2>
+    <p class="jsec-desc">From royal mosques to island archipelagos — explore the destinations that define Johor.</p>
+  </div>
+  <div class="jdest-grid" id="destGrid"></div>
+</section>
+
+<!-- ================= DISTRICTS ================= -->
+<section class="jsec" id="districts">
+  <div class="jsec-head">
+    <span class="jkicker">Explore by District</span>
+    <h2 class="jsec-title">Ten districts, one connected corridor</h2>
+    <p class="jsec-desc">Every district holds its own food, craft and nature story — tap one to see verified local operators there.</p>
+  </div>
+  <div class="jdistricts-grid" id="districtGrid"></div>
+</section>
+
+<!-- ================= CATEGORIES ================= -->
+<section class="jsec" id="cats">
+  <div class="jsec-head center">
+    <span class="jkicker">Experiences</span>
+    <h2 class="jsec-title">What kind of traveller are you?</h2>
+  </div>
+  <div class="jcat-grid" id="catGrid"></div>
+</section>
+
+<!-- ================= ETS CORRIDOR ================= -->
+<section class="jsec" id="corridor">
+  <div class="jsec-head center">
+    <span class="jkicker">ETS Corridor Explorer</span>
+    <h2 class="jsec-title">The railway is your gateway</h2>
+    <p class="jsec-desc">Tap a station to see verified operators there. Times and fares from JB Sentral are corridor estimates (demo data).</p>
+  </div>
+  <div class="rail"><div class="railline">
+    <svg id="corridorLine" viewBox="0 0 900 240" style="width:100%;height:auto"></svg>
+  </div></div>
+</section>
+
+<!-- ================= MARKETPLACE ================= -->
+<section class="jsec" id="marketplace">
+  <div class="jsec-head">
+    <span class="jkicker">Local Gems Marketplace</span>
+    <h2 class="jsec-title">Small operators, big experiences</h2>
+    <div class="searchbar">
+      <input type="text" id="mktSearch" placeholder="🔍 Search — e.g. coffee, durian, waterfall, batik…">
+      <select id="mktCat"><option value="">All categories</option><option>Food</option><option>Nature</option><option>Culture</option><option>Family</option></select>
+      <select id="mktDistrict"><option value="">All districts</option><option>Johor Bahru</option><option>Kulai</option><option>Kluang</option><option>Batu Pahat</option><option>Muar</option><option>Segamat</option></select>
+      <button class="btn-line" id="mktClear">Clear</button>
+    </div>
+  </div>
+  <div class="ogrid" id="mktGrid"></div>
+  <div id="mktEmpty" style="display:none;text-align:center;padding:30px;color:var(--muted)">No matches — try another keyword or district 🧭</div>
+</section>
+
+<!-- ================= OWNER DASHBOARD ================= -->
+<section class="dash-view" id="ownerDash">
+  <div class="jsec">
+    <div class="dash-head">
+      <div class="ic" style="background:rgba(198,161,91,.15);border:1px solid rgba(198,161,91,.4)">🏪</div>
+      <div><h3 style="font-family:var(--j-display);font-size:26px">Business Owner Studio</h3>
+      <div class="ds" style="color:var(--muted);font-size:13px">Manage your listings — demo portal, 0% commission</div></div>
+    </div>
+    <div class="dash-grid cols-3" id="ownStats"></div>
+    <div class="dash-grid cols-2">
+      <div class="panel"><h4>🏪 My Listings</h4><div id="ownListings"></div></div>
+      <div class="panel"><h4>➕ Add a Listing</h4>
+        <form id="ownAddForm">
+          <div class="afield"><label>Name</label><input name="name" required placeholder="e.g. Warung Sate Kak Cik"></div>
+          <div class="afield"><label>Description</label><input name="description" required placeholder="What do you offer?"></div>
+          <div class="two">
+            <div class="afield"><label>Category</label><select name="category"><option>Food</option><option>Nature</option><option>Culture</option><option>Family</option></select></div>
+            <div class="afield"><label>District</label><select name="district"><option>Kluang</option><option>Kulai</option><option>Muar</option><option>Segamat</option><option>Batu Pahat</option><option>Johor Bahru</option></select></div>
+          </div>
+          <div class="two">
+            <div class="afield"><label>Price min (RM)</label><input name="priceMin" type="number" min="0" required value="10"></div>
+            <div class="afield"><label>Price max (RM)</label><input name="priceMax" type="number" min="0" required value="25"></div>
+          </div>
+          <div class="afield"><label>WhatsApp</label><input name="whatsapp" placeholder="+60 12-345 6789"></div>
+          <button class="btn-primary">Submit for approval</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= GOV DASHBOARD ================= -->
+<section class="dash-view" id="govDash">
+  <div class="jsec">
+    <div class="dash-head">
+      <div class="ic" style="background:rgba(23,54,93,.1);border:1px solid rgba(23,54,93,.4)">🏛️</div>
+      <div><h3 style="font-family:var(--j-display);font-size:26px">Tourism Intelligence Dashboard</h3>
+      <div class="ds" style="color:var(--muted);font-size:13px">Platform participation & engagement — demo data</div></div>
+    </div>
+    <div class="dash-grid cols-4" id="govKpis"></div>
+    <div class="dash-grid cols-2">
+      <div class="panel"><h4>📊 Operators by District</h4><div id="govDistricts"></div>
+        <div style="font-size:11.5px;color:var(--muted);margin-top:10px" id="govLabel"></div></div>
+      <div class="panel"><h4>🛡️ Verification Queue</h4><div id="govQueue"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= ADMIN DASHBOARD ================= -->
+<section class="dash-view" id="adminDash">
+  <div class="jsec">
+    <div class="dash-head">
+      <div class="ic" style="background:rgba(110,20,35,.1);border:1px solid rgba(110,20,35,.4)">🛡️</div>
+      <div><h3 style="font-family:var(--j-display);font-size:26px">Platform Administration</h3>
+      <div class="ds" style="color:var(--muted);font-size:13px">Listings, moderation and platform stats</div></div>
+    </div>
+    <div class="dash-grid cols-4" id="admKpis"></div>
+    <div class="panel"><h4>All Listings <span class="rr" id="admLabel"></span></h4><div id="admList"></div></div>
+  </div>
+</section>
+
+<!-- ================= FOOTER ================= -->
+<footer class="jfooter">
+  <div class="jfooter-inner">
+    <div>
+      <a class="jbrand" href="#top">
+        <span class="jbrand-logo"><svg viewBox="0 0 24 24" fill="none"><path d="M4 20h16M6 20V11a6 6 0 0 1 12 0v9" stroke="#C6A15B" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="5" r="2.2" fill="#C6A15B"/></svg></span>
+        <span class="jbrand-name">Jelajah Johor<small>Tourism · Heritage · Discovery</small></span>
+      </a>
+      <p class="jfooter-about">The companion for exploring Johor — AI journey planning around your real free time, routing every ringgit to verified small operators along the ETS line. Built for the Johor Innovation Challenge 2026, Problem Statement 4.</p>
+      <div class="jfooter-social">
+        <a href="#" aria-label="Facebook">f</a><a href="#" aria-label="Instagram">◎</a><a href="#" aria-label="X">✕</a><a href="#" aria-label="YouTube">▶</a>
+      </div>
+    </div>
+    <div><h5>Explore</h5><div class="jfooter-links">
+      <a href="#explorer">Smart Explorer</a><a href="#destinations">Destinations</a><a href="#corridor">ETS Corridor</a><a href="#marketplace">Local Gems</a>
+    </div></div>
+    <div><h5>Portals</h5><div class="jfooter-links">
+      <a href="#" id="footVisitor">Visitor</a><a href="#" id="footOwner">Business Owner</a><a href="#" id="footGov">Government</a><a href="#" id="footAdmin">Administrator</a>
+    </div></div>
+    <div><h5>Tourism Info</h5><div class="jfooter-links">
+      <a href="#" onclick="return false;">Tourism Johor</a><a href="#" onclick="return false;">ETS Timetable (KTM)</a><a href="#" onclick="return false;">RTS Link Updates</a><a href="#" onclick="return false;">Travel Advisories</a>
+    </div></div>
+  </div>
+  <div class="jfooter-base">
+    <span>© 2026 Jelajah Johor — Johor Innovation Challenge · Problem Statement 4</span>
+    <span>Demo data clearly labelled · Discover Johor by dwell time, not destination</span>
+  </div>
+</footer>
+
+<!-- ================= AUTH MODAL ================= -->
+<div class="ovl" id="authOvl">
+  <div class="opdetail" style="width:430px">
+    <button class="authx" id="authClose">✕</button>
+    <div id="authLoginPane">
+      <h3 style="font-family:var(--j-display);font-size:26px;color:var(--j-navy)">Sign in</h3>
+      <p style="font-size:13px;color:var(--muted);margin:6px 0 16px">Owner, government and admin portals. Visitors can browse freely.</p>
+      <div class="autherr" id="authErr"></div>
+      <div class="afield"><label>Email</label><input type="text" id="authEmail" placeholder="you@demo.johor"></div>
+      <div class="afield"><label>Password</label><input type="password" id="authPass" placeholder="••••••••"></div>
+      <button class="btn-primary" id="authLoginBtn">Sign in</button>
+      <div class="authswap">New here? <a id="authSwapReg" style="color:var(--j-gold);cursor:pointer;font-weight:700">Create an account</a></div>
+      <div class="authswap" style="font-size:11px;opacity:.7">Demo: owner@demo.johor · gov@demo.johor · admin@demo.johor (password: demo123)</div>
+    </div>
+    <div id="authRegPane" style="display:none">
+      <h3 style="font-family:var(--j-display);font-size:26px;color:var(--j-navy)">Create account</h3>
+      <div class="autherr" id="authErr" style="display:none"></div>
+      <div class="afield"><label>Name</label><input type="text" id="regName" placeholder="Your name"></div>
+      <div class="afield"><label>Email</label><input type="text" id="regEmail" placeholder="you@example.com"></div>
+      <div class="afield"><label>Password (min 6 chars)</label><input type="password" id="regPass"></div>
+      <button class="btn-primary" id="authRegBtn">Create account</button>
+      <div class="authswap">Have an account? <a id="authSwapLogin" style="color:var(--j-gold);cursor:pointer;font-weight:700">Sign in</a></div>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
