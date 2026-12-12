@@ -21,9 +21,9 @@
       <span class="jbrand-name">Jelajah Johor<small>Tourism · Heritage · Discovery</small></span>
     </a>
     <div class="jlinks">
-      <button class="jlink" onclick="document.getElementById('plan')?.scrollIntoView({behavior:'smooth'})" data-i18n="navPlan">Plan</button>
+      <button class="jlink" onclick="document.getElementById('explorer')?.scrollIntoView({behavior:'smooth'})" data-i18n="navPlan">Smart Explorer</button>
       <button class="jlink" onclick="document.getElementById('destinations')?.scrollIntoView({behavior:'smooth'})" data-i18n="navDest">Destinations</button>
-      <button class="jlink" onclick="document.getElementById('heritage')?.scrollIntoView({behavior:'smooth'})" data-i18n="navHeritage">Heritage</button>
+      <button class="jlink" onclick="document.getElementById('railmap-sec')?.scrollIntoView({behavior:'smooth'})" data-i18n="navHeritage">ETS Corridor</button>
       <button class="jlink" onclick="document.getElementById('sec-ops')?.scrollIntoView({behavior:'smooth'})" data-i18n="navMarket">Marketplace</button>
     </div>
     <div class="jnav-tools">
@@ -33,14 +33,15 @@
         <button class="rolebtn on" onclick="setRole('public', this)">🧳 <span data-i18n="rolePublic">Public</span></button>
         <button class="rolebtn" onclick="guardRole('gov', this)">🏛️ <span data-i18n="roleGov">Government</span></button>
         <button class="rolebtn" onclick="guardRole('biz', this)">🏪 <span data-i18n="roleBiz">Business</span></button>
+        <button class="rolebtn" onclick="guardRole('admin', this)">🛡️ <span data-i18n="roleAdmin">Admin</span></button>
       </div>
       <button class="lang" id="userBtn" onclick="showLogin()" data-i18n="navLogin">Login</button>
       <button class="jburger" aria-label="Menu"><span></span><span></span><span></span></button>
     </div>
     <div class="jmobile">
-      <button class="jlink" onclick="document.getElementById('plan')?.scrollIntoView({behavior:'smooth'})" data-i18n="navPlan">Plan</button>
+      <button class="jlink" onclick="document.getElementById('explorer')?.scrollIntoView({behavior:'smooth'})" data-i18n="navPlan">Smart Explorer</button>
       <button class="jlink" onclick="document.getElementById('destinations')?.scrollIntoView({behavior:'smooth'})" data-i18n="navDest">Destinations</button>
-      <button class="jlink" onclick="document.getElementById('heritage')?.scrollIntoView({behavior:'smooth'})" data-i18n="navHeritage">Heritage</button>
+      <button class="jlink" onclick="document.getElementById('railmap-sec')?.scrollIntoView({behavior:'smooth'})" data-i18n="navHeritage">ETS Corridor</button>
       <button class="jlink" onclick="document.getElementById('sec-ops')?.scrollIntoView({behavior:'smooth'})" data-i18n="navMarket">Marketplace</button>
     </div>
   </div>
@@ -52,14 +53,25 @@
   <div class="jhero-img" style="background-image:url('https://images.unsplash.com/photo-1552465011-b4e21bf6e79a?auto=format&fit=crop&w=1920&q=80')"></div>
   <div class="jhero-content">
     <span class="jhero-kicker" data-i18n="heroKicker">Discover Johor · Where Heritage Meets Modern Exploration</span>
-    <h1 data-i18n="heroH1">Discover the <em>Beauty</em><br>of Johor</h1>
-    <p data-i18n="heroP">Explore breathtaking destinations, rich heritage, unforgettable experiences and hidden gems across Johor.</p>
+    <h1 data-i18n="heroH1">Have Some Free Time in Johor? <em>Discover More</em> Beyond the City.</h1>
+    <p data-i18n="heroP">Explore hidden gems, local experiences, and educational attractions across Johor. Let us connect your available time with unforgettable local experiences.</p>
     <div class="jhero-ctas">
-      <button class="jbtn jbtn-gold" onclick="document.getElementById('destinations')?.scrollIntoView({behavior:'smooth'})" data-i18n="ctaExplore">Explore Destinations</button>
-      <button class="jbtn jbtn-ghost" onclick="document.getElementById('plan')?.scrollIntoView({behavior:'smooth'})" data-i18n="ctaDiscover">Discover Johor</button>
+      <button class="jbtn jbtn-gold" onclick="document.getElementById('explorer')?.scrollIntoView({behavior:'smooth'})" data-i18n="ctaExplore">Find Experiences Near Me</button>
+      <button class="jbtn jbtn-ghost" onclick="document.getElementById('railmap-sec')?.scrollIntoView({behavior:'smooth'})" data-i18n="ctaDiscover">Explore Johor's ETS Corridor</button>
     </div>
     <div class="jhero-stats" id="heroStats"></div>
   </div>
+</section>
+
+
+<!-- ================= SMART FREE-TIME EXPLORER (SIGNATURE) ================= -->
+<section class="jsec" id="explorer" style="padding-top:clamp(36px,5vw,56px)">
+  <div class="jsec-head">
+    <span class="jkicker" data-i18n="xpKicker">Signature Innovation</span>
+    <h2 class="jsec-title" data-i18n="xpTitle">The Smart Free-Time Explorer</h2>
+    <p class="jsec-desc" data-i18n="xpDesc">Tell us where you are, how much time you have, and what you love — our engine matches your free hours with verified local experiences along the corridor.</p>
+  </div>
+  <div id="explorer"></div>
 </section>
 
 <!-- ================= DESTINATIONS ================= -->
@@ -70,6 +82,17 @@
     <p class="jsec-desc" data-i18n="destDesc">From royal mosques to island archipelagos — explore the destinations that define Johor, curated for every kind of traveller.</p>
   </div>
   <div class="jdest-grid" id="destGrid"></div>
+</section>
+
+
+<!-- ================= DISTRICTS ================= -->
+<section class="jsec" id="districts">
+  <div class="jsec-head">
+    <span class="jkicker" data-i18n="disKicker">Explore Johor by District</span>
+    <h2 class="jsec-title" data-i18n="disTitle">Ten districts, one connected corridor</h2>
+    <p class="jsec-desc" data-i18n="disDesc">Every district holds its own food, craft and nature story — tap one to see verified local operators there. ETS-connected districts are marked 🚆.</p>
+  </div>
+  <div class="jdistricts-grid" id="districtGrid"></div>
 </section>
 
 <!-- ================= CATEGORIES ================= -->
@@ -137,7 +160,7 @@
   </header>
 
   <!-- RAIL MAP -->
-  <section class="map-sec">
+  <section class="map-sec" id="railmap-sec">
     <div class="sec-tag" data-i18n="secLine">The Line</div>
     <div class="sec-title" data-i18n="secLineT">One train line. Eight hidden worlds.</div>
     <div class="rail">
@@ -217,6 +240,9 @@
       <div class="icard ic4"><div class="big" data-count="120" data-suffix="+">0</div><div class="cap">unlisted operators onboarded free via WhatsApp in pilot phase</div><div class="bar"><i data-w="86"></i></div></div>
     </div>
   </section>
+
+  <!-- ========== ADMIN DASHBOARD ========== -->
+  <section class="dash" id="dash-admin"></section>
 
   <div class="divider"></div>
 

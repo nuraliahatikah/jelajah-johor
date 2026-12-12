@@ -9,7 +9,7 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     /* nav */
     rolePublic: 'Awam',
     roleGov: 'Kerajaan',
-    roleBiz: 'Perniagaan',
+    roleBiz: 'Perniagaan', roleAdmin: 'Pentadbir',
     navLogin: 'Log Masuk',
     navLogout: 'Log Keluar',
     brandTag: '· <b>Jelajah Seluruh Johor</b>',
@@ -107,6 +107,16 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     footRoles: 'Portal',
     footInfo: 'Maklumat Pelancongan',
     footTag: 'Jom Lanjung Johor mengikut masa lapang, bukan destinasi.',
+    /* smart explorer */
+    xpKicker: 'Inovasi Utama',
+    xpTitle: 'Pelayar Masa Lapang Pintar',
+    xpDesc: 'Beritahu di mana anda, berapa lama masa lapang anda, dan apa yang anda suka — enjin kami memadankan masa lapang anda dengan pengalaman tempatan yang disahkan di sepanjang koridor.',
+    navAdmin: 'Pentadbir',
+    /* districts */
+    disKicker: 'Terokai Johor mengikut Daerah',
+    disTitle: 'Sepuluh daerah, satu koridor berhubung',
+    disDesc: 'Setiap daerah mempunyai kisah makanan, kraftangan dan alamnya yang tersendiri — ketik untuk melihat pengendali tempatan yang disahkan di sana. Daerah bersambung ETS ditanda 🚆.',
+    /* hero spec */
     /* workspaces */
     govWs: 'RUANG KERJA KERAJAAN',
     bizWs: 'RUANG KERJA PERNIAGAAN',

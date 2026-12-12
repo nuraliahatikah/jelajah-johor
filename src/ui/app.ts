@@ -113,7 +113,7 @@ export function waPick(txt: string): void {
 
 const PUBLIC_SECTIONS = ['sec-ops'];
 
-export function setRole(role: 'public' | 'gov' | 'biz'): void {
+export function setRole(role: 'public' | 'gov' | 'biz' | 'admin'): void {
   document.querySelectorAll('.rolebtn').forEach(b => b.classList.remove('on'));
   document.body.classList.toggle('appmode', role !== 'public');
   document.body.classList.toggle('gov-theme', role === 'gov');
@@ -124,6 +124,7 @@ export function setRole(role: 'public' | 'gov' | 'biz'): void {
   if (bizBar) bizBar.style.display = role === 'biz' ? 'flex' : '';
   document.getElementById('dash-gov')?.classList.toggle('show', role === 'gov');
   document.getElementById('dash-biz')?.classList.toggle('show', role === 'biz');
+  document.getElementById('dash-admin')?.classList.toggle('show', role === 'admin');
   for (const id of PUBLIC_SECTIONS) {
     const node = document.getElementById(id);
     if (node) node.style.display = role === 'public' ? '' : 'none';
@@ -134,6 +135,7 @@ export function setRole(role: 'public' | 'gov' | 'biz'): void {
   document.querySelectorAll('.ovl').forEach(o => o.classList.remove('open'));
   if (role === 'gov') (window as any).renderGov?.();
   if (role === 'biz') (window as any).renderBiz?.();
+  if (role === 'admin') (window as any).renderAdmin?.();
   if (role === 'public') renderOperators();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -172,6 +174,7 @@ import * as api from './features.js';
 import * as authModal from './auth-modal.js';
 import * as bizForms from './biz-forms.js';
 import * as govForms from './gov-forms.js';
+import { renderAdmin } from './admin.js';
 import { logout } from './auth.js';
 import { toggleTheme, toggleLang } from './state.js';
 
@@ -195,6 +198,7 @@ const JB = {
 };
 (window as any).JB = JB;
 (window as any).openOpDetail = api.openOpDetail;
+(window as any).renderAdmin = renderAdmin;
 
 // Install legacy global aliases so existing inline HTML handlers keep working.
 const aliases: Record<string, unknown> = {

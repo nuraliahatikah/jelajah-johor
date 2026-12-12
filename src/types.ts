@@ -3,7 +3,7 @@
 export type StationId = 'JBW' | 'KUI' | 'KLG' | 'BPS' | 'MUR' | 'SGM' | 'GMS';
 export type Category = 'Food' | 'Nature' | 'Culture' | 'Family';
 export type OperatorStatus = 'pending' | 'live' | 'rejected';
-export type Role = 'public' | 'gov' | 'biz';
+export type Role = 'public' | 'gov' | 'biz' | 'admin';
 
 export interface Station {
   id: StationId;

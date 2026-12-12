@@ -176,3 +176,45 @@ export function bootPremium(): void {
   renderHeroStats();
   observeReveal();
 }
+
+/* ---------- districts ---------- */
+const DISTRICTS: Array<{ name: string; icon: string; blurb: string; station: string | null; highlights: string }> = [
+  { name: 'Johor Bahru', icon: '🏙️', blurb: 'Capital city — heritage, food and the Causeway gateway', station: 'JBW', highlights: 'Sultan Abu Bakar Mosque · JB Heritage Trail' },
+  { name: 'Kulai',      icon: '🌿', blurb: 'Waterfalls, fruit farms and nature loops', station: 'KUI', highlights: 'Gunung Pulai · orchard trails' },
+  { name: 'Kluang',     icon: '☕', blurb: 'Rail-town coffee culture and UK Farm', station: 'KLG', highlights: 'Rail Coffee 1938 · Zenxin Organic Park' },
+  { name: 'Batu Pahat', icon: '🌅', blurb: 'Coastal legends and river cruises', station: 'BPS', highlights: 'Pantai Minyak Beku · Hj. Imran cruise' },
+  { name: 'Muar',       icon: '👑', blurb: 'Royal town — heritage shophouses and otak-otak', station: 'MUR', highlights: 'Bandar Maharani Walk · firefly cruise' },
+  { name: 'Segamat',    icon: '🍈', blurb: 'Durian heartland, homestays and batik', station: 'SGM', highlights: 'Ulu Endau · durian orchards' },
+  { name: 'Kota Tinggi',icon: '💧', blurb: 'Lombong Falls and Desaru Coast gateway', station: null, highlights: 'Kota Tinggi Waterfalls · Desaru' },
+  { name: 'Mersing',    icon: '🏝️', blurb: 'Gateway to the island archipelago', station: null, highlights: 'Pulau Rawa · snorkelling' },
+  { name: 'Pontian',    icon: '🦐', blurb: 'Fisherman villages and Kukup mangroves', station: null, highlights: 'Kukup Island · seafood' },
+  { name: 'Tangkak',    icon: '⛰️', blurb: 'Gunung Ledang — the legendary peak', station: null, highlights: 'Mount Ophir trails · Puteri Falls' },
+];
+
+export function renderDistricts(): void {
+  const grid = document.getElementById('districtGrid');
+  if (!grid) return;
+  grid.innerHTML = DISTRICTS.map(d => `
+    <button class="jdistrict jrv ${d.station ? 'has-station' : ''}" data-district="${d.name}">
+      ${d.station ? '<span class="jd-station">🚆 ETS</span>' : '<span class="jd-station jd-drive">🚗 onward</span>'}
+      <div class="jd-ico">${d.icon}</div>
+      <div class="jd-name">${d.name}</div>
+      <div class="jd-blurb">${d.blurb}</div>
+      <div class="jd-high">${d.highlights}</div>
+    </button>`).join('');
+  observeReveal(grid);
+  grid.querySelectorAll<HTMLElement>('[data-district]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const name = btn.dataset.district!;
+      // jump to marketplace filtered by district
+      const sel = document.getElementById('opDistrict') as HTMLSelectElement | null;
+      if (sel) {
+        const match = [...sel.options].find(o => o.text === name);
+        if (match) sel.value = match.value;
+      }
+      (window as any).JB?.renderOperators?.();
+      document.getElementById('sec-ops')?.scrollIntoView({ behavior: 'smooth' });
+      toast(`Showing operators in ${name}`);
+    });
+  });
+}
