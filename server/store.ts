@@ -1,0 +1,254 @@
+/** Server-side data store. Demo build: JSON file persistence (Vercel-compatible
+ *  ephemeral per-instance store seeded deterministically). Production swap: the
+ *  store interface maps 1:1 to schema.sql tables (PostgreSQL via any managed DB).
+ *  No secrets in code — connection strings would come from env vars. */
+
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import type {
+  Station, Destination, Operator, UserRecord, Booking, Review, Collection, Plan,
+} from './types.js';
+
+const DATA_DIR = process.env.DATA_DIR || path.join(process.cwd(), '.data');
+const DATA_FILE = path.join(DATA_DIR, 'db.json');
+
+/* ---------- password hashing (scrypt, salted — never plaintext) ---------- */
+export function hashPassword(pw: string, salt?: string): string {
+  const s = salt ?? crypto.randomBytes(16).toString('hex');
+  const hash = crypto.scryptSync(pw, s, 32).toString('hex');
+  return `${s}:${hash}`;
+}
+export function verifyPassword(pw: string, stored: string): boolean {
+  const [salt, hash] = stored.split(':');
+  if (!salt || !hash) return false;
+  const test = crypto.scryptSync(pw, salt, 32).toString('hex');
+  return crypto.timingSafeEqual(Buffer.from(hash, 'hex'), Buffer.from(test, 'hex'));
+}
+export function newToken(): string {
+  return crypto.randomBytes(32).toString('hex');
+}
+
+interface DB {
+  stations: Station[];
+  destinations: Destination[];
+  operators: Operator[];
+  users: UserRecord[];
+  bookings: Booking[];
+  reviews: Review[];
+  collections: Collection[];
+  plans: Plan[];
+  sessions: Record<string, { email: string; role: string; exp: number }>;
+  meta: { schema: string; label: string };
+}
+
+/** Deterministic seed — real Johor places, clearly a demo dataset. */
+function seed(): DB {
+  const stations: Station[] = [
+    { id: 'JBW', name: 'JB Sentral', district: 'Johor Bahru', x: 6, gems: 'Street food night walk · Dataran Bandaraya', ets: true },
+    { id: 'KUI', name: 'Kulai', district: 'Kulai', x: 20, gems: 'Gunung Pulai waterfalls · fruit farms', ets: true },
+    { id: 'KLG', name: 'Kluang', district: 'Kluang', x: 36, gems: 'Rail Coffee 1938 · UK Farm', ets: true },
+    { id: 'BPS', name: 'Batu Pahat', district: 'Batu Pahat', x: 52, gems: 'Pantai Minyak Beku · river cruises', ets: true },
+    { id: 'MUR', name: 'Muar', district: 'Muar', x: 68, gems: 'Bandar Maharani walk · firefly cruise', ets: true },
+    { id: 'SGM', name: 'Segamat', district: 'Segamat', x: 84, gems: 'Durian orchards · Ulu Endau homestay', ets: true },
+    { id: 'GMS', name: 'Gemas', district: 'Gemas', x: 95, gems: 'Royal town trails · railway memorial', ets: true },
+  ];
+
+  const destinations: Destination[] = [
+    { id: 'legoland', name: 'LEGOLAND Malaysia', district: 'Johor Bahru', category: 'Family', desc: "Asia's first LEGOLAND — seven themed lands and a water park.", image: 'https://images.unsplash.com/photo-1560179707-f14e90ef3623?auto=format&fit=crop&w=1200&q=80', badge: 'Family Icon', highlights: ['7 themed lands', 'Miniland Asia', '45 min from JB Sentral'], stationId: 'JBW' },
+    { id: 'desaru', name: 'Desaru Coast', district: 'Kota Tinggi', category: 'Beach', desc: 'Premium 17 km beachfront with resorts and an adventure waterpark.', image: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=80', badge: 'Blue Flag Beach', highlights: ['17 km of sand', 'Waterpark', 'Desaru Link shuttle'], stationId: null },
+    { id: 'kotatinggi', name: 'Kota Tinggi Waterfalls', district: 'Kota Tinggi', category: 'Nature', desc: "The legendary Lombong Falls — Johor's classic riverside escape.", image: 'https://images.unsplash.com/photo-1432405972618-c60b0225b8f9?auto=format&fit=crop&w=1200&q=80', badge: 'Nature Classic', highlights: ['Lombong Falls', 'Riverside sheds'], stationId: null },
+    { id: 'mersing', name: 'Mersing Islands', district: 'Mersing', category: 'Beach', desc: 'Gateway to turquoise islands and coral reefs.', image: 'https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=1200&q=80', badge: 'Island Escape', highlights: ['Pulau Rawa', 'Snorkelling', 'Ferries Mar–Oct'], stationId: null },
+    { id: 'jbcity', name: 'Johor Bahru City', district: 'Johor Bahru', category: 'Urban', desc: 'Heritage shophouses, rooftop dining and the Causeway buzz.', image: 'https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?auto=format&fit=crop&w=1200&q=80', badge: 'Urban Gateway', highlights: ['Heritage trail', 'RTS Link'], stationId: 'JBW' },
+    { id: 'ledang', name: 'Gunung Ledang', district: 'Tangkak', category: 'Nature', desc: 'Myth-shrouded Mount Ophir with mossy forest and summit views.', image: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1200&q=80', badge: 'Legendary Peak', highlights: ['1,276 m summit', 'Puteri Falls'], stationId: null },
+    { id: 'endauroompin', name: 'Endau-Rompin National Park', district: 'Mersing / Segamat', category: 'Nature', desc: 'A 250-million-year-old rainforest with hornbills and jungle rivers.', image: 'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=1200&q=80', badge: 'Ancient Rainforest', highlights: ['Guided treks', 'Kampung Peta entry'], stationId: null },
+    { id: 'mosque', name: 'Sultan Abu Bakar State Mosque', district: 'Johor Bahru', category: 'Culture', desc: "Victorian-Moorish architecture overlooking the strait.", image: 'https://images.unsplash.com/photo-1564501049412-61c2a3083791?auto=format&fit=crop&w=1200&q=80', badge: 'Architectural Icon', highlights: ['1892–1900', 'Heritage listed'], stationId: 'JBW' },
+    { id: 'railcoffee', name: 'Kluang Rail Coffee', district: 'Kluang', category: 'Food', desc: 'The 1938 floor-seated coffee ritual beside the tracks.', image: 'https://images.unsplash.com/photo-1442512595331-e89e73853f31?auto=format&fit=crop&w=1200&q=80', badge: 'Since 1938', highlights: ['4 min from ETS', 'Lakam dish'], stationId: 'KLG' },
+  ];
+
+  const operators: Operator[] = [
+    { id: 'OP-001', name: 'Kluang Rail Coffee (Original)', category: 'Food', district: 'Kluang', stationId: 'KLG', distanceKm: 0.2, location: 'Jln Station, Kluang', description: 'Floor-seated coffee ritual since 1938.', priceMin: 8, priceMax: 15, ownerEmail: 'fatimah@example.demo', whatsapp: '+60 12-345 6789', status: 'live', councilVerified: true, ssmVerified: true, ssmNumber: 'SA0123456-K', rating: 4.9, reviewCount: 61 },
+    { id: 'OP-002', name: 'Warung Kak Pah — Lakam', category: 'Food', district: 'Kluang', stationId: 'KLG', distanceKm: 2.1, location: 'Kluang town', description: "Kluang's signature Lakam fish-head dish.", priceMin: 12, priceMax: 25, ownerEmail: 'halimah@example.demo', whatsapp: '+60 13-201 4455', status: 'live', councilVerified: true, ssmVerified: true, ssmNumber: 'SA0778899-K', rating: 4.8, reviewCount: 40 },
+    { id: 'OP-003', name: 'Zenxin Organic Park', category: 'Nature', district: 'Kluang', stationId: 'KLG', distanceKm: 6, location: 'Jln Batu Pahat, Kluang', description: 'Organic farm walks and vegetable picking.', priceMin: 5, priceMax: 5, ownerEmail: 'michael@example.demo', whatsapp: '+60 12-555 0182', status: 'live', councilVerified: true, ssmVerified: false, ssmNumber: null, rating: 4.7, reviewCount: 35 },
+    { id: 'OP-004', name: 'Ulu Endau Homestay & Batik', category: 'Culture', district: 'Segamat', stationId: 'SGM', distanceKm: 18, location: 'Ulu Endau, Segamat', description: 'Batik canting workshop with kampung lunch.', priceMin: 45, priceMax: 90, ownerEmail: 'rosnah@example.demo', whatsapp: '+60 19-774 2280', status: 'live', councilVerified: true, ssmVerified: false, ssmNumber: null, rating: 5, reviewCount: 22 },
+    { id: 'OP-005', name: 'Segamat Durian Orchard Trail', category: 'Food', district: 'Segamat', stationId: 'SGM', distanceKm: 9, location: 'Kampung Kubai, Segamat', description: 'Musang King tasting straight from the tree (Nov–Feb).', priceMin: 30, priceMax: 60, ownerEmail: 'zul@example.demo', whatsapp: '+60 11-883 9120', status: 'live', councilVerified: true, ssmVerified: false, ssmNumber: null, rating: 4.9, reviewCount: 28 },
+    { id: 'OP-006', name: 'Gunung Pulai Fruit Farm Loop', category: 'Nature', district: 'Kulai', stationId: 'KUI', distanceKm: 12, location: 'Gunung Pulai, Kulai', description: 'Gentle 4 km orchard and waterfall loop with a local guide.', priceMin: 25, priceMax: 40, ownerEmail: 'ahmad@example.demo', whatsapp: '+60 17-602 3381', status: 'live', councilVerified: true, ssmVerified: false, ssmNumber: null, rating: 4.8, reviewCount: 33 },
+    { id: 'OP-007', name: 'Bandar Maharani Heritage Walk', category: 'Culture', district: 'Muar', stationId: 'MUR', distanceKm: 1.5, location: 'Muar town centre', description: 'Pre-war shophouse walk ending at otak-otak stalls.', priceMin: 0, priceMax: 18, ownerEmail: 'youth@example.demo', whatsapp: '+60 14-550 7766', status: 'live', councilVerified: true, ssmVerified: false, ssmNumber: null, rating: 4.7, reviewCount: 44 },
+    { id: 'OP-008', name: 'Firefly Cruise Co-op', category: 'Family', district: 'Muar', stationId: 'MUR', distanceKm: 24, location: 'Sungai Sarang Buaya, Muar', description: "Evening firefly boat rides by a fishermen's cooperative.", priceMin: 20, priceMax: 35, ownerEmail: 'roslan@example.demo', whatsapp: '+60 16-640 5512', status: 'live', councilVerified: true, ssmVerified: false, ssmNumber: null, rating: 4.9, reviewCount: 26 },
+    { id: 'OP-009', name: 'Hj. Imran River Cruise', category: 'Nature', district: 'Batu Pahat', stationId: 'BPS', distanceKm: 7.5, location: 'Sungei Beku, Batu Pahat', description: 'Sunset river cruise with village storytelling.', priceMin: 18, priceMax: 30, ownerEmail: 'imran@example.demo', whatsapp: '+60 12-880 4471', status: 'pending', councilVerified: false, ssmVerified: false, ssmNumber: null, rating: null, reviewCount: 0 },
+    { id: 'OP-010', name: 'Mak Long Kuih Traditional', category: 'Food', district: 'Segamat', stationId: 'SGM', distanceKm: 14, location: 'Jementah, Segamat', description: 'Third-generation kuih — onde-onde, kuih lapis, bahulu.', priceMin: 6, priceMax: 15, ownerEmail: 'maklong@example.demo', whatsapp: '+60 18-227 6604', status: 'pending', councilVerified: false, ssmVerified: false, ssmNumber: null, rating: null, reviewCount: 0 },
+  ];
+
+  // Demo accounts — passwords hashed; ALL demo data clearly labelled in UI
+  const users: UserRecord[] = [
+    { id: 'U-1', email: 'aisyah@demo.johor', name: 'Aisyah (Visitor)', role: 'visitor', passwordHash: hashPassword('demo123'), createdAt: '2026-12-01' },
+    { id: 'U-2', email: 'owner@demo.johor', name: 'Warung Kak Pah', role: 'owner', passwordHash: hashPassword('demo123'), createdAt: '2026-12-01' },
+    { id: 'U-3', email: 'gov@demo.johor', name: 'Tourism Johor Officer', role: 'gov', passwordHash: hashPassword('demo123'), createdAt: '2026-12-01' },
+    { id: 'U-4', email: 'admin@demo.johor', name: 'Platform Administrator', role: 'admin', passwordHash: hashPassword('demo123'), createdAt: '2026-12-01' },
+  ];
+
+  return {
+    stations, destinations, operators, users,
+    bookings: [], reviews: [], collections: [], plans: [], sessions: {},
+    meta: { schema: 'jelajah_v3', label: 'DEMONSTRATION DATASET — seeded sample records, not official statistics' },
+  };
+}
+
+/* ---------- persistence ---------- */
+function load(): DB {
+  try {
+    if (fs.existsSync(DATA_FILE)) return JSON.parse(fs.readFileSync(DATA_FILE, 'utf-8')) as DB;
+  } catch { /* corrupt file → reseed */ }
+  const fresh = seed();
+  persist(fresh);
+  return fresh;
+}
+function persist(db: DB): void {
+  try {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    fs.writeFileSync(DATA_FILE, JSON.stringify(db));
+  } catch { /* read-only fs (some hosts) → in-memory only */ }
+}
+
+export class Store {
+  private db: DB = load();
+  private save = (): void => persist(this.db);
+
+  /* stations & destinations */
+  getStations(): Station[] { return this.db.stations; }
+  getDestinations(): Destination[] { return this.db.destinations; }
+  getDestination(id: string): Destination | undefined { return this.db.destinations.find(d => d.id === id); }
+
+  /* operators */
+  getOperators(filter?: { status?: Operator['status']; category?: string; district?: string; stationId?: string }): Operator[] {
+    return this.db.operators.filter(o =>
+      (!filter?.status || o.status === filter.status) &&
+      (!filter?.category || o.category === filter.category) &&
+      (!filter?.district || o.district === filter.district) &&
+      (!filter?.stationId || o.stationId === filter.stationId));
+  }
+  getOperator(id: string): Operator | undefined { return this.db.operators.find(o => o.id === id); }
+  addOperator(o: Omit<Operator, 'id' | 'rating' | 'reviewCount' | 'status' | 'councilVerified'>): Operator {
+    const nu: Operator = { id: `OP-${Date.now().toString(36)}`, status: 'pending', councilVerified: false, rating: null, reviewCount: 0, ...o };
+    this.db.operators.push(nu); this.save();
+    return nu;
+  }
+  updateOperator(id: string, patch: Partial<Operator>, actorRole: string): Operator | undefined {
+    const o = this.getOperator(id);
+    if (!o) return undefined;
+    // owners may not self-verify
+    if (actorRole !== 'gov' && actorRole !== 'admin') {
+      delete patch.councilVerified; delete patch.status;
+      delete patch.ssmVerified; delete patch.ssmNumber;
+    }
+    Object.assign(o, patch); this.save();
+    return o;
+  }
+  deleteOperator(id: string, actorRole: string): boolean {
+    if (actorRole !== 'gov' && actorRole !== 'admin') return false;
+    const before = this.db.operators.length;
+    this.db.operators = this.db.operators.filter(o => o.id !== id);
+    this.save();
+    return this.db.operators.length < before;
+  }
+  setOperatorStatus(id: string, status: Operator['status']): Operator | undefined {
+    const o = this.getOperator(id);
+    if (o) { o.status = status; if (status === 'live' && !o.councilVerified) o.councilVerified = true; this.save(); }
+    return o;
+  }
+
+  /* auth */
+  getUser(email: string): UserRecord | undefined { return this.db.users.find(u => u.email === email.toLowerCase()); }
+  addUser(email: string, name: string, role: UserRecord['role'], pw: string): UserRecord {
+    const nu: UserRecord = { id: `U-${Date.now().toString(36)}`, email: email.toLowerCase(), name, role, passwordHash: hashPassword(pw), createdAt: new Date().toISOString().slice(0, 10) };
+    this.db.users.push(nu); this.save();
+    return nu;
+  }
+  createSession(email: string, role: string): string {
+    const token = newToken();
+    this.db.sessions[token] = { email, role, exp: Date.now() + 1000 * 60 * 60 * 24 * 7 };
+    this.save();
+    return token;
+  }
+  getSession(token: string): { email: string; role: string } | null {
+    const s = this.db.sessions[token];
+    if (!s || s.exp < Date.now()) { delete this.db.sessions[token]; return null; }
+    return { email: s.email, role: s.role };
+  }
+  destroySession(token: string): void { delete this.db.sessions[token]; this.save(); }
+
+  /* bookings / reviews / collections / plans */
+  addBooking(b: Omit<Booking, 'id'>): Booking {
+    const nu: Booking = { id: `BK-${Date.now().toString(36).toUpperCase()}`, ...b };
+    this.db.bookings.push(nu); this.save();
+    return nu;
+  }
+  getBookings(email: string): Booking[] { return this.db.bookings.filter(b => b.userEmail === email); }
+  getBookingsForOperator(opId: string): Booking[] { return this.db.bookings.filter(b => b.operatorId === opId); }
+
+  addReview(r: Omit<Review, 'id' | 'date'>): Review {
+    const nu: Review = { id: `RV-${Date.now().toString(36)}`, date: new Date().toISOString().slice(0, 10), ...r };
+    this.db.reviews.push(nu);
+    const op = this.getOperator(nu.operatorId);
+    if (op) {
+      const revs = this.db.reviews.filter(x => x.operatorId === nu.operatorId);
+      op.reviewCount = revs.length;
+      op.rating = Math.round(revs.reduce((s, x) => s + x.rating, 0) / revs.length * 10) / 10;
+    }
+    this.save();
+    return nu;
+  }
+  getReviews(operatorId?: string): Review[] {
+    return operatorId ? this.db.reviews.filter(r => r.operatorId === operatorId) : this.db.reviews;
+  }
+
+  getCollections(email: string): Collection[] { return this.db.collections.filter(c => c.userEmail === email); }
+  toggleCollection(email: string, opId: string): boolean {
+    let col = this.db.collections.find(c => c.userEmail === email && c.name === 'Saved Places');
+    if (!col) { col = { id: `CO-${Date.now().toString(36)}`, userEmail: email, name: 'Saved Places', operatorIds: [] }; this.db.collections.push(col); }
+    const i = col.operatorIds.indexOf(opId);
+    if (i >= 0) col.operatorIds.splice(i, 1); else col.operatorIds.push(opId);
+    this.save();
+    return col.operatorIds.includes(opId);
+  }
+  isSaved(email: string, opId: string): boolean {
+    return this.getCollections(email).some(c => c.name === 'Saved Places' && c.operatorIds.includes(opId));
+  }
+  createCollection(email: string, name: string): Collection {
+    const c: Collection = { id: `CO-${Date.now().toString(36)}`, userEmail: email, name, operatorIds: [] };
+    this.db.collections.push(c); this.save();
+    return c;
+  }
+  addPlan(p: Omit<Plan, 'id' | 'status' | 'createdAt'>): Plan {
+    const nu: Plan = { id: `PL-${Date.now().toString(36).toUpperCase()}`, status: 'draft', createdAt: new Date().toISOString(), ...p };
+    this.db.plans.push(nu); this.save();
+    return nu;
+  }
+  getPlans(email: string): Plan[] { return this.db.plans.filter(p => p.userEmail === email); }
+
+  /* stats for dashboards (grounded in actual records) */
+  stats(): Record<string, number | string> {
+    return {
+      operators: this.db.operators.length,
+      live: this.db.operators.filter(o => o.status === 'live').length,
+      pending: this.db.operators.filter(o => o.status === 'pending').length,
+      ssmVerified: this.db.operators.filter(o => o.ssmVerified).length,
+      bookings: this.db.bookings.length,
+      reviews: this.db.reviews.length,
+      plans: this.db.plans.length,
+      districts: new Set(this.db.operators.map(o => o.district)).size,
+      label: this.db.meta.label,
+    };
+  }
+  metricsByDistrict(): Array<{ district: string; count: number; live: number }> {
+    const map = new Map<string, { count: number; live: number }>();
+    for (const o of this.db.operators) {
+      const m = map.get(o.district) ?? { count: 0, live: 0 };
+      m.count++; if (o.status === 'live') m.live++;
+      map.set(o.district, m);
+    }
+    return [...map.entries()].map(([district, v]) => ({ district, ...v })).sort((a, b) => b.count - a.count);
+  }
+}
+
+export const store = new Store();

@@ -1,0 +1,702 @@
+/** Jelajah Johor v3 - frontend application entry. Every section is API-driven. */
+import { api } from './lib/api.js';
+import { initSession, login, register, logout, getUser, hasRole } from './lib/session.js';
+import { runExplorer } from './lib/explorer-client.js';
+/* ---------- tiny DOM helpers ---------- */
+const $ = (id) => {
+    const n = document.getElementById(id);
+    if (!n)
+        throw new Error('#' + id + ' missing');
+    return n;
+};
+const esc = (s) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] ?? c));
+function toast(msg) {
+    const t = document.createElement('div');
+    t.className = 'jj-toast';
+    t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 3400);
+}
+const fmtMins = (m) => m < 60 ? m + 'm' : Math.floor(m / 60) + 'h' + (m % 60 ? ' ' + (m % 60) + 'm' : '');
+/* ---------- session chrome ---------- */
+function paintSession() {
+    const u = getUser();
+    const btn = document.getElementById('jjLoginBtn');
+    if (!btn)
+        return;
+    if (u) {
+        btn.textContent = 'Sign out';
+        btn.onclick = () => { void logout().then(() => { paintSession(); toast('Signed out.'); }); };
+    }
+    else {
+        btn.textContent = 'Sign in';
+        btn.onclick = () => openAuth('login');
+    }
+}
+function showDash(id) {
+    document.querySelectorAll('.dash-view').forEach(el => el.classList.toggle('open', el.id === id));
+    const target = document.getElementById(id);
+    if (target)
+        target.scrollIntoView({ behavior: 'smooth' });
+}
+function rerole(role) {
+    if (role === 'owner') {
+        void loadOwner().then(() => showDash('ownerDash'));
+    }
+    else if (role === 'gov') {
+        void loadGov().then(() => showDash('govDash'));
+    }
+    else if (role === 'admin') {
+        void loadAdmin().then(() => showDash('adminDash'));
+    }
+}
+/* ---------- auth ---------- */
+function openAuth(mode) {
+    document.getElementById('authOvl')?.classList.add('open');
+    const lp = document.getElementById('authLoginPane');
+    const rp = document.getElementById('authRegPane');
+    if (lp)
+        lp.style.display = mode === 'login' ? '' : 'none';
+    if (rp)
+        rp.style.display = mode === 'register' ? '' : 'none';
+    const err = document.getElementById('authErr');
+    if (err)
+        err.style.display = 'none';
+}
+function bindAuth() {
+    document.getElementById('authClose')?.addEventListener('click', () => document.getElementById('authOvl')?.classList.remove('open'));
+    document.getElementById('authSwapReg')?.addEventListener('click', () => openAuth('register'));
+    document.getElementById('authSwapLogin')?.addEventListener('click', () => openAuth('login'));
+    document.getElementById('authLoginBtn')?.addEventListener('click', async () => {
+        const email = document.getElementById('authEmail').value;
+        const pw = document.getElementById('authPass').value;
+        try {
+            const u = await login(email, pw);
+            document.getElementById('authOvl')?.classList.remove('open');
+            toast('Welcome, ' + u.name + '! Signed in as ' + u.role + '.');
+            paintSession();
+            rerole(u.role);
+        }
+        catch (e) {
+            const err = document.getElementById('authErr');
+            if (err) {
+                err.textContent = e.message;
+                err.style.display = 'block';
+            }
+        }
+    });
+    document.getElementById('authRegBtn')?.addEventListener('click', async () => {
+        try {
+            const u = await register(document.getElementById('regEmail').value, document.getElementById('regName').value, document.getElementById('regPass').value, 'visitor');
+            document.getElementById('authOvl')?.classList.remove('open');
+            toast('Account created - welcome, ' + u.name + '!');
+            paintSession();
+        }
+        catch (e) {
+            const err = document.getElementById('authErr');
+            if (err) {
+                err.textContent = e.message;
+                err.style.display = 'block';
+            }
+        }
+    });
+}
+/* ---------- hero / destinations / districts / categories ---------- */
+async function loadHero() {
+    const { stations } = await api.stations();
+    const { operators } = await api.operators();
+    const t = document.getElementById('heroTowns');
+    const o = document.getElementById('heroOps');
+    if (t)
+        t.textContent = String(stations.length);
+    if (o)
+        o.textContent = operators.length + '+';
+    document.getElementById('heroPlanBtn')?.addEventListener('click', () => document.getElementById('explorer')?.scrollIntoView({ behavior: 'smooth' }));
+    document.getElementById('heroCorridorBtn')?.addEventListener('click', () => document.getElementById('corridor')?.scrollIntoView({ behavior: 'smooth' }));
+}
+async function loadDestinations() {
+    const { destinations } = await api.destinations();
+    const grid = document.getElementById('destGrid');
+    if (!grid)
+        return;
+    const sizes = ['tall', 'wide', 'small', 'small', 'wide', 'tall', 'small', 'small', 'small'];
+    grid.innerHTML = destinations.map((d, i) => '<article class="jdest ' + sizes[i % sizes.length] + '" data-id="' + d.id + '">' +
+        '<div class="jdest-img"><span class="jdest-badge">' + esc(d.badge) + '</span>' +
+        '<img src="' + esc(d.image) + '" alt="' + esc(d.name) + '" loading="lazy"></div>' +
+        '<div class="jdest-body"><div class="jdest-loc">📍 ' + esc(d.district) + '</div>' +
+        '<h3 class="jdest-name">' + esc(d.name) + '</h3>' +
+        '<p class="jdest-desc">' + esc(d.desc) + '</p>' +
+        '<button class="jdest-more">Explore More</button></div></article>').join('');
+    grid.querySelectorAll('[data-id]').forEach(card => card.addEventListener('click', () => { void openDestination(card.dataset.id); }));
+    observeReveal(grid);
+}
+async function openDestination(id) {
+    try {
+        const { destination } = await fetch('/api/destinations/' + id).then(r => r.json());
+        const modal = document.createElement('div');
+        modal.className = 'ovl open';
+        modal.id = 'destOvl';
+        modal.innerHTML =
+            '<div class="opdetail"><button class="authx" onclick="document.getElementById(&apos;destOvl&apos;).remove()">✕</button>' +
+                '<div class="jdest-detail-img" style="background-image:url(&quot;' + destination.image + '&quot;)"></div>' +
+                '<div style="padding:22px 26px 26px">' +
+                '<span class="jdest-badge" style="position:static;display:inline-block;margin-bottom:12px">' + esc(destination.badge) + '</span>' +
+                '<h3 style="font-family:var(--j-display);font-size:30px;color:var(--j-navy);margin:0 0 6px">' + esc(destination.name) + '</h3>' +
+                '<div class="jdest-loc">📍 ' + esc(destination.district) + (destination.stationId ? ' · 🚆 ETS-connected' : ' · 🚗 onward transport required') + '</div>' +
+                '<p style="font-size:14.5px;line-height:1.7;color:var(--muted);margin:14px 0 18px">' + esc(destination.desc) + '</p>' +
+                '<div style="font-size:11.5px;font-weight:800;letter-spacing:1.5px;color:var(--j-gold);margin-bottom:10px">HIGHLIGHTS</div>' +
+                '<div style="display:flex;flex-wrap:wrap;gap:8px">' + destination.highlights.map((h) => '<span class="sp-item">' + esc(h) + '</span>').join('') + '</div>' +
+                '<button class="btn-primary" style="margin:16px 0 0" id="dvPlan">🧭 Plan a visit</button>' +
+                '</div></div>';
+        document.body.appendChild(modal);
+        modal.querySelector('#dvPlan')?.addEventListener('click', () => {
+            modal.remove();
+            document.getElementById('explorer')?.scrollIntoView({ behavior: 'smooth' });
+        });
+        modal.addEventListener('click', e => { if (e.target === modal)
+            modal.remove(); });
+    }
+    catch {
+        toast('Could not load destination.');
+    }
+}
+function loadCategories() {
+    const grid = document.getElementById('catGrid');
+    if (!grid)
+        return;
+    const cats = [
+        { id: 'Food', icon: '🍜', name: 'Food & Culinary', blurb: 'Iconic dishes & local classics' },
+        { id: 'Nature', icon: '⛰️', name: 'Nature & Adventure', blurb: 'Rainforests, falls & farms' },
+        { id: 'Culture', icon: '🕌', name: 'Heritage & Culture', blurb: 'Royal history & traditions' },
+        { id: 'Family', icon: '🎡', name: 'Family Attractions', blurb: 'Theme parks & family fun' },
+    ];
+    grid.innerHTML = cats.map(c => '<button class="jcat" data-cat="' + c.id + '"><div class="jcat-ico">' + c.icon + '</div>' +
+        '<div class="jcat-name">' + c.name + '</div><div class="jcat-count">' + c.blurb + '</div></button>').join('');
+    grid.querySelectorAll('[data-cat]').forEach(b => b.addEventListener('click', () => {
+        const sel = document.getElementById('mktCat');
+        if (sel)
+            sel.value = b.dataset.cat;
+        void loadMarketplace();
+        document.getElementById('marketplace')?.scrollIntoView({ behavior: 'smooth' });
+    }));
+}
+async function loadDistricts() {
+    const { stations } = await api.stations();
+    const grid = document.getElementById('districtGrid');
+    if (!grid)
+        return;
+    const etsDistricts = new Set(stations.map((s) => s.district));
+    const all = [
+        ['Johor Bahru', '🏙️', 'Capital - heritage, food, Causeway gateway'],
+        ['Kulai', '🌿', 'Waterfalls and fruit farms'],
+        ['Kluang', '☕', 'Rail-town coffee culture'],
+        ['Batu Pahat', '🌅', 'Coastal legends and river cruises'],
+        ['Muar', '👑', 'Royal town - heritage and otak-otak'],
+        ['Segamat', '🍈', 'Durian heartland and homestays'],
+        ['Kota Tinggi', '💧', 'Lombong Falls, Desaru gateway'],
+        ['Mersing', '🏝️', 'Gateway to the islands'],
+        ['Pontian', '🦐', 'Fisherman villages, Kukup mangroves'],
+        ['Tangkak', '⛰️', 'Gunung Ledang - the legendary peak'],
+    ];
+    grid.innerHTML = all.map(([d, icon, blurb]) => '<button class="jdistrict ' + (etsDistricts.has(d) ? 'has-station' : '') + '" data-d="' + d + '">' +
+        '<span class="jd-station ' + (etsDistricts.has(d) ? '' : 'jd-drive') + '">' + (etsDistricts.has(d) ? '🚆 ETS' : '🚗 onward') + '</span>' +
+        '<div class="jd-ico">' + icon + '</div><div class="jd-name">' + d + '</div>' +
+        '<div class="jd-blurb">' + blurb + '</div></button>').join('');
+    grid.querySelectorAll('[data-d]').forEach(b => b.addEventListener('click', () => {
+        const sel = document.getElementById('mktDistrict');
+        if (sel) {
+            const match = Array.from(sel.options).find(o => o.text === b.dataset.d);
+            if (match)
+                sel.value = match.value;
+        }
+        void loadMarketplace();
+        document.getElementById('marketplace')?.scrollIntoView({ behavior: 'smooth' });
+    }));
+}
+/* ---------- marketplace ---------- */
+async function loadMarketplace() {
+    const qEl = document.getElementById('mktSearch');
+    const cEl = document.getElementById('mktCat');
+    const dEl = document.getElementById('mktDistrict');
+    const q = qEl?.value.trim() ?? '';
+    const cat = cEl?.value ?? '';
+    const district = dEl?.value ?? '';
+    const { operators } = (q || cat || district)
+        ? await api.search(q, cat || undefined, district || undefined)
+        : await api.operators();
+    const grid = document.getElementById('mktGrid');
+    if (!grid)
+        return;
+    const u = getUser();
+    const empty = document.getElementById('mktEmpty');
+    if (empty)
+        empty.style.display = operators.length ? 'none' : 'block';
+    grid.innerHTML = operators.map((o) => '<div class="ocard" data-op="' + o.id + '">' +
+        '<div class="cat" style="color:var(--j-gold)">' + esc(o.category) + '</div>' +
+        '<div class="nm">' + esc(o.name) + '<span class="vb">✔ Verified</span>' + (o.ssmVerified ? '<span class="vb" style="color:var(--j-gold)">SSM</span>' : '') + '</div>' +
+        '<div class="lc">📍 ' + esc(o.location) + (o.rating ? ' · ' + o.rating + '★ (' + o.reviewCount + ')' : '') + '</div>' +
+        '<p class="pp">' + esc(o.description) + '</p>' +
+        '<div class="ft"><span class="pr">RM ' + o.priceMin + '-' + o.priceMax + '</span>' +
+        '<button class="btn-book" data-book="' + o.id + '">💬 Enquire</button></div></div>').join('');
+    grid.querySelectorAll('[data-book]').forEach(b => b.addEventListener('click', () => { void openOperator(b.dataset.book); }));
+    grid.querySelectorAll('.ocard').forEach(card => card.addEventListener('click', e => {
+        if (e.target.closest('button'))
+            return;
+        void openOperator(card.dataset.op);
+    }));
+    observeReveal(grid);
+}
+function debounce(fn, ms) {
+    let h;
+    return ((...a) => { clearTimeout(h); h = setTimeout(() => fn(...a), ms); });
+}
+function bindMarketplace() {
+    const s = document.getElementById('mktSearch');
+    s?.addEventListener('input', debounce(() => { void loadMarketplace(); }, 300));
+    document.getElementById('mktCat')?.addEventListener('change', () => { void loadMarketplace(); });
+    document.getElementById('mktDistrict')?.addEventListener('change', () => { void loadMarketplace(); });
+    document.getElementById('mktClear')?.addEventListener('click', () => {
+        const se = document.getElementById('mktSearch');
+        const ce = document.getElementById('mktCat');
+        const de = document.getElementById('mktDistrict');
+        if (se)
+            se.value = '';
+        if (ce)
+            ce.value = '';
+        if (de)
+            de.value = '';
+        void loadMarketplace();
+    });
+}
+/* ---------- operator detail (reviews + booking) ---------- */
+async function openOperator(id) {
+    try {
+        const { operator: o, reviews } = await api.operator(id);
+        const u = getUser();
+        const modal = document.createElement('div');
+        modal.className = 'ovl open';
+        modal.id = 'opOvl';
+        modal.innerHTML =
+            '<div class="opdetail"><button class="authx" onclick="document.getElementById(&quot;opOvl&quot;).remove()">✕</button>' +
+                '<div class="odhead"><div class="odthumb">🍽️</div><div><h3>' + esc(o.name) + '</h3>' +
+                '<div class="odloc">📍 ' + esc(o.location) + (o.distanceKm != null ? ' · ' + o.distanceKm + ' km from station' : '') + '</div></div></div>' +
+                '<div class="odstats">' +
+                '<div class="odstat"><b style="color:var(--j-gold)">' + (o.rating ?? '-') + '</b><span>RATING</span></div>' +
+                '<div class="odstat"><b style="color:var(--j-blue)">' + o.reviewCount + '</b><span>REVIEWS</span></div>' +
+                '<div class="odstat"><b style="color:var(--j-sage-2)">RM ' + o.priceMin + '-' + o.priceMax + '</b><span>PRICE</span></div>' +
+                '<div class="odstat"><b>' + (o.councilVerified ? '✔' : '⏳') + '</b><span>' + (o.councilVerified ? 'VERIFIED' : 'PENDING') + '</span></div></div>' +
+                '<p style="font-size:13.5px;color:var(--muted);line-height:1.6">' + esc(o.description) + '</p>' +
+                '<div style="margin-top:14px"><div style="font-size:11.5px;font-weight:800;letter-spacing:1.5px;color:var(--muted);margin-bottom:6px">VISITOR REVIEWS</div>' +
+                (reviews.length
+                    ? reviews.map((r) => '<div class="rvrow"><span class="stars">' + '★'.repeat(r.rating) + '☆'.repeat(5 - r.rating) + '</span>' +
+                        '<div class="rvt">"' + esc(r.text) + '"</div><div class="rvwho">' + esc(r.userEmail) + ' · ' + r.date + '</div></div>').join('')
+                    : '<div style="font-size:12.5px;color:var(--muted);padding:6px 0">No reviews yet.</div>') + '</div>' +
+                (u
+                    ? '<div style="display:flex;gap:8px;margin-top:12px"><select id="rvRating" style="padding:9px;border-radius:10px;border:1px solid var(--j-line)"><option value="5">★★★★★</option><option value="4">★★★★</option><option value="3">★★★</option></select>' +
+                        '<input id="rvText" placeholder="Share your experience…" style="flex:1;padding:9px;border-radius:10px;border:1px solid var(--j-line)">' +
+                        '<button class="btn-mini ok" id="rvPost">Post</button></div>' +
+                        '<button class="btn-primary" style="margin-top:14px" id="bkBtn">💬 Book via WhatsApp</button>'
+                    : '<div style="font-size:12px;color:var(--muted);margin-top:10px">Sign in to leave a review or book.</div>') +
+                '</div>';
+        document.body.appendChild(modal);
+        modal.addEventListener('click', e => { if (e.target === modal)
+            modal.remove(); });
+        modal.querySelector('#rvPost')?.addEventListener('click', async () => {
+            try {
+                await api.addReview(id, Number(modal.querySelector('#rvRating').value), modal.querySelector('#rvText').value);
+                toast('⭐ Review posted!');
+                modal.remove();
+                void loadMarketplace();
+            }
+            catch (e) {
+                toast(e.message);
+            }
+        });
+        modal.querySelector('#bkBtn')?.addEventListener('click', () => {
+            const slot = prompt('Booking time (e.g. 10:00):', '10:00');
+            if (!slot)
+                return;
+            api.addBooking(id, slot, 2, o.priceMin)
+                .then(r => { toast('✅ Booked! ID: ' + r.booking.id); modal.remove(); })
+                .catch((e) => toast(e.message));
+        });
+    }
+    catch (e) {
+        toast(e.message);
+    }
+}
+/* ---------- smart free-time explorer ---------- */
+const DURATIONS = ['2 hours', '3 hours', '4 hours', '5 hours', '6 hours', 'Full day'];
+const SCENARIOS = [
+    { icon: '🩺', label: 'Medical Visitor', q: { stationId: 'JBW', duration: '4 hours', budget: 60, interests: ['Food', 'Culture'] } },
+    { icon: '💼', label: 'Business Traveller', q: { stationId: 'KLG', duration: '3 hours', interests: ['Food', 'Culture'] } },
+    { icon: '🚆', label: 'ETS Traveller', q: { stationId: 'KLG', duration: '5 hours', interests: ['Food', 'Nature'] } },
+    { icon: '🌤️', label: 'Leisure', q: { stationId: 'KUI', duration: 'Full day', interests: ['Nature', 'Food'] } },
+    { icon: '🎓', label: 'Educational', q: { stationId: 'SGM', duration: 'Full day', interests: ['Culture', 'Family'] } },
+];
+const explorerQuery = {
+    location: '', stationId: 'KLG', duration: '4 hours', budget: 60, pax: 2,
+    interests: ['Food', 'Culture'], walkableOnly: false,
+};
+async function initExplorer() {
+    const { stations } = await api.stations();
+    const stEl = document.getElementById('xqStation');
+    if (stEl)
+        stEl.innerHTML = stations.map((s) => '<option value="' + s.id + '">' + esc(s.name) + '</option>').join('');
+    const duEl = document.getElementById('xqDuration');
+    if (duEl)
+        duEl.innerHTML = DURATIONS.map(d => '<option' + (d === '4 hours' ? ' selected' : '') + '>' + d + '</option>').join('');
+    const sc = document.getElementById('xqScenarios');
+    if (sc) {
+        sc.innerHTML = SCENARIOS.map((s, i) => '<button class="xq-scenario" data-i="' + i + '"><span class="xq-sc-ico">' + s.icon + '</span><span class="xq-sc-label">' + s.label + '</span></button>').join('');
+        sc.querySelectorAll('[data-i]').forEach(b => b.addEventListener('click', () => {
+            Object.assign(explorerQuery, SCENARIOS[Number(b.dataset.i)].q);
+            syncExplorerForm();
+            toast('Scenario applied - adjust anything and explore.');
+            void runExplorerUI();
+        }));
+    }
+    ['xqLocation', 'xqStation', 'xqDuration', 'xqBudget', 'xqPax'].forEach(id => document.getElementById(id)?.addEventListener('change', syncQueryFromForm));
+    document.getElementById('xqChips')?.querySelectorAll('.xq-chip').forEach(chip => chip.addEventListener('click', () => {
+        const v = chip.dataset.i;
+        if (v === 'walk')
+            explorerQuery.walkableOnly = !explorerQuery.walkableOnly;
+        else {
+            const idx = explorerQuery.interests.indexOf(v);
+            if (idx >= 0)
+                explorerQuery.interests.splice(idx, 1);
+            else
+                explorerQuery.interests.push(v);
+        }
+        chip.classList.toggle('on');
+    }));
+    document.getElementById('xqGo')?.addEventListener('click', () => { void runExplorerUI(); });
+}
+function syncQueryFromForm() {
+    const loc = document.getElementById('xqLocation');
+    const st = document.getElementById('xqStation');
+    const du = document.getElementById('xqDuration');
+    const bd = document.getElementById('xqBudget');
+    const px = document.getElementById('xqPax');
+    if (loc)
+        explorerQuery.location = loc.value;
+    if (st)
+        explorerQuery.stationId = st.value;
+    if (du)
+        explorerQuery.duration = du.value;
+    if (bd)
+        explorerQuery.budget = bd.value ? Number(bd.value) : null;
+    if (px)
+        explorerQuery.pax = Math.max(1, Number(px.value) || 1);
+}
+function syncExplorerForm() {
+    const loc = document.getElementById('xqLocation');
+    const st = document.getElementById('xqStation');
+    const du = document.getElementById('xqDuration');
+    const bd = document.getElementById('xqBudget');
+    const px = document.getElementById('xqPax');
+    if (loc)
+        loc.value = explorerQuery.location;
+    if (st)
+        st.value = explorerQuery.stationId;
+    if (du)
+        du.value = explorerQuery.duration;
+    if (bd)
+        bd.value = explorerQuery.budget != null ? String(explorerQuery.budget) : '';
+    if (px)
+        px.value = String(explorerQuery.pax);
+    document.getElementById('xqChips')?.querySelectorAll('.xq-chip').forEach(chip => {
+        const v = chip.dataset.i;
+        chip.classList.toggle('on', v === 'walk' ? explorerQuery.walkableOnly : explorerQuery.interests.includes(v));
+    });
+}
+async function runExplorerUI() {
+    syncQueryFromForm();
+    const r = await runExplorer(explorerQuery);
+    const st = document.getElementById('xqStation');
+    const stationName = st?.selectedOptions[0]?.textContent ?? '';
+    const out = document.getElementById('xqResult');
+    if (!out)
+        return;
+    out.innerHTML =
+        '<div class="xq-result"><div class="xqr-head"><div>' +
+            '<div class="xqr-kicker">YOUR FREE-TIME PLAN · DEMO ESTIMATES</div>' +
+            '<h3 class="xqr-title">' + r.stops.length + ' experience' + (r.stops.length !== 1 ? 's' : '') + ' near ' + esc(stationName) + ' for your ' + esc(explorerQuery.duration) + '</h3></div>' +
+            '<div class="xqr-totals">' +
+            '<div class="xqr-total"><b>' + fmtMins(r.totalMinutes) + '</b><span>est. activity time</span></div>' +
+            '<div class="xqr-total"><b>RM ' + r.totalSpend + '</b><span>est. spend</span></div>' +
+            '<div class="xqr-total ' + (r.withinBudget ? 'ok' : 'over') + '"><b>' + (r.withinBudget ? '✓' : '⚠') + '</b><span>' + (r.withinBudget ? 'within budget' : 'over budget') + '</span></div></div></div>' +
+            r.stops.map((s, i) => '<div class="xqr-stop"><div class="xqr-idx">' + (i + 1) + '</div>' +
+                '<div class="xqr-body"><div class="xqr-name">' + esc(s.operator.name) + '<span class="vb">✔ Verified</span></div>' +
+                '<div class="xqr-meta">📍 ' + esc(s.operator.location) + ' · ' + s.operator.category + ' · RM ' + s.operator.priceMin + '-' + s.operator.priceMax +
+                (s.operator.distanceKm != null ? ' · ' + s.operator.distanceKm + ' km from station' : '') + '</div>' +
+                '<div class="xqr-desc">' + esc(s.operator.description) + '</div>' +
+                '<div class="xqr-why">✦ <b>Recommended because</b> ' + s.reasons.map(esc).join(', ') + '.</div>' +
+                '<div class="xqr-why xqr-est">⏱ Suggested activity: ~' + s.estMinutes + ' minutes (estimate)</div></div>' +
+                '<div class="xqr-actions"><button class="btn-mini ok" data-detail="' + s.operator.id + '">Details</button>' +
+                '<button class="btn-mini" data-book="' + s.operator.id + '">💬 Book</button></div></div>').join('') +
+            '<div class="xqr-note">ℹ️ ' + esc(r.note) + '</div>' +
+            '<button class="btn-line" style="margin-top:12px" id="xqRe">↺ Regenerate</button>';
+    out.querySelectorAll('[data-detail]').forEach(b => b.addEventListener('click', () => { void openOperator(b.dataset.detail); }));
+    out.querySelectorAll('[data-book]').forEach(b => b.addEventListener('click', () => {
+        if (!getUser()) {
+            openAuth('login');
+            return toast('Sign in to book.');
+        }
+        api.addBooking(b.dataset.book, '10:00', explorerQuery.pax, explorerQuery.budget ?? 0)
+            .then(r => toast('✅ Booked! ID: ' + r.booking.id))
+            .catch((e) => toast(e.message));
+    }));
+    document.getElementById('xqRe')?.addEventListener('click', () => { void runExplorerUI(); });
+    out.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+/* ---------- corridor ---------- */
+async function loadCorridor() {
+    const { stations, etas, operatorsByStation } = await api.corridor();
+    const rail = document.getElementById('corridorLine');
+    if (!rail)
+        return;
+    const X0 = 60, X1 = 850, Y = 95;
+    const etaMap = new Map(etas.map((e) => [e.id, e]));
+    rail.innerHTML =
+        '<line x1="' + X0 + '" y1="' + Y + '" x2="' + X1 + '" y2="' + Y + '" stroke="var(--j-gold)" stroke-width="4" stroke-linecap="round"/>' +
+            stations.map((s) => {
+                const x = X0 + ((s.x - 6) / 89) * (X1 - X0);
+                const eta = etaMap.get(s.id);
+                const ops = operatorsByStation[s.id] ?? [];
+                return '<g class="cpin" data-st="' + s.id + '">' +
+                    '<circle cx="' + x + '" cy="' + Y + '" r="9" fill="#fff" stroke="' + (ops.length ? 'var(--j-gold)' : 'var(--j-blue)') + '" stroke-width="3" opacity="' + (ops.length ? 1 : 0.55) + '"/>' +
+                    (ops.length ? '<circle cx="' + (x + 13) + '" cy="' + (Y - 13) + '" r="9" fill="var(--j-blue)"/><text x="' + (x + 13) + '" y="' + (Y - 9) + '" text-anchor="middle" fill="#fff" font-size="9.5" font-weight="800">' + ops.length + '</text>' : '') +
+                    '<text x="' + x + '" y="' + (Y - 28) + '" text-anchor="middle" font-weight="800" font-size="12.5">' + esc(s.name) + '</text>' +
+                    '<text class="sub" x="' + x + '" y="' + (Y - 16) + '" text-anchor="middle">' + (eta && eta.mins > 0 ? fmtMins(eta.mins) + ' · RM ' + eta.fare : 'origin') + '</text>' +
+                    '<text class="sub" x="' + x + '" y="' + (Y + 32) + '" text-anchor="middle">' + (ops.length ? ops.length + ' operator' + (ops.length > 1 ? 's' : '') : 'awaiting onboarding') + '</text></g>';
+            }).join('');
+    rail.querySelectorAll('.cpin').forEach(pin => pin.addEventListener('click', () => {
+        const ops = operatorsByStation[pin.dataset.st] ?? [];
+        toast(ops.length
+            ? ops.length + ' verified operator' + (ops.length > 1 ? 's' : '') + ' at this station - see marketplace below.'
+            : 'No operators yet - awaiting onboarding.');
+    }));
+}
+/* ---------- dashboards ---------- */
+async function loadOwner() {
+    if (!hasRole('owner', 'admin'))
+        return;
+    try {
+        const { listings, bookings, stats } = await api.myListings();
+        const k = document.getElementById('ownStats');
+        if (k)
+            k.innerHTML =
+                '<div class="panel kpi"><div class="big" style="color:var(--j-blue)">' + stats.listings + '</div><div class="cap">My listings</div></div>' +
+                    '<div class="panel kpi"><div class="big" style="color:var(--j-gold)">' + bookings.length + '</div><div class="cap">Bookings received</div></div>' +
+                    '<div class="panel kpi"><div class="big" style="color:var(--j-sage-2)">0%</div><div class="cap">Commission - keep everything</div></div>';
+        const list = document.getElementById('ownListings');
+        if (list) {
+            list.innerHTML = listings.map((o) => '<div class="lr-row"><div class="lr-i"><div class="lr-n">' + esc(o.name) + ' ' +
+                (o.status === 'live' ? '<span class="vb">Live</span>' : '<span class="pillpend">Pending</span>') +
+                '</div><div class="lr-s">' + esc(o.district) + ' · RM ' + o.priceMin + '-' + o.priceMax + '</div></div>' +
+                '<button class="btn-mini danger" data-del="' + o.id + '">Delete</button></div>').join('') ||
+                '<div style="font-size:13px;color:var(--muted)">No listings yet - add your first below.</div>';
+            list.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', async () => {
+                if (!confirm('Delete this listing?'))
+                    return;
+                await api.deleteListing(b.dataset.del);
+                toast('🗑️ Listing deleted.');
+                void loadOwner();
+            }));
+        }
+        const form = document.getElementById('ownAddForm');
+        if (form)
+            form.onsubmit = async (e) => {
+                e.preventDefault();
+                const data = Object.fromEntries(new FormData(form).entries());
+                try {
+                    await api.addListing(data);
+                    toast('🏪 Listing submitted - pending council approval.');
+                    form.reset();
+                    void loadOwner();
+                }
+                catch (err) {
+                    toast(err.message);
+                }
+            };
+    }
+    catch (e) {
+        toast(e.message);
+    }
+}
+async function loadGov() {
+    if (!hasRole('gov', 'admin'))
+        return;
+    try {
+        const { pending } = await api.queue();
+        const { stats, byDistrict, label } = await api.intel();
+        const k = document.getElementById('govKpis');
+        if (k)
+            k.innerHTML =
+                '<div class="panel kpi"><div class="big" style="color:var(--j-blue)">' + stats.live + '</div><div class="cap">Live operators</div></div>' +
+                    '<div class="panel kpi"><div class="big" style="color:var(--j-gold)">' + stats.ssmVerified + '</div><div class="cap">SSM-verified</div></div>' +
+                    '<div class="panel kpi"><div class="big" style="color:var(--j-sage-2)">' + stats.plans + '</div><div class="cap">Plans generated</div></div>' +
+                    '<div class="panel kpi"><div class="big" style="color:var(--j-maroon)">' + stats.bookings + '</div><div class="cap">Bookings routed</div></div>';
+        const dist = document.getElementById('govDistricts');
+        if (dist)
+            dist.innerHTML = byDistrict.map((m) => '<div class="trow"><span class="dn">' + esc(m.district) + '</span>' +
+                '<span class="db"><i style="width:' + Math.min(100, m.count * 12) + '%;background:linear-gradient(90deg,var(--j-blue),var(--j-gold))"></i></span>' +
+                '<span class="dv">' + m.count + ' (' + m.live + ' live)</span></div>').join('');
+        const lbl = document.getElementById('govLabel');
+        if (lbl)
+            lbl.textContent = label;
+        const q = document.getElementById('govQueue');
+        if (q) {
+            q.innerHTML = pending.map((o) => '<div class="vrow"><div class="vi"><div class="vn">' + esc(o.name) + '</div>' +
+                '<div class="vl">' + esc(o.district) + ' · ' + esc(o.category) + ' · RM ' + o.priceMin + '-' + o.priceMax + ' · ' + esc(o.ownerEmail) + '</div></div>' +
+                '<button class="btn-ok" data-ok="' + o.id + '">Approve</button>' +
+                '<button class="btn-no" data-no="' + o.id + '">✕</button></div>').join('') ||
+                '<div style="font-size:13px;color:var(--j-sage-2);padding:8px 0">🎉 Queue cleared.</div>';
+            q.querySelectorAll('[data-ok]').forEach(b => b.addEventListener('click', async () => {
+                await api.approve(b.dataset.ok);
+                toast('✅ Approved - listing is live.');
+                void loadGov();
+                void loadMarketplace();
+            }));
+            q.querySelectorAll('[data-no]').forEach(b => b.addEventListener('click', async () => {
+                await api.reject(b.dataset.no);
+                toast('Rejected.');
+                void loadGov();
+            }));
+        }
+    }
+    catch (e) {
+        toast(e.message);
+    }
+}
+async function loadAdmin() {
+    if (!hasRole('admin'))
+        return;
+    try {
+        const { stats, label } = await api.adminStats();
+        const { operators } = await api.adminListings();
+        const k = document.getElementById('admKpis');
+        if (k)
+            k.innerHTML =
+                '<div class="panel kpi"><div class="big">' + operators.length + '</div><div class="cap">Total listings</div></div>' +
+                    '<div class="panel kpi"><div class="big" style="color:var(--j-gold)">' + stats.pending + '</div><div class="cap">Pending</div></div>' +
+                    '<div class="panel kpi"><div class="big" style="color:var(--j-sage-2)">' + stats.bookings + '</div><div class="cap">Bookings</div></div>' +
+                    '<div class="panel kpi"><div class="big" style="color:var(--j-blue)">' + stats.reviews + '</div><div class="cap">Reviews</div></div>';
+        const lbl = document.getElementById('admLabel');
+        if (lbl)
+            lbl.textContent = label;
+        const list = document.getElementById('admList');
+        if (list) {
+            list.innerHTML = operators.map((o) => '<div class="lr-row"><div class="lr-i"><div class="lr-n">' + esc(o.name) + ' <span class="pillpend">' + o.status + '</span></div>' +
+                '<div class="lr-s">' + esc(o.district) + ' · ' + esc(o.ownerEmail) + '</div></div>' +
+                '<button class="btn-mini danger" data-del="' + o.id + '">Delete</button></div>').join('');
+            list.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', async () => {
+                if (!confirm('Admin: permanently delete this listing?'))
+                    return;
+                await api.adminDelete(b.dataset.del);
+                toast('Deleted.');
+                void loadAdmin();
+                void loadMarketplace();
+            }));
+        }
+    }
+    catch (e) {
+        toast(e.message);
+    }
+}
+/* ---------- reveal / nav / boot ---------- */
+let revealObs = null;
+function observeReveal(scope) {
+    revealObs ?? (revealObs = new IntersectionObserver(es => es.forEach(e => {
+        if (e.isIntersecting) {
+            e.target.classList.add('vis');
+            revealObs?.unobserve(e.target);
+        }
+    }), { threshold: 0.08 }));
+    (scope ?? document).querySelectorAll('.jrv:not(.vis)').forEach(el => revealObs.observe(el));
+}
+function initThemeToggle() {
+    document.getElementById('themeBtn')?.addEventListener('click', () => {
+        document.body.classList.toggle('night');
+        const night = document.body.classList.contains('night');
+        const btn = document.getElementById('themeBtn');
+        if (btn)
+            btn.textContent = night ? '☀️' : '🌙';
+        try {
+            localStorage.setItem('jj-theme', night ? 'night' : 'day');
+        }
+        catch { /* fresh */ }
+    });
+    try {
+        if (localStorage.getItem('jj-theme') === 'night') {
+            document.body.classList.add('night');
+            const btn = document.getElementById('themeBtn');
+            if (btn)
+                btn.textContent = '☀️';
+        }
+    }
+    catch { /* fresh */ }
+    // footer portal links
+    const portals = [
+        ['footVisitor', ''], ['footOwner', 'ownerNav'], ['footGov', 'govNav'], ['footAdmin', 'adminNav'],
+    ];
+    for (const [fid, target] of portals) {
+        document.getElementById(fid)?.addEventListener('click', e => {
+            e.preventDefault();
+            if (target)
+                document.getElementById(target)?.click();
+            else
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+    }
+}
+function initNav() {
+    initThemeToggle();
+    const nav = document.querySelector('.jnav');
+    const burger = document.querySelector('.jburger');
+    const drawer = document.querySelector('.jmobile');
+    window.addEventListener('scroll', () => nav?.classList.toggle('scrolled', window.scrollY > 24), { passive: true });
+    burger?.addEventListener('click', () => { burger.classList.toggle('open'); drawer?.classList.toggle('open'); });
+    drawer?.querySelectorAll('a,button').forEach(el => el.addEventListener('click', () => { burger?.classList.remove('open'); drawer?.classList.remove('open'); }));
+    document.getElementById('ownerNav')?.addEventListener('click', () => {
+        if (hasRole('owner', 'admin')) {
+            void loadOwner().then(() => showDash('ownerDash'));
+        }
+        else
+            openAuth('login');
+    });
+    document.getElementById('govNav')?.addEventListener('click', () => {
+        if (hasRole('gov', 'admin')) {
+            void loadGov().then(() => showDash('govDash'));
+        }
+        else
+            openAuth('login');
+    });
+    document.getElementById('adminNav')?.addEventListener('click', () => {
+        if (hasRole('admin')) {
+            void loadAdmin().then(() => showDash('adminDash'));
+        }
+        else
+            openAuth('login');
+    });
+}
+async function boot() {
+    initNav();
+    bindAuth();
+    await initSession();
+    paintSession();
+    await Promise.all([
+        loadHero(), loadDestinations(), loadDistricts(), loadCorridor(), initExplorer(),
+    ]);
+    loadCategories();
+    bindMarketplace();
+    await loadMarketplace();
+    observeReveal();
+}
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => { void boot(); });
+}
+else {
+    void boot();
+}

@@ -1,0 +1,124 @@
+/** Shared domain types (server + client). */
+
+export type Role = 'visitor' | 'owner' | 'gov' | 'admin';
+export type Category = 'Food' | 'Nature' | 'Culture' | 'Family';
+export type StationId = 'JBW' | 'KUI' | 'KLG' | 'BPS' | 'MUR' | 'SGM' | 'GMS';
+
+export interface Station {
+  id: StationId;
+  name: string;
+  district: string;
+  /** position % along the corridor visual */
+  x: number;
+  gems: string;
+  /** true if the district itself is ETS-served */
+  ets: true;
+}
+
+export interface Destination {
+  id: string;
+  name: string;
+  district: string;
+  category: Category | 'Beach' | 'Urban';
+  desc: string;
+  image: string;
+  badge: string;
+  highlights: string[];
+  /** nearest ETS station, or null when onward transport is required */
+  stationId: StationId | null;
+}
+
+export interface Operator {
+  id: string;
+  name: string;
+  category: Category;
+  district: string;
+  stationId: StationId;
+  distanceKm: number | null;
+  location: string;
+  description: string;
+  priceMin: number;
+  priceMax: number;
+  ownerEmail: string;
+  whatsapp: string;
+  /** pending | live | rejected */
+  status: 'pending' | 'live' | 'rejected';
+  councilVerified: boolean;
+  ssmVerified: boolean;
+  ssmNumber: string | null;
+  rating: number | null;
+  reviewCount: number;
+}
+
+export interface UserRecord {
+  id: string;
+  email: string;
+  name: string;
+  role: Role;
+  passwordHash: string;
+  createdAt: string;
+}
+
+export interface Booking {
+  id: string;
+  operatorId: string;
+  userEmail: string;
+  date: string;
+  time: string;
+  pax: number;
+  amount: number;
+  status: 'pending' | 'confirmed' | 'completed';
+}
+
+export interface Review {
+  id: string;
+  operatorId: string;
+  userEmail: string;
+  rating: 1 | 2 | 3 | 4 | 5;
+  text: string;
+  date: string;
+}
+
+export interface Collection {
+  id: string;
+  userEmail: string;
+  name: string;
+  operatorIds: string[];
+}
+
+export interface Plan {
+  id: string;
+  userEmail: string;
+  stationId: StationId;
+  duration: string;
+  budget: number | null;
+  interests: Category[];
+  stopIds: string[];
+  totalRm: number;
+  status: 'draft' | 'booked';
+  createdAt: string;
+}
+
+export interface ExplorerQuery {
+  location: string;
+  stationId: StationId;
+  duration: string;
+  budget: number | null;
+  pax: number;
+  interests: Category[];
+  walkableOnly: boolean;
+}
+
+export interface ScoredStop {
+  operator: Operator;
+  reasons: string[];
+  estMinutes: number;
+}
+
+export interface ExplorerResult {
+  stops: ScoredStop[];
+  totalMinutes: number;
+  totalSpend: number;
+  withinBudget: boolean;
+  note: string;
+}

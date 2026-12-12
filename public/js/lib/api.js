@@ -1,0 +1,63 @@
+/** Typed client for the Jelajah Johor REST API. */
+const BASE = '/api';
+const TOKEN_KEY = 'jj_token';
+function headers(auth = true) {
+    const h = { 'Content-Type': 'application/json' };
+    if (auth) {
+        const token = localStorage.getItem(TOKEN_KEY);
+        if (token)
+            h.Authorization = `Bearer ${token}`;
+    }
+    return h;
+}
+async function request(method, path, body, auth = true) {
+    const res = await fetch(`${BASE}${path}`, {
+        method,
+        headers: headers(auth),
+        body: body != null ? JSON.stringify(body) : undefined,
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok)
+        throw new Error(json.error ?? `API error ${res.status}`);
+    return json;
+}
+/* auth */
+export const api = {
+    login: (email, password) => request('POST', '/auth/login', { email, password }, false),
+    register: (email, name, password, role) => request('POST', '/auth/register', { email, name, password, role }, false),
+    me: () => request('GET', '/auth/me'),
+    logout: () => request('POST', '/auth/logout'),
+    /* public */
+    stations: () => request('GET', '/stations', undefined, false),
+    destinations: () => request('GET', '/destinations', undefined, false),
+    operators: () => request('GET', '/operators', undefined, false),
+    operator: (id) => request('GET', `/operators/${id}`, undefined, false),
+    search: (q, category, district) => request('POST', '/search', { q, category, district }, false),
+    explorer: (q) => request('POST', '/explorer', q, false),
+    corridor: () => request('GET', '/corridor', undefined, false),
+    /* authenticated */
+    me_bookings: () => request('GET', '/bookings'),
+    addBooking: (operatorId, time, pax, amount) => request('POST', '/bookings', { operatorId, time, pax, amount }),
+    addReview: (operatorId, rating, text) => request('POST', '/reviews', { operatorId, rating, text }),
+    collections: () => request('GET', '/collections'),
+    toggleSaved: (operatorId) => request('POST', '/collections/toggle', { operatorId }),
+    plans: () => request('GET', '/plans'),
+    addPlan: (plan) => request('POST', '/plans', plan),
+    /* owner */
+    myListings: () => request('GET', '/owner/listings'),
+    addListing: (data) => request('POST', '/owner/listings', data),
+    patchListing: (id, patch) => request('PATCH', `/owner/listings/${id}`, patch),
+    deleteListing: (id) => request('DELETE', `/owner/listings/${id}`),
+    /* gov */
+    queue: () => request('GET', '/gov/queue'),
+    approve: (operatorId) => request('POST', '/gov/approve', { operatorId }),
+    reject: (operatorId) => request('POST', '/gov/reject', { operatorId }),
+    intel: () => request('GET', '/gov/intel'),
+    /* admin */
+    adminStats: () => request('GET', '/admin/stats'),
+    adminListings: () => request('GET', '/admin/listings'),
+    adminDelete: (id) => request('DELETE', `/admin/listings/${id}`),
+};
+export function getToken() { return localStorage.getItem(TOKEN_KEY); }
+export function setToken(token) { localStorage.setItem(TOKEN_KEY, token); }
+export function clearToken() { localStorage.removeItem(TOKEN_KEY); }

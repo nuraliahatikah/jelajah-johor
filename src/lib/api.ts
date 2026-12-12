@@ -1,0 +1,78 @@
+/** Typed client for the Jelajah Johor REST API. */
+
+const BASE = '/api';
+const TOKEN_KEY = 'jj_token';
+
+export interface SessionUser { email: string; name: string; role: string }
+
+function headers(auth = true): HeadersInit {
+  const h: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (auth) {
+    const token = localStorage.getItem(TOKEN_KEY);
+    if (token) h.Authorization = `Bearer ${token}`;
+  }
+  return h;
+}
+
+async function request<T>(method: string, path: string, body?: unknown, auth = true): Promise<T> {
+  const res = await fetch(`${BASE}${path}`, {
+    method,
+    headers: headers(auth),
+    body: body != null ? JSON.stringify(body) : undefined,
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error((json as { error?: string }).error ?? `API error ${res.status}`);
+  return json as T;
+}
+
+/* auth */
+export const api = {
+  login: (email: string, password: string) =>
+    request<{ token: string; user: SessionUser }>('POST', '/auth/login', { email, password }, false),
+  register: (email: string, name: string, password: string, role: string) =>
+    request<{ token: string; user: SessionUser }>('POST', '/auth/register', { email, name, password, role }, false),
+  me: () => request<{ user: SessionUser }>('GET', '/auth/me'),
+  logout: () => request<{ ok: boolean }>('POST', '/auth/logout'),
+
+  /* public */
+  stations: () => request<{ stations: unknown[]; etas: Array<{ id: string; mins: number; fare: number }> }>('GET', '/stations', undefined, false),
+  destinations: () => request<{ destinations: unknown[] }>('GET', '/destinations', undefined, false),
+  operators: () => request<{ operators: unknown[] }>('GET', '/operators', undefined, false),
+  operator: (id: string) => request<{ operator: any; reviews: any[]; saved: boolean }>('GET', `/operators/${id}`, undefined, false),
+  search: (q: string, category?: string, district?: string) =>
+    request<{ operators: any[] }>('POST', '/search', { q, category, district }, false),
+  explorer: (q: unknown) => request<any>('POST', '/explorer', q, false),
+  corridor: () => request<any>('GET', '/corridor', undefined, false),
+
+  /* authenticated */
+  me_bookings: () => request<{ bookings: any[] }>('GET', '/bookings'),
+  addBooking: (operatorId: string, time: string, pax: number, amount: number) =>
+    request<{ booking: any }>('POST', '/bookings', { operatorId, time, pax, amount }),
+  addReview: (operatorId: string, rating: number, text: string) =>
+    request<{ review: any }>('POST', '/reviews', { operatorId, rating, text }),
+  collections: () => request<{ collections: any[] }>('GET', '/collections'),
+  toggleSaved: (operatorId: string) => request<{ saved: boolean }>('POST', '/collections/toggle', { operatorId }),
+  plans: () => request<{ plans: any[] }>('GET', '/plans'),
+  addPlan: (plan: unknown) => request<{ plan: any }>('POST', '/plans', plan),
+
+  /* owner */
+  myListings: () => request<{ listings: any[]; bookings: any[]; stats: any }>('GET', '/owner/listings'),
+  addListing: (data: unknown) => request<{ operator: any }>('POST', '/owner/listings', data),
+  patchListing: (id: string, patch: unknown) => request<{ operator: any }>('PATCH', `/owner/listings/${id}`, patch),
+  deleteListing: (id: string) => request<{ ok: boolean }>('DELETE', `/owner/listings/${id}`),
+
+  /* gov */
+  queue: () => request<{ pending: any[] }>('GET', '/gov/queue'),
+  approve: (operatorId: string) => request<{ operator: any }>('POST', '/gov/approve', { operatorId }),
+  reject: (operatorId: string) => request<{ operator: any }>('POST', '/gov/reject', { operatorId }),
+  intel: () => request<{ stats: Record<string, any>; byDistrict: any[]; label: string }>('GET', '/gov/intel'),
+
+  /* admin */
+  adminStats: () => request<{ stats: Record<string, any>; label: string }>('GET', '/admin/stats'),
+  adminListings: () => request<{ operators: any[] }>('GET', '/admin/listings'),
+  adminDelete: (id: string) => request<{ ok: boolean }>('DELETE', `/admin/listings/${id}`),
+};
+
+export function getToken(): string | null { return localStorage.getItem(TOKEN_KEY); }
+export function setToken(token: string): void { localStorage.setItem(TOKEN_KEY, token); }
+export function clearToken(): void { localStorage.removeItem(TOKEN_KEY); }
