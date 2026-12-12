@@ -1,3 +1,5 @@
 node_modules/
 dist/
 src/css/_legacy.md
+
+.vercel
