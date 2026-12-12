@@ -34,22 +34,79 @@ function paintSession() {
     }
 }
 function showDash(id) {
-    document.querySelectorAll('.dash-view').forEach(el => el.classList.toggle('open', el.id === id));
-    const target = document.getElementById(id);
-    if (target)
-        target.scrollIntoView({ behavior: 'smooth' });
+    showPage(id);
 }
 function rerole(role) {
     if (role === 'owner') {
-        void loadOwner().then(() => showDash('ownerDash'));
+        void loadOwner().then(() => showPage('ownerDash'));
     }
     else if (role === 'gov') {
-        void loadGov().then(() => showDash('govDash'));
+        void loadGov().then(() => showPage('govDash'));
     }
     else if (role === 'admin') {
-        void loadAdmin().then(() => showDash('adminDash'));
+        void loadAdmin().then(() => showPage('adminDash'));
     }
 }
+/* ---------- PAGE ROUTER (one button = one page) ---------- */
+const PAGES = ['home', 'explorer', 'destinations', 'districts', 'cats', 'corridor', 'marketplace', 'ownerDash', 'govDash', 'adminDash'];
+function showPage(id, updateHash = true) {
+    const dashViews = ['ownerDash', 'govDash', 'adminDash'];
+    const gates = {
+        ownerDash: ['owner', 'admin'], govDash: ['gov', 'admin'], adminDash: ['admin'],
+    };
+    // auth gate: every entry point funnels through here
+    if (gates[id] && !hasRole(...gates[id])) {
+        openAuth('login');
+        toast('Sign in to open this portal.');
+        return;
+    }
+    const isDash = dashViews.includes(id);
+    // public sections: visible on home + their own page
+    for (const pid of ['explorer', 'destinations', 'districts', 'cats', 'corridor', 'marketplace']) {
+        const el = document.getElementById(pid);
+        if (!el)
+            continue;
+        el.style.display = (id === 'home' || id === pid) ? '' : 'none';
+    }
+    // dashboards: gated
+    for (const did of dashViews) {
+        const el = document.getElementById(did);
+        if (!el)
+            continue;
+        const allowed = (did === 'ownerDash' && hasRole('owner', 'admin')) ||
+            (did === 'govDash' && hasRole('gov', 'admin')) ||
+            (did === 'adminDash' && hasRole('admin'));
+        if (isDash)
+            el.classList.toggle('open', did === id && allowed);
+        else
+            el.classList.remove('open');
+    }
+    // hero only on home
+    const hero = document.querySelector('.jhero');
+    if (hero)
+        hero.style.display = id === 'home' ? '' : 'none';
+    // active nav state
+    document.querySelectorAll('.jlink[data-page]').forEach(el => {
+        el.classList.toggle('active', el.getAttribute('data-page') === id);
+    });
+    if (updateHash && location.hash !== '#' + id) {
+        history.replaceState(null, '', '#' + id);
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function routeFromHash() {
+    const hash = (location.hash || '#home').replace('#', '');
+    const id = PAGES.includes(hash) ? hash : 'home';
+    // lazy-load dashboard data on route
+    if (id === 'ownerDash')
+        void loadOwner();
+    if (id === 'govDash')
+        void loadGov();
+    if (id === 'adminDash')
+        void loadAdmin();
+    showPage(id, false);
+}
+window.addEventListener('hashchange', routeFromHash);
 /* ---------- auth ---------- */
 function openAuth(mode) {
     document.getElementById('authOvl')?.classList.add('open');
@@ -101,6 +158,8 @@ function bindAuth() {
         }
     });
 }
+// inline HTML onclick handlers need showPage on window
+window.showPage = showPage;
 /* ---------- hero / destinations / districts / categories ---------- */
 async function loadHero() {
     const { stations } = await api.stations();
@@ -111,8 +170,8 @@ async function loadHero() {
         t.textContent = String(stations.length);
     if (o)
         o.textContent = operators.length + '+';
-    document.getElementById('heroPlanBtn')?.addEventListener('click', () => document.getElementById('explorer')?.scrollIntoView({ behavior: 'smooth' }));
-    document.getElementById('heroCorridorBtn')?.addEventListener('click', () => document.getElementById('corridor')?.scrollIntoView({ behavior: 'smooth' }));
+    document.getElementById('heroPlanBtn')?.addEventListener('click', () => showPage('explorer'));
+    document.getElementById('heroCorridorBtn')?.addEventListener('click', () => showPage('corridor'));
 }
 async function loadDestinations() {
     const { destinations } = await api.destinations();
@@ -123,7 +182,7 @@ async function loadDestinations() {
     grid.innerHTML = destinations.map((d, i) => '<article class="jdest ' + sizes[i % sizes.length] + '" data-id="' + d.id + '">' +
         '<div class="jdest-img"><span class="jdest-badge">' + esc(d.badge) + '</span>' +
         '<img src="' + esc(d.image) + '" alt="' + esc(d.name) + '" loading="lazy"></div>' +
-        '<div class="jdest-body"><div class="jdest-loc">📍 ' + esc(d.district) + '</div>' +
+        '<div class="jdest-body"><div class="jdest-loc">📍 ' + esc(d.district) + (d.stationId ? ' · 🚆 ETS' : ' · 🚗') + '</div>' +
         '<h3 class="jdest-name">' + esc(d.name) + '</h3>' +
         '<p class="jdest-desc">' + esc(d.desc) + '</p>' +
         '<button class="jdest-more">Explore More</button></div></article>').join('');
@@ -132,7 +191,7 @@ async function loadDestinations() {
 }
 async function openDestination(id) {
     try {
-        const { destination } = await fetch('/api/destinations/' + id).then(r => r.json());
+        const { destination } = await api.destination(id);
         const modal = document.createElement('div');
         modal.className = 'ovl open';
         modal.id = 'destOvl';
@@ -143,7 +202,13 @@ async function openDestination(id) {
                 '<span class="jdest-badge" style="position:static;display:inline-block;margin-bottom:12px">' + esc(destination.badge) + '</span>' +
                 '<h3 style="font-family:var(--j-display);font-size:30px;color:var(--j-navy);margin:0 0 6px">' + esc(destination.name) + '</h3>' +
                 '<div class="jdest-loc">📍 ' + esc(destination.district) + (destination.stationId ? ' · 🚆 ETS-connected' : ' · 🚗 onward transport required') + '</div>' +
-                '<p style="font-size:14.5px;line-height:1.7;color:var(--muted);margin:14px 0 18px">' + esc(destination.desc) + '</p>' +
+                '<p style="font-size:14.5px;line-height:1.7;color:var(--muted);margin:14px 0 12px">' + esc(destination.desc) + '</p>' +
+                '<div style="background:var(--card2);border-radius:12px;padding:12px 15px;margin-bottom:12px">' +
+                '<div style="font-size:11px;font-weight:800;letter-spacing:1.5px;color:var(--j-gold);margin-bottom:6px">HISTORY</div>' +
+                '<div style="font-size:13px;line-height:1.65;color:var(--ink)">' + esc(destination.history || 'Heritage background coming soon.') + '</div></div>' +
+                '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px">' +
+                '<div style="background:var(--card2);border-radius:10px;padding:10px 12px"><b style="font-size:12px;color:var(--j-navy)">🚗 Getting there</b><br><span style="font-size:12px;color:var(--muted)">' + esc(destination.access || 'See operator directions.') + '</span></div>' +
+                '<div style="background:var(--card2);border-radius:10px;padding:10px 12px"><b style="font-size:12px;color:var(--j-navy)">🎟 Entry &amp; hours</b><br><span style="font-size:12px;color:var(--muted)">' + esc(destination.entry || '—') + ' · ' + esc(destination.hours || '—') + '</span></div></div>' +
                 '<div style="font-size:11.5px;font-weight:800;letter-spacing:1.5px;color:var(--j-gold);margin-bottom:10px">HIGHLIGHTS</div>' +
                 '<div style="display:flex;flex-wrap:wrap;gap:8px">' + destination.highlights.map((h) => '<span class="sp-item">' + esc(h) + '</span>').join('') + '</div>' +
                 '<button class="btn-primary" style="margin:16px 0 0" id="dvPlan">🧭 Plan a visit</button>' +
@@ -151,7 +216,7 @@ async function openDestination(id) {
         document.body.appendChild(modal);
         modal.querySelector('#dvPlan')?.addEventListener('click', () => {
             modal.remove();
-            document.getElementById('explorer')?.scrollIntoView({ behavior: 'smooth' });
+            showPage('explorer');
         });
         modal.addEventListener('click', e => { if (e.target === modal)
             modal.remove(); });
@@ -177,7 +242,7 @@ function loadCategories() {
         if (sel)
             sel.value = b.dataset.cat;
         void loadMarketplace();
-        document.getElementById('marketplace')?.scrollIntoView({ behavior: 'smooth' });
+        showPage('marketplace');
     }));
 }
 async function loadDistricts() {
@@ -642,19 +707,6 @@ function initThemeToggle() {
         }
     }
     catch { /* fresh */ }
-    // footer portal links
-    const portals = [
-        ['footVisitor', ''], ['footOwner', 'ownerNav'], ['footGov', 'govNav'], ['footAdmin', 'adminNav'],
-    ];
-    for (const [fid, target] of portals) {
-        document.getElementById(fid)?.addEventListener('click', e => {
-            e.preventDefault();
-            if (target)
-                document.getElementById(target)?.click();
-            else
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-        });
-    }
 }
 function initNav() {
     initThemeToggle();
@@ -664,27 +716,13 @@ function initNav() {
     window.addEventListener('scroll', () => nav?.classList.toggle('scrolled', window.scrollY > 24), { passive: true });
     burger?.addEventListener('click', () => { burger.classList.toggle('open'); drawer?.classList.toggle('open'); });
     drawer?.querySelectorAll('a,button').forEach(el => el.addEventListener('click', () => { burger?.classList.remove('open'); drawer?.classList.remove('open'); }));
-    document.getElementById('ownerNav')?.addEventListener('click', () => {
-        if (hasRole('owner', 'admin')) {
-            void loadOwner().then(() => showDash('ownerDash'));
-        }
-        else
-            openAuth('login');
-    });
-    document.getElementById('govNav')?.addEventListener('click', () => {
-        if (hasRole('gov', 'admin')) {
-            void loadGov().then(() => showDash('govDash'));
-        }
-        else
-            openAuth('login');
-    });
-    document.getElementById('adminNav')?.addEventListener('click', () => {
-        if (hasRole('admin')) {
-            void loadAdmin().then(() => showDash('adminDash'));
-        }
-        else
-            openAuth('login');
-    });
+    // one button = one page (router handles auth gates)
+    const pageBtns = [
+        ['ownerNav', 'ownerDash'], ['govNav', 'govDash'], ['adminNav', 'adminDash'],
+    ];
+    for (const [btnId, page] of pageBtns) {
+        document.getElementById(btnId)?.addEventListener('click', () => showPage(page));
+    }
 }
 async function boot() {
     initNav();
@@ -698,6 +736,7 @@ async function boot() {
     bindMarketplace();
     await loadMarketplace();
     observeReveal();
+    routeFromHash();
 }
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => { void boot(); });

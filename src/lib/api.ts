@@ -37,6 +37,7 @@ export const api = {
   /* public */
   stations: () => request<{ stations: unknown[]; etas: Array<{ id: string; mins: number; fare: number }> }>('GET', '/stations', undefined, false),
   destinations: () => request<{ destinations: unknown[] }>('GET', '/destinations', undefined, false),
+  destination: (id: string) => request<{ destination: any }>('GET', `/destinations/${id}`, undefined, false),
   operators: () => request<{ operators: unknown[] }>('GET', '/operators', undefined, false),
   operator: (id: string) => request<{ operator: any; reviews: any[]; saved: boolean }>('GET', `/operators/${id}`, undefined, false),
   search: (q: string, category?: string, district?: string) =>

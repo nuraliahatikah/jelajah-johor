@@ -1608,3 +1608,8 @@ body.night .jd-name{ color:var(--ink); }
 .jfooter .jbrand .jbrand-name small{ display:block; text-align:left; }
 /* nav: keep tools on one row with links */
 .jnav-inner{ row-gap:8px; }
+
+/* dashboards: hidden by default, shown when .open (auth-gated via showPage) */
+.dash-view{ display:none; }
+.dash-view.open{ display:block; }
+/* gov dashboards previously relied on section display; keep header visible */

@@ -23,13 +23,14 @@
       <span class="jbrand-name">Jelajah Johor<small>Tourism · Heritage · Discovery</small></span>
     </a>
     <div class="jlinks">
-      <button class="jlink" data-nav="explorer">Smart Explorer</button>
-      <button class="jlink" data-nav="destinations">Explore Johor</button>
-      <button class="jlink" data-nav="corridor">ETS Corridor</button>
-      <button class="jlink" data-nav="marketplace">Local Gems</button>
-      <button class="jlink" id="ownerNav">Owner Portal</button>
-      <button class="jlink" id="govNav">Gov Portal</button>
-      <button class="jlink" id="adminNav">Admin</button>
+      <button class="jlink" data-page="home" onclick="showPage('home')">Home</button>
+      <button class="jlink" data-page="explorer" onclick="showPage('explorer')">Smart Explorer</button>
+      <button class="jlink" data-page="destinations" onclick="showPage('destinations')">Explore Johor</button>
+      <button class="jlink" data-page="corridor" onclick="showPage('corridor')">ETS Corridor</button>
+      <button class="jlink" data-page="marketplace" onclick="showPage('marketplace')">Local Gems</button>
+      <button class="jlink" data-page="ownerDash" onclick="showPage('ownerDash')">Owner Portal</button>
+      <button class="jlink" data-page="govDash" onclick="showPage('govDash')">Gov Portal</button>
+      <button class="jlink" data-page="adminDash" onclick="showPage('adminDash')">Admin</button>
     </div>
     <div class="jnav-tools">
       <button class="lang" id="themeBtn" onclick="toggleTheme()" title="Dark / Light mode">🌙</button>
@@ -37,13 +38,14 @@
       <button class="jburger" aria-label="Menu"><span></span><span></span><span></span></button>
     </div>
     <div class="jmobile">
-      <button class="jlink" data-nav="explorer">Smart Explorer</button>
-      <button class="jlink" data-nav="destinations">Explore Johor</button>
-      <button class="jlink" data-nav="corridor">ETS Corridor</button>
-      <button class="jlink" data-nav="marketplace">Local Gems</button>
-      <button class="jlink" id="ownerNav">Owner Portal</button>
-      <button class="jlink" id="govNav">Gov Portal</button>
-      <button class="jlink" id="adminNav">Admin</button>
+      <button class="jlink" data-page="home" onclick="showPage('home')">Home</button>
+      <button class="jlink" data-page="explorer" onclick="showPage('explorer')">Smart Explorer</button>
+      <button class="jlink" data-page="destinations" onclick="showPage('destinations')">Explore Johor</button>
+      <button class="jlink" data-page="corridor" onclick="showPage('corridor')">ETS Corridor</button>
+      <button class="jlink" data-page="marketplace" onclick="showPage('marketplace')">Local Gems</button>
+      <button class="jlink" data-page="ownerDash" onclick="showPage('ownerDash')">Owner Portal</button>
+      <button class="jlink" data-page="govDash" onclick="showPage('govDash')">Gov Portal</button>
+      <button class="jlink" data-page="adminDash" onclick="showPage('adminDash')">Admin</button>
     </div>
   </div>
 </nav>
@@ -238,10 +240,10 @@
       </div>
     </div>
     <div><h5>Explore</h5><div class="jfooter-links">
-      <a href="#explorer">Smart Explorer</a><a href="#destinations">Destinations</a><a href="#corridor">ETS Corridor</a><a href="#marketplace">Local Gems</a>
+      <a href="#" onclick="showPage('explorer'); return false;">Smart Explorer</a><a href="#" onclick="showPage('destinations'); return false;">Destinations</a><a href="#" onclick="showPage('corridor'); return false;">ETS Corridor</a><a href="#" onclick="showPage('marketplace'); return false;">Local Gems</a>
     </div></div>
     <div><h5>Portals</h5><div class="jfooter-links">
-      <a href="#" id="footVisitor">Visitor</a><a href="#" id="footOwner">Business Owner</a><a href="#" id="footGov">Government</a><a href="#" id="footAdmin">Administrator</a>
+      <a href="#" onclick="showPage('home'); return false;">Visitor</a><a href="#" onclick="showPage('ownerDash'); return false;">Business Owner</a><a href="#" onclick="showPage('govDash'); return false;">Government</a><a href="#" onclick="showPage('adminDash'); return false;">Administrator</a>
     </div></div>
     <div><h5>Tourism Info</h5><div class="jfooter-links">
       <a href="#" onclick="return false;">Tourism Johor</a><a href="#" onclick="return false;">ETS Timetable (KTM)</a><a href="#" onclick="return false;">RTS Link Updates</a><a href="#" onclick="return false;">Travel Advisories</a>
