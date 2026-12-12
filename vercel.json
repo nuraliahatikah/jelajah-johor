@@ -3,6 +3,11 @@
   "buildCommand": "npm run build:all",
   "outputDirectory": "public",
   "cleanUrls": true,
+  "functions": {
+    "api/**/*.ts": {
+      "runtime": "@vercel/node@3"
+    }
+  },
   "rewrites": [
     {
       "source": "/api/(.*)",
