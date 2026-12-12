@@ -32,16 +32,16 @@ export function handleApi(req) {
         const d = store.getDestination(id);
         return d ? ok({ destination: d }) : err(404, 'Destination not found.');
     }
-    /* ---------- public: operators ---------- */
-    if (root === 'operators' && method === 'GET') {
-        return ok({ operators: store.getOperators({ status: 'live' }) });
-    }
+    /* ---------- public: operators (by-id before list) ---------- */
     if (root === 'operators' && id && method === 'GET') {
         const op = store.getOperator(id);
         if (!op)
             return err(404, 'Operator not found.');
         const session = auth(req);
         return ok({ operator: op, reviews: store.getReviews(id), saved: session ? store.isSaved(session.email, id) : false });
+    }
+    if (root === 'operators' && method === 'GET') {
+        return ok({ operators: store.getOperators({ status: 'live' }) });
     }
     // search (public)
     if (root === 'search' && method === 'POST') {

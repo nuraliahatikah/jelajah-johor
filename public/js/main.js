@@ -295,7 +295,14 @@ async function openOperator(id) {
                     ? '<div style="display:flex;gap:8px;margin-top:12px"><select id="rvRating" style="padding:9px;border-radius:10px;border:1px solid var(--j-line)"><option value="5">★★★★★</option><option value="4">★★★★</option><option value="3">★★★</option></select>' +
                         '<input id="rvText" placeholder="Share your experience…" style="flex:1;padding:9px;border-radius:10px;border:1px solid var(--j-line)">' +
                         '<button class="btn-mini ok" id="rvPost">Post</button></div>' +
-                        '<button class="btn-primary" style="margin-top:14px" id="bkBtn">💬 Book via WhatsApp</button>'
+                        '<div style="margin-top:14px">' +
+                        '<div style="font-size:11.5px;font-weight:800;letter-spacing:1.5px;color:var(--muted);margin-bottom:6px">BOOK A SLOT (DEMO)</div>' +
+                        '<div style="display:flex;gap:8px;flex-wrap:wrap" id="bkSlots">' +
+                        '<button class="btn-mini" data-slot="10:00">10:00</button>' +
+                        '<button class="btn-mini" data-slot="12:00">12:00</button>' +
+                        '<button class="btn-mini" data-slot="14:30">14:30</button>' +
+                        '<button class="btn-mini" data-slot="16:00">16:00</button>' +
+                        '</div></div>'
                     : '<div style="font-size:12px;color:var(--muted);margin-top:10px">Sign in to leave a review or book.</div>') +
                 '</div>';
         document.body.appendChild(modal);
@@ -312,14 +319,12 @@ async function openOperator(id) {
                 toast(e.message);
             }
         });
-        modal.querySelector('#bkBtn')?.addEventListener('click', () => {
-            const slot = prompt('Booking time (e.g. 10:00):', '10:00');
-            if (!slot)
-                return;
-            api.addBooking(id, slot, 2, o.priceMin)
-                .then(r => { toast('✅ Booked! ID: ' + r.booking.id); modal.remove(); })
-                .catch((e) => toast(e.message));
-        });
+        modal.querySelectorAll('#bkSlots [data-slot]').forEach(b => b.addEventListener('click', () => {
+            b.textContent = '…';
+            api.addBooking(id, b.dataset.slot, 2, o.priceMin)
+                .then(r => { toast('✅ Booked! ID: ' + r.booking.id + ' at ' + r.booking.time); modal.remove(); })
+                .catch((e) => { toast(e.message); b.textContent = b.dataset.slot; });
+        }));
     }
     catch (e) {
         toast(e.message);
