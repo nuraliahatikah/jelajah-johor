@@ -109,7 +109,7 @@ async function loadDestinations(): Promise<void> {
   const { destinations } = await api.destinations();
   const grid = document.getElementById('destGrid');
   if (!grid) return;
-  const sizes = ['tall', 'wide', 'small', 'small', 'wide', 'tall', 'small', 'small', 'small'];
+  const sizes = ['jdest-tall', 'jdest-wide', 'jdest-small', 'jdest-small', 'jdest-wide', 'jdest-tall', 'jdest-small', 'jdest-small', 'jdest-small'];
   grid.innerHTML = destinations.map((d: any, i: number) =>
     '<article class="jdest ' + sizes[i % sizes.length] + '" data-id="' + d.id + '">' +
     '<div class="jdest-img"><span class="jdest-badge">' + esc(d.badge) + '</span>' +
@@ -446,10 +446,10 @@ async function loadCorridor(): Promise<void> {
       const ops = operatorsByStation[s.id] ?? [];
       return '<g class="cpin" data-st="' + s.id + '">' +
         '<circle cx="' + x + '" cy="' + Y + '" r="9" fill="#fff" stroke="' + (ops.length ? 'var(--j-gold)' : 'var(--j-blue)') + '" stroke-width="3" opacity="' + (ops.length ? 1 : 0.55) + '"/>' +
-        (ops.length ? '<circle cx="' + (x + 13) + '" cy="' + (Y - 13) + '" r="9" fill="var(--j-blue)"/><text x="' + (x + 13) + '" y="' + (Y - 9) + '" text-anchor="middle" fill="#fff" font-size="9.5" font-weight="800">' + ops.length + '</text>' : '') +
-        '<text x="' + x + '" y="' + (Y - 28) + '" text-anchor="middle" font-weight="800" font-size="12.5">' + esc(s.name) + '</text>' +
-        '<text class="sub" x="' + x + '" y="' + (Y - 16) + '" text-anchor="middle">' + (eta && eta.mins > 0 ? fmtMins(eta.mins) + ' · RM ' + eta.fare : 'origin') + '</text>' +
-        '<text class="sub" x="' + x + '" y="' + (Y + 32) + '" text-anchor="middle">' + (ops.length ? ops.length + ' operator' + (ops.length > 1 ? 's' : '') : 'awaiting onboarding') + '</text></g>';
+        (ops.length ? '<circle cx="' + (x + 26) + '" cy="' + (Y - 44) + '" r="9" fill="var(--j-blue)"/><text x="' + (x + 26) + '" y="' + (Y - 40) + '" text-anchor="middle" fill="#fff" font-size="9.5" font-weight="800">' + ops.length + '</text>' : '') +
+        '<text x="' + x + '" y="' + (Y - 50) + '" text-anchor="middle" font-weight="800" font-size="12.5">' + esc(s.name) + '</text>' +
+        '<text class="sub" x="' + x + '" y="' + (Y - 30) + '" text-anchor="middle">' + (eta && eta.mins > 0 ? fmtMins(eta.mins) + ' · RM ' + eta.fare : 'origin') + '</text>' +
+        '<text class="sub" x="' + x + '" y="' + (Y + 34) + '" text-anchor="middle">' + (ops.length ? ops.length + ' operator' + (ops.length > 1 ? 's' : '') : 'awaiting onboarding') + '</text></g>';
     }).join('');
   rail.querySelectorAll<HTMLElement>('.cpin').forEach(pin =>
     pin.addEventListener('click', () => {

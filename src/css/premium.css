@@ -518,3 +518,13 @@ body.night .xqr-name{ color:var(--ink); }
 body.night .jd-name{ color:var(--ink); }
 .jd-blurb{ font-size:12px; line-height:1.55; color:var(--j-muted); margin-bottom:8px; }
 .jd-high{ font-size:11px; color:var(--j-gold); font-weight:700; }
+
+/* footer brand: text must not overlap the logo — flex row with explicit column */
+.jfooter .jbrand{
+  display:flex; flex-direction:row; align-items:center; gap:12px;
+  text-align:left; width:100%;
+}
+.jfooter .jbrand .jbrand-name{ display:block; text-align:left; }
+.jfooter .jbrand .jbrand-name small{ display:block; text-align:left; }
+/* nav: keep tools on one row with links */
+.jnav-inner{ row-gap:8px; }
