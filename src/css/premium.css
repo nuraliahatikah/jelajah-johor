@@ -533,3 +533,19 @@ body.night .jd-name{ color:var(--ink); }
 .dash-view{ display:none; }
 .dash-view.open{ display:block; }
 /* gov dashboards previously relied on section display; keep header visible */
+
+/* station modal: departure countdown spacing + layout polish */
+#stModal .deprow{ display:flex; align-items:center; gap:10px; }
+#stModal .cd{ margin-left:auto; white-space:nowrap; word-spacing:2px; }
+#stModal .dest{ flex:1; }
+/* modal scrolls from top: cap height and center */
+#stModal{ max-height:86vh; overflow-y:auto; width:540px; }
+.ovl{ padding: 24px 18px; }
+#stModal .opdetail, #stModal{ scroll-behavior:smooth; }
+/* departure rows: consistent borders */
+#stModal .deprow{ border-bottom:1px solid var(--j-line); padding:10px 0; }
+#stModal .deprow:last-child{ border-bottom:none; }
+
+/* corridor pin hit-areas: invisible but clickable, keyboard focusable */
+.cpin .pinhit{ pointer-events:all; }
+.cpin:focus{ outline:2px solid var(--j-gold); outline-offset:4px; border-radius:8px; }

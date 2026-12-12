@@ -510,7 +510,8 @@ async function loadCorridor(): Promise<void> {
       const x = X0 + ((s.x - 6) / 89) * (X1 - X0);
       const eta = etaMap.get(s.id);
       const ops = operatorsByStation[s.id] ?? [];
-      return '<g class="cpin" data-st="' + s.id + '">' +
+      return '<g class="cpin" data-st="' + s.id + '" role="button" tabindex="0" aria-label="' + esc(s.name) + ' station">' +
+        '<rect class="pinhit" x="' + (x - 45) + '" y="' + (Y - 60) + '" width="90" height="120" fill="transparent"/>' +
         '<circle cx="' + x + '" cy="' + Y + '" r="9" fill="#fff" stroke="' + (ops.length ? 'var(--j-gold)' : 'var(--j-blue)') + '" stroke-width="3" opacity="' + (ops.length ? 1 : 0.55) + '"/>' +
         (ops.length ? '<circle cx="' + (x + 26) + '" cy="' + (Y - 44) + '" r="9" fill="var(--j-blue)"/><text x="' + (x + 26) + '" y="' + (Y - 40) + '" text-anchor="middle" fill="#fff" font-size="9.5" font-weight="800">' + ops.length + '</text>' : '') +
         '<text x="' + x + '" y="' + (Y - 50) + '" text-anchor="middle" font-weight="800" font-size="12.5">' + esc(s.name) + '</text>' +
