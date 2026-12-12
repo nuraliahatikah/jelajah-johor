@@ -12,10 +12,21 @@
 <div class="progressbar" id="pbar"></div>
 <div class="aura"></div><div class="grain"></div><div class="batik"></div>
 
-<div class="wrap">
-  <header>
-    <div class="nav">
-      <div class="brand"><div class="crown">👑</div> Jelajah Johor <span class="tag" data-i18n="brandTag">· <b>Jelajah Seluruh Johor</b></span></div>
+<nav class="jnav">
+  <div class="jnav-inner">
+    <a class="jbrand" href="#top">
+      <span class="jbrand-logo">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M4 20h16M6 20V11a6 6 0 0 1 12 0v9" stroke="#C6A15B" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="5" r="2.2" fill="#C6A15B"/><path d="M8.5 15.5h7M9.5 12.5h5" stroke="#F8F6F0" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </span>
+      <span class="jbrand-name">Jelajah Johor<small>Tourism · Heritage · Discovery</small></span>
+    </a>
+    <div class="jlinks">
+      <button class="jlink" onclick="document.getElementById('plan')?.scrollIntoView({behavior:'smooth'})" data-i18n="navPlan">Plan</button>
+      <button class="jlink" onclick="document.getElementById('destinations')?.scrollIntoView({behavior:'smooth'})" data-i18n="navDest">Destinations</button>
+      <button class="jlink" onclick="document.getElementById('heritage')?.scrollIntoView({behavior:'smooth'})" data-i18n="navHeritage">Heritage</button>
+      <button class="jlink" onclick="document.getElementById('sec-ops')?.scrollIntoView({behavior:'smooth'})" data-i18n="navMarket">Marketplace</button>
+    </div>
+    <div class="jnav-tools">
       <button class="lang" id="themeBtn" onclick="toggleTheme()" title="Dark / Light mode">🌙</button>
       <button class="lang" id="langBtn" onclick="toggleLang()">🌐 EN</button>
       <div class="roles" id="roles">
@@ -24,7 +35,82 @@
         <button class="rolebtn" onclick="guardRole('biz', this)">🏪 <span data-i18n="roleBiz">Business</span></button>
       </div>
       <button class="lang" id="userBtn" onclick="showLogin()" data-i18n="navLogin">Login</button>
+      <button class="jburger" aria-label="Menu"><span></span><span></span><span></span></button>
     </div>
+    <div class="jmobile">
+      <button class="jlink" onclick="document.getElementById('plan')?.scrollIntoView({behavior:'smooth'})" data-i18n="navPlan">Plan</button>
+      <button class="jlink" onclick="document.getElementById('destinations')?.scrollIntoView({behavior:'smooth'})" data-i18n="navDest">Destinations</button>
+      <button class="jlink" onclick="document.getElementById('heritage')?.scrollIntoView({behavior:'smooth'})" data-i18n="navHeritage">Heritage</button>
+      <button class="jlink" onclick="document.getElementById('sec-ops')?.scrollIntoView({behavior:'smooth'})" data-i18n="navMarket">Marketplace</button>
+    </div>
+  </div>
+</nav>
+
+
+<!-- ================= HERO ================= -->
+<section class="jhero" id="top">
+  <div class="jhero-img" style="background-image:url('https://images.unsplash.com/photo-1552465011-b4e21bf6e79a?auto=format&fit=crop&w=1920&q=80')"></div>
+  <div class="jhero-content">
+    <span class="jhero-kicker" data-i18n="heroKicker">Discover Johor · Where Heritage Meets Modern Exploration</span>
+    <h1 data-i18n="heroH1">Discover the <em>Beauty</em><br>of Johor</h1>
+    <p data-i18n="heroP">Explore breathtaking destinations, rich heritage, unforgettable experiences and hidden gems across Johor.</p>
+    <div class="jhero-ctas">
+      <button class="jbtn jbtn-gold" onclick="document.getElementById('destinations')?.scrollIntoView({behavior:'smooth'})" data-i18n="ctaExplore">Explore Destinations</button>
+      <button class="jbtn jbtn-ghost" onclick="document.getElementById('plan')?.scrollIntoView({behavior:'smooth'})" data-i18n="ctaDiscover">Discover Johor</button>
+    </div>
+    <div class="jhero-stats" id="heroStats"></div>
+  </div>
+</section>
+
+<!-- ================= DESTINATIONS ================= -->
+<section class="jsec" id="destinations">
+  <div class="jsec-head">
+    <span class="jkicker" data-i18n="destKicker">Featured Destinations</span>
+    <h2 class="jsec-title" data-i18n="destTitle">Iconic Johor, beautifully curated</h2>
+    <p class="jsec-desc" data-i18n="destDesc">From royal mosques to island archipelagos — explore the destinations that define Johor, curated for every kind of traveller.</p>
+  </div>
+  <div class="jdest-grid" id="destGrid"></div>
+</section>
+
+<!-- ================= CATEGORIES ================= -->
+<section class="jsec" id="plan">
+  <div class="jsec-head center">
+    <span class="jkicker" data-i18n="catKicker">Explore Johor by Category</span>
+    <h2 class="jsec-title" data-i18n="catTitle">What kind of traveller are you?</h2>
+    <p class="jsec-desc" data-i18n="catDesc">Tap a category to instantly filter verified local experiences across the ETS line.</p>
+  </div>
+  <div class="jcat-grid" id="catGrid"></div>
+</section>
+
+<!-- ================= HERITAGE ================= -->
+<section class="jsec" id="heritage">
+  <div class="jheritage jrv">
+    <div class="jheritage-img">
+      <img src="https://images.unsplash.com/photo-1564501049412-61c2a3083791?auto=format&fit=crop&w=1200&q=80" alt="Sultan Abu Bakar State Mosque, Johor Bahru" loading="lazy">
+    </div>
+    <div class="jheritage-body">
+      <span class="jkicker" data-i18n="herKicker">Royal Heritage</span>
+      <h3 data-i18n="herTitle">A kingdom of culture,<br>crown and craftsmanship</h3>
+      <p data-i18n="herP1">Johor's story is written in palaces and mosques, in the Victorian-Moorish domes of Sultan Abu Bakar, and in the batik canting of village workshops. The state's royal lineage shaped modern Malaysia's constitution itself.</p>
+      <p data-i18n="herP2">Jelajah Johor connects you to this living heritage — verified homestays, craft masters and heritage walks that big platforms never list.</p>
+      <div class="jheritage-facts" id="heritageFacts"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= HIDDEN GEMS ================= -->
+<section class="jsec" id="gems">
+  <div class="jsec-head">
+    <span class="jkicker" data-i18n="gemKicker">Hidden Gems</span>
+    <h2 class="jsec-title" data-i18n="gemTitle">The places big platforms miss</h2>
+    <p class="jsec-desc" data-i18n="gemDesc">Small operators along the ETS line — verified by local councils, booked free via WhatsApp, at 0% commission.</p>
+  </div>
+  <div class="jgems" id="gemGrid"></div>
+</section>
+
+<div class="wrap">
+  <header>
+    <div class="h-badge"><span class="pulse"></span> PROBLEM STATEMENT 4 · TOURISM, HOSPITALITY &amp; MICE</div>
     <div class="h-badge"><span class="pulse"></span> PROBLEM STATEMENT 4 · TOURISM, HOSPITALITY &amp; MICE</div>
     <h1 data-i18n="heroTitle">Johor doesn't end<br>where the city <span class="grad">does.</span></h1>
     <p class="sub" data-i18n="heroSub">Dari Johor Bahru hingga Gemas — <b style="color:var(--gold)">Jelajah Seluruh Johor</b>. The first AI journey designer built around <b style="color:var(--gold)">dwell time</b>, turning free hours between ETS rides, hospital visits and meetings into real spending at verified small operators along the line.</p>
@@ -398,9 +484,52 @@
     </div>
   </section>
 
-  <footer>
-    <b>Jelajah Johor</b> · Johor Innovation Challenge — Problem Statement 4: Connecting visitors in Johor<br>
-    Discover Johor by dwell time, not destination.
+  <footer class="jfooter">
+    <div class="jfooter-inner">
+      <div>
+        <a class="jbrand" href="#top">
+          <span class="jbrand-logo"><svg viewBox="0 0 24 24" fill="none"><path d="M4 20h16M6 20V11a6 6 0 0 1 12 0v9" stroke="#C6A15B" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="5" r="2.2" fill="#C6A15B"/></svg></span>
+          <span class="jbrand-name">Jelajah Johor<small>Tourism · Heritage · Discovery</small></span>
+        </a>
+        <p class="jfooter-about" data-i18n="footAbout">The official-feel companion for exploring Johor — AI journey planning around your real free time, routing every ringgit to verified small operators along the ETS line.</p>
+        <div class="jfooter-social">
+          <a href="#" aria-label="Facebook">f</a>
+          <a href="#" aria-label="Instagram">◎</a>
+          <a href="#" aria-label="X">✕</a>
+          <a href="#" aria-label="YouTube">▶</a>
+        </div>
+      </div>
+      <div>
+        <h5 data-i18n="footExplore">Explore</h5>
+        <div class="jfooter-links">
+          <a href="#destinations">Destinations</a>
+          <a href="#heritage">Heritage</a>
+          <a href="#gems">Hidden Gems</a>
+          <a href="#sec-ops">Marketplace</a>
+        </div>
+      </div>
+      <div>
+        <h5 data-i18n="footRoles">Portals</h5>
+        <div class="jfooter-links">
+          <a href="#" onclick="setRole('public'); return false;" data-i18n="rolePublic">Public</a>
+          <a href="#" onclick="guardRole('gov'); return false;" data-i18n="roleGov">Government</a>
+          <a href="#" onclick="guardRole('biz'); return false;" data-i18n="roleBiz">Business</a>
+        </div>
+      </div>
+      <div>
+        <h5 data-i18n="footInfo">Tourism Info</h5>
+        <div class="jfooter-links">
+          <a href="#" onclick="return false;">Tourism Johor</a>
+          <a href="#" onclick="return false;">ETS Timetable (KTM)</a>
+          <a href="#" onclick="return false;">RTS Link Updates</a>
+          <a href="#" onclick="return false;">Travel Advisories</a>
+        </div>
+      </div>
+    </div>
+    <div class="jfooter-base">
+      <span>© 2026 Jelajah Johor — Johor Innovation Challenge · Problem Statement 4</span>
+      <span data-i18n="footTag">Discover Johor by dwell time, not destination.</span>
+    </div>
   </footer>
 </div>
 

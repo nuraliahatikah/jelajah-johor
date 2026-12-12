@@ -5,6 +5,7 @@ import { initTheme, toggleTheme, initLang, toggleLang } from './ui/state.js';
 import { countUp, initReveal, initProgressBar } from './ui/dom.js';
 import { bootConcierge, initDeps, initFeed, renderPassport, renderGov, renderBiz, simImpact } from './ui/features.js';
 import { buildRailMap, startTrainIdle } from './ui/railmap.js';
+import { bootPremium } from './ui/premium.js';
 import { renderOperators } from './ui/app.js';
 import './ui/app.js';
 
@@ -29,6 +30,9 @@ function boot(): void {
   // seamless heritage ticker
   const jt = document.getElementById('jtrack');
   if (jt) jt.innerHTML += jt.innerHTML;
+
+  // premium homepage
+  bootPremium();
 
   // dynamic sections
   buildRailMap();
