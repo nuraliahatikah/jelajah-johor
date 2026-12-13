@@ -59,8 +59,24 @@ function departureAnswer(station: any): string {
 function operatorAnswer(station: any | null, cat: string | null): string {
   let list = opsCache;
   if (cat) list = list.filter(o => o.category === cat);
-  if (station) list = list.filter(o => o.stationId === station.id);
+  if (station) {
+    const byStation = list.filter(o => o.stationId === station.id);
+    // if the category filter empties this station, show all operators there instead
+    list = byStation.length ? byStation : opsCache.filter(o => o.stationId === station.id);
+  }
   if (!list.length) {
+    const broad = opsCache.filter(o => (station && o.stationId === station.id) || (!station && cat && o.category === cat));
+    if (broad.length) {
+      const lines = broad.slice(0, 4).map(o =>
+        `• ${o.name} — ${o.category}, RM ${o.priceMin}–${o.priceMax}, ${o.rating ? o.rating + '★' : 'new'} (${o.district})`);
+      const intro = lang === 'bm'
+        ? `Tiada ${cat ?? ''} khusus di sana, tetapi ini pengendali berhampiran:`
+        : `No exact ${cat ?? ''} matches there, but nearby verified operators:`;
+      const cta = lang === 'bm'
+        ? 'Buka **Mutiara Tempatan** untuk profil penuh.'
+        : 'Open **Local Gems** for full profiles and WhatsApp booking.';
+      return `${intro}\n\n${lines.join('\n')}\n\n${cta}`;
+    }
     return lang === 'bm'
       ? 'Tiada pengendali disahkan dalam tapisan itu lagi — pengendali baharu ditambah sebaik sahaja majlis daerah mengesahkan mereka. Cuba stesen atau minat lain!'
       : 'No verified operators in that filter yet — new ones are added as councils verify them. Try another station or interest!';
@@ -108,6 +124,123 @@ function aboutAnswer(): string {
   }
   return `Jelajah Johor is a tourism innovation platform for the **Johor Innovation Challenge 2026, Problem Statement 4** — helping visitors discover leisure and educational activities along the ETS line, focused on small and medium operators.\n\nSignature features: Smart Free-Time Explorer, ETS Corridor, Local Gems Marketplace, this AI assistant, and three portals (Owner, Government, Admin). All data is labelled demo data.`;
 }
+
+
+/* ---------- district knowledge: things to do per district ---------- */
+const DISTRICT_INFO: Record<string, { en: string; bm: string }> = {
+  'segamat': {
+    en: `🌙 Things to do in Segamat:
+• **Durian Orchard Trail** — taste Musang King straight from the tree (Nov–Feb season) with farmer En. Zul
+• **Ulu Endau Homestay & Batik** — hands-on batik canting with village host Ibu Ros + kampung lunch
+• **Mak Long Kuih** — traditional onde-onde, kuih lapis and bahulu in Jementah
+
+Segamat is ~4h from JB Sentral by ETS (RM 55). Best as an overnight trip — the verified Ulu Endau Homestay (RM 45–90) makes a great base.`,
+    bm: `🌙 Aktiviti di Segamat:
+• **Ladang Durian Segamat** — rasa Musang King terus dari pokok (musim Nov–Feb) bersama En. Zul
+• **Homestay & Batik Ulu Endau** — batik canting bersama Ibu Ros + makan kampung
+• **Mak Long Kuih** — onde-onde, kuih lapis dan bahulu tradisional di Jementah
+
+Segamat ~4h dari JB Sentral dengan ETS (RM 55). Sesuai sebagai percutian semalaman — Homestay Ulu Endau disahkan (RM 45–90) menjadi asas yang bagus.`,
+  },
+  'kluang': {
+    en: `☕ Things to do in Kluang:
+• **Kluang Rail Coffee (Original)** — the 1938 floor-seated coffee ritual, 200 m from the ETS platform
+• **Warung Kak Pah** — the signature Lakam fish-head dish
+• **Zenxin Organic Park** — organic farm walks and vegetable picking
+• **UK Farm** — one of Malaysia's largest sheep/goat farms
+
+Kluang is ~1h 35m from JB Sentral by ETS (RM 25) — perfect for a half-day or full-day escape.`,
+    bm: `☕ Aktiviti di Kluang:
+• **Kluang Rail Coffee (Asal)** — ritual kopi duduk lantai sejak 1938, 200 m dari platform ETS
+• **Warung Kak Pah** — hidangan Lakam kepala ikan signature
+• **Taman Organik Zenxin** — jalan ladang organik dan petik sayur
+• **UK Farm** — ladang kambing antara terbesar di Malaysia
+
+Kluang ~1j 35m dari JB Sentral dengan ETS (RM 25) — sesuai untuk pelan separuh hari atau sehari penuh.`,
+  },
+  'kulai': {
+    en: `🌿 Things to do in Kulai:
+• **Gunung Pulai Fruit Farm Loop** — gentle 4 km orchard and waterfall trail with station pickup by local guide Ahmad
+• **Fruit tasting** — seasonal durian, rambutan and jungle produce
+
+Kulai is ~50 min from JB Sentral by ETS (RM 16) — ideal for a morning half-day trip.`,
+    bm: `🌿 Aktiviti di Kulai:
+• **Litar Ladang Buah Gunung Pulai** — litar ladang dan air terjun 4 km dengan pengambilan di stesen oleh pemandu Ahmad
+• **Rasa buah** — durian, rambutan dan hasil hutan ikut musim
+
+Kulai ~50 min dari JB Sentral dengan ETS (RM 16) — sesuai untuk percutian separuh hari pagi.`,
+  },
+  'muar': {
+    en: `👑 Things to do in Muar:
+• **Bandar Maharani Heritage Walk** — pre-war shophouses ending at riverside otak-otak stalls
+• **Firefly Cruise Co-op** — evening firefly boat rides at Sungai Sarang Buaya
+• **Food trail** — Muar otak-otak and the famous bandung drink
+
+Muar is ~3h 10m from JB Sentral by ETS (RM 45) — great as an overnight trip with the heritage walk + firefly cruise combo.`,
+    bm: `👑 Aktiviti di Muar:
+• **Jalan Warisan Bandar Maharani** — rumah kedai praperang berakhir di gerai otak-otak tepi sungai
+• **Pertubuhan Cruise Kunang-Kunang** — perahu malam kunang-kunang di Sungai Sarang Buaya
+• **Jelajah makanan** — otak-otak Muar dan minuman bandung terkenal
+
+Muar ~3j 10m dari JB Sentral dengan ETS (RM 45) — bagus sebagai percutian semalaman dengan kombinasi jalan warisan + cruise kunang-kunang.`,
+  },
+  'batu pahat': {
+    en: `🌅 Things to do in Batu Pahat:
+• **Pantai Minyak Beku** — the legendary rock well on the coast
+• **Hj. Imran River Cruise** — sunset cruise with village storytelling
+• **Busout cafe street** — local cafe culture
+
+Batu Pahat is ~2h 25m from JB Sentral by ETS (RM 36). Operators here are newly onboarding — check the Local Gems page.`,
+    bm: `🌅 Aktiviti di Batu Pahat:
+• **Pantai Minyak Beku** — telaga batu legenda di pesisir
+• **Cruise Sungai Hj. Imran** — cruise matahari terbenam dengan cerita kampung
+• **Jalan kafe Busout** — budaya kafe tempatan
+
+Batu Pahat ~2j 25m dari JB Sentral dengan ETS (RM 36). Pengendali di sini baharu menyertai — semak halaman Mutiara Tempatan.`,
+  },
+  'johor bahru': {
+    en: `🏙 Things to do in Johor Bahru:
+• **LEGOLAND Malaysia** — 7 themed lands + water park
+• **Sultan Abu Bakar State Mosque** — Victorian-Moorish icon
+• **Jalan Tan Hiok Nee heritage street** — shophouses, cafes, street art
+• **Night street food** — JB's famous late-night eats
+• **Duty-free ZON** for shopping
+
+All reachable from JB Sentral — the RTS Link to Singapore opens 2027.`,
+    bm: `🏙 Aktiviti di Johor Bahru:
+• **LEGOLAND Malaysia** — 7 tema tanah + taman air
+• **Masjid Negeri Sultan Abu Bakar** — ikon Victorian-Moorish
+• **Jalan Tan Hiok Nee** — rumah kedai, kafe, seni jalanan
+• **Makanan malam** — makanan malam JB yang terkenal
+• **ZON bebas cukai** untuk membeli-belah
+
+Semua boleh diakses dari JB Sentral — RTS Link ke Singapura dibuka 2027.`,
+  },
+  'kota tinggi': {
+    en: `💧 Things to do in Kota Tinggi:
+• **Kota Tinggi Waterfalls** — Lombong Falls riverside picnic park
+• **Desaru Coast** — 17 km beach + adventure waterpark (via Kota Tinggi)
+
+No ETS station — drive ~50 km from JB Sentral, or combine with a Kluang/Kulai ETS trip plus onward taxi.`,
+    bm: `💧 Aktiviti di Kota Tinggi:
+• **Air Terjun Kota Tinggi** — taman piknik sungai Lombong Falls
+• **Desaru Coast** — pantai 17 km + taman air pengembaraan (melalui Kota Tinggi)
+
+Tiada stesen ETS — pandu ~50 km dari JB Sentral, atau gabungkan perjalanan ETS Kluang/Kulai plus teksi seterusnya.`,
+  },
+  'mersing': {
+    en: `🏝 Things to do in Mersing:
+• **Pulau Rawa & Pulau Aur** — white-sand coves and coral snorkelling
+• **Island hopping** — Johor Marine Park islands
+
+No ETS station — drive/bus ~3–4 h from JB. Ferry season Mar–Oct.`,
+    bm: `🏝 Aktiviti di Mersing:
+• **Pulau Rawa & Pulau Aur** — teluki pasir putih dan snorkel karang
+• **Pulau-pulau berhampiran** — pulau Taman Laut Johor
+
+Tiada stesen ETS — pandu/bas ~3-4 j dari JB. Musim ferri Mac-Okt.`,
+  },
+};
 
 /* ---------- general Johor / travel knowledge ---------- */
 
@@ -162,6 +295,15 @@ function districtHit(q: string): boolean {
 
 function answer(qRaw: string): string {
   const q = qRaw.toLowerCase().trim();
+  (window as any).__dbg = { q, opsLen: opsCache.length, stLen: stationsCache.length };
+  try {
+    return answerInner(q);
+  } catch (e: any) {
+    return '⚠ Debug: ' + (e?.message ?? String(e));
+  }
+}
+
+function answerInner(q: string): string {
 
   /* language switch */
   if (/^(bm|bahasa melayu|malay|guna bm|tukar bm|switch bm)/.test(q)) { lang = 'bm'; return GREETINGS.bm; }
@@ -200,21 +342,15 @@ function answer(qRaw: string): string {
     if (st) return departureAnswer(st);
   }
 
-  /* operators / food / activities near a place (only when asking for places, not general info) */
-  const wantsGeneral = /weather|cuaca|currency|money|ringgit|best time|language|bahasa|safety|keselamatan|pack|bawa|rts|medical|hospital|getting around|transport|pengangkutan|what time.*(visit)|musim|season/.test(q);
-  const cat = wantsGeneral ? null
-    : /food|eat|restaurant|lakam|coffee|durian|kuih|makan|sedap/.test(q) ? 'Food'
-    : /nature|waterfall|park|farm|hike|alam|adventure/.test(q) ? 'Nature'
-    : /culture|heritage|batik|homestay|craft|warisan|mosque/.test(q) ? 'Culture'
-    : /family|kid|firefly|legoland|kanak/.test(q) ? 'Family' : null;
-  const opTrigger = /operator|pengendali|recommend|suggest|where can i (eat|visit|go)|dekat stesen|near.*station|makan dekat|eat near/.test(q);
-  if (!wantsGeneral && (cat || opTrigger || districtHit(q))) {
-    const st = findStation(q);
-    const district = opsCache.find(o => q.includes(o.district.toLowerCase()));
-    return operatorAnswer(st ?? (district ? { id: '', name: district.district } : null) ?? null, cat);
+  /* district "what to do" questions — e.g. "best to do in segamat" */
+  const districtKeys = ['segamat', 'kluang', 'kulai', 'muar', 'batu pahat', 'johor bahru', 'kota tinggi', 'mersing'];
+  const dHit = districtKeys.find(d => q.includes(d));
+  if (dHit && /do|best|visit|see|activity|aktiviti|explor| things|recommend|suggest|apa/.test(q)) {
+    const key = dHit === 'johor bahru' ? 'johor bahru' : dHit;
+    const info = DISTRICT_INFO[key];
+    if (info) return info[lang];
   }
 
-  /* destinations — use full API detail when matched */
   const destKeys: Array<[string, string]> = [
     ['legoland', 'LEGOLAND Malaysia'], ['desaru', 'Desaru Coast'],
     ['kota tinggi', 'Kota Tinggi Waterfalls'], ['mersing', 'Mersing Islands'],
@@ -226,14 +362,63 @@ function answer(qRaw: string): string {
   ];
   const hit = destKeys.find(([key]) => q.includes(key));
   if (hit) {
-    const detail = (async () => null) as unknown as any; // detail loaded below
-    void detail;
-  }
-  // destinations handled synchronously from cached API list in main page data:
-  if (hit) return destinationAnswer(hit[1], null);
+    const DETAILS: Record<string, { desc: string; history: string; access: string; entry: string }> = {
+      'LEGOLAND Malaysia': { desc: "Asia's first LEGOLAND — seven themed lands, 70+ rides and a water park.", history: 'Opened 15 September 2012 as the first LEGOLAND in Asia, part of the MEDINI Iskandar development.', access: '15 km / 25 min drive from JB Sentral', entry: 'From RM 199 · Daily 10:00-18:00' },
+      'Desaru Coast': { desc: 'Premium 17 km beachfront with resorts and an adventure waterpark.', history: 'Opened in stages from 2019 under Malaysia’s tourism corridor plans.', access: '~90 km from JB Sentral — drive via Kota Tinggi or Desaru shuttle', entry: 'Beach free · Waterpark from RM 95' },
+      'Kota Tinggi Waterfalls': { desc: "The legendary Lombong Falls — Johor's classic riverside escape.", history: 'A riverside recreation park since the early 20th century.', access: '~50 km from JB Sentral — car/taxi via Jalan Kota Tinggi', entry: 'Small park fee · Daily 08:00-18:00' },
+      'Mersing Islands': { desc: 'Gateway to turquoise islands and coral reefs.', history: 'Fishing/ferry town for decades — jetty departs for Johor Marine Park islands protected since the 1990s.', access: 'Drive/bus 3-4 h from JB — no ETS station', entry: 'Marine-park fee per island · Ferries Mar-Oct' },
+      'Gunung Ledang': { desc: 'Myth-shrouded Mount Ophir with mossy forest and summit views.', history: 'Central to the Puteri Gunung Ledang legend; national park since 2001.', access: 'Drive via Tangkak (~2 h from JB)', entry: 'Permit RM 5-15 · guide compulsory for summit' },
+      'Endau-Rompin National Park': { desc: 'A 250-million-year-old rainforest with hornbills and jungle rivers.', history: 'Gazetted 1993; protects one of the last lowland forest blocks.', access: 'Drive via Kahang + 4WD (~3 h from Kluang)', entry: 'Permit + guide · packages from RM 150' },
+      'Sultan Abu Bakar State Mosque': { desc: 'Victorian-Moorish architecture overlooking the strait.', history: 'Commissioned by Sultan Abu Bakar, built 1892-1900 by Tuan Haji Mohamed Arif; National Heritage-listed.', access: '5 km / 10 min drive from JB Sentral', entry: 'Free (dress code) · outside prayer sessions' },
+      'Johor Bahru City': { desc: 'Heritage shophouses, rooftop dining and the Causeway buzz.', history: 'Founded 1855 as Iskandar Puteri, renamed by Sultan Abu Bakar; grew with the 1923 Causeway and today the RTS Link.', access: 'Walkable from JB Sentral', entry: 'Free to explore' },
+      'Kluang Rail Coffee': { desc: 'The 1938 floor-seated coffee ritual beside the tracks.', history: 'Opened 1938 by the Hainanese Lim family as trains stopped at Kluang station.', access: '200 m walk from Kluang ETS station', entry: 'RM 8-15 per set · from ~07:30' },
+    };
+    const d = DETAILS[hit[1]];
+    if (d) {
+      if (lang === 'bm') {
+        return `🏛 ${hit[1]}
 
-  /* general Johor knowledge */
-  for (const [key, val] of Object.entries(JOHOR_INFO)) {
+${d.desc}
+
+📜 Sejarah: ${d.history}
+
+🚗 Cara ke sana: ${d.access}
+🎟 Kemasukan: ${d.entry}
+
+Lihat kad penuh di halaman **Terokai Johor**.`;
+      }
+      return `🏛 ${hit[1]}
+
+${d.desc}
+
+📜 History: ${d.history}
+
+🚗 Getting there: ${d.access}
+🎟 Entry & hours: ${d.entry}
+
+See the full card on the **Explore Johor** page.`;
+    }
+    return destinationAnswer(hit[1], null);
+
+  /* operators / food / activities near a place */
+  const wantsGeneral = /weather|cuaca|currency|money|ringgit|best time|language|bahasa|safety|keselamatan|pack|bawa|rts|medical|hospital|getting around|transport|pengangkutan|musim|season/.test(q);
+  const cat = wantsGeneral ? null
+    : /food|eat|restaurant|lakam|coffee|durian|kuih|makan|sedap/.test(q) ? 'Food'
+    : /nature|waterfall|park|farm|hike|alam|adventure/.test(q) ? 'Nature'
+    : /culture|heritage|batik|homestay|craft|warisan|mosque/.test(q) ? 'Culture'
+    : /family|kid|firefly|legoland|kanak/.test(q) ? 'Family' : null;
+  const opTrigger = /operator|pengendali|recommend|suggest|where (can i|to) (eat|visit|go|stay)|dekat stesen|near.*station|makan dekat|eat near|to eat in/.test(q);
+  if (!wantsGeneral && (cat || opTrigger || districtHit(q))) {
+    const st = findStation(q);
+    const district = opsCache.find(o => q.includes(o.district.toLowerCase()));
+    return operatorAnswer(st ?? (district ? { id: '', name: district.district } : null) ?? null, cat);
+  }
+
+  }
+
+  /* general Johor knowledge — but only when no specific place is asked about */
+  const placeMentioned = findStation(q) || opsCache.some(o => q.includes(o.district.toLowerCase()));
+  if (!placeMentioned) for (const [key, val] of Object.entries(JOHOR_INFO)) {
     const triggers: Record<string, RegExp> = {
       currency: /currency|money|ringgit|rm |dollar|mata wang|tunai|cash|wallet/,
       weather: /weather|cuaca|rain|hujan|temperature|suhu|monsoon|monsun|hot|panas/,
@@ -265,6 +450,38 @@ function answer(qRaw: string): string {
     return lang === 'bm'
       ? 'Johor ialah negeri paling selatan Malaysia — hab pelancongan perubatan, gerbang ke Singapura, dan kini boleh diterokai melalui laluan ETS.\n\nSorotan: LEGOLAND, Desaru Coast, Air Terjun Kota Tinggi, Pulau Mersing, Gunung Ledang, Masjid Sultan Abu Bakar, dan permata tersembunyi seperti Kluang Rail Coffee.\n\nTanya saya tentang stesen, tambang, pengendali atau destinasi — atau gunakan **Pelayar Masa Lapang Pintar** untuk pelan lengkap!'
       : 'Johor is Malaysia\'s southernmost state — a medical tourism hub, gateway to Singapore, and now explorable via the ETS line.\n\nHighlights: LEGOLAND, Desaru Coast, Kota Tinggi Waterfalls, Mersing Islands, Gunung Ledang, Sultan Abu Bakar Mosque, and hidden gems like Kluang Rail Coffee.\n\nAsk me about stations, fares, operators or destinations — or use the **Smart Free-Time Explorer** for a complete plan!';
+  }
+
+  /* open knowledge: score all KB entries by keyword overlap, return best match */
+  const words = q.split(/\s+/).filter(w => w.length > 3 &&
+    !['what', 'when', 'where', 'how', 'the', 'and', 'for', 'with', 'can', 'you', 'this', 'that', 'are', 'about', 'tell', 'best', 'there'].includes(w));
+  if (words.length) {
+    let best: { score: number; text: string } | null = null;
+    const score = (text: string): number => {
+      const low = text.toLowerCase();
+      return words.reduce((sum, w) => {
+        // word-boundary match only — prevents 'pack' matching 'compact' etc.
+        const re = new RegExp('\\b' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b');
+        return sum + (re.test(low) ? 1 : 0);
+      }, 0);
+    };
+    for (const [, v] of Object.entries(DISTRICT_INFO)) {
+      const sc = score(v[lang]);
+      if (!best || sc > best.score) best = { score: sc, text: v[lang] };
+    }
+    for (const [, v] of Object.entries(JOHOR_INFO)) {
+      const sc = score(v[lang]);
+      if (!best || sc > best.score) best = { score: sc, text: v[lang] };
+    }
+    for (const o of opsCache) {
+      const sc = score(o.name + ' ' + o.description + ' ' + o.category);
+      if (sc > 0 && (!best || sc > best.score)) {
+        best = { score: sc, text: lang === 'bm'
+          ? `Mungkin ini yang anda maksudkan:\n\n• ${o.name} — ${o.category}, RM ${o.priceMin}-${o.priceMax}, ${o.district}\n\nBuka **Mutiara Tempatan** untuk butiran penuh.`
+          : `Maybe this is what you mean:\n\n• ${o.name} — ${o.category}, RM ${o.priceMin}-${o.priceMax}, ${o.district}\n\nSee **Local Gems** for full details.` };
+      }
+    }
+    if (best && best.score > 0) return best.text;
   }
 
   /* final fallback: still helpful, direct */
@@ -309,11 +526,12 @@ export function initChatbot(): void {
     body.scrollTop = body.scrollHeight;
   };
 
-  const send = (): void => {
+  const send = async (): Promise<void> => {
     const text = input.value.trim();
     if (!text) return;
     add('user', text);
     input.value = '';
+    await refreshData();
     setTimeout(() => add('bot', answer(text)), 450);
   };
 
