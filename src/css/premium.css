@@ -664,3 +664,12 @@ body.night .jj-chat-input{ background:var(--card); border-color:var(--line); }
 .notif.unread{ border-left:3px solid var(--j-gold); }
 .notif.read{ opacity:.6; }
 .notif small{ color:var(--muted); font-size:10.5px; display:block; margin-top:4px; }
+
+/* portal layout: section with sidebar becomes a flex row */
+.jsec:has(.portal-sidebar), section:has(.portal-sidebar){
+  display:flex; flex-direction:row; align-items:flex-start;
+  max-width:100%; padding:0; gap:0;
+}
+.jsec:has(.portal-sidebar) .portal-sidebar, section:has(.portal-sidebar) .portal-sidebar{
+  min-height:100%;
+}

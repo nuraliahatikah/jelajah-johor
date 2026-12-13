@@ -85,6 +85,14 @@ function showPage(id, updateHash = true) {
         else
             el.classList.remove('open');
     }
+    // inside a dash, open the Overview view by default so content is never blank
+    if (isDash) {
+        const prefix = id === 'ownerDash' ? 'own' : id === 'govDash' ? 'gov' : 'adm';
+        document.querySelectorAll('.portal-view').forEach(v => v.classList.toggle('open', v.id.startsWith(prefix) && v.id.includes('Overview')));
+        const crumb = document.getElementById(prefix + 'Crumb') ?? (id === 'ownerDash' ? document.getElementById('ownerCrumb') : id === 'govDash' ? document.getElementById('govCrumb') : document.getElementById('adminCrumb'));
+        if (crumb)
+            crumb.textContent = 'Overview';
+    }
     // hero only on home
     const hero = document.querySelector('.jhero');
     if (hero)
@@ -730,8 +738,17 @@ async function boot() {
     initNav();
     initChatbot();
     bindAuth();
-    await initSession();
+    const sessionUser = await initSession();
     paintSession();
+    // restore portal data after refresh so views are never empty
+    if (sessionUser) {
+        if (sessionUser.role === 'owner')
+            void loadOwnerPortal();
+        else if (sessionUser.role === 'gov')
+            void loadGovPortal();
+        else if (sessionUser.role === 'admin')
+            void loadAdminPortal();
+    }
     await Promise.all([
         loadHero(), loadDestinations(), loadDistricts(), loadCorridor(), initExplorer(),
     ]);
