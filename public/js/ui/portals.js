@@ -3,6 +3,7 @@
 import { api } from '../lib/api.js';
 import { hasRole, getUser } from '../lib/session.js';
 import { esc, toast } from './dom.js';
+import { renderOwnAnalytics, renderOwnProfile, renderGovDistricts, renderGovCorridor, renderGovProgrammes, renderGovProfile, renderAdmGovAccounts, renderAdmSettings, renderAdmAnalytics, renderAdmProfile } from './portal-pages.js';
 const $ = (id) => {
     const n = document.getElementById(id);
     if (!n)
@@ -181,6 +182,15 @@ export function buildPortalShell(role) {
                     crumb.textContent = nav.find(n => n[0] === view)?.[1] ?? '';
                 if (view === 'ownNotif' || view === 'govNotif' || view === 'admNotif')
                     window.loadNotifications?.();
+                // pages rendered on demand from live API data
+                const renders = {
+                    ownAnalytics: renderOwnAnalytics, ownProfile: renderOwnProfile,
+                    govDistricts: renderGovDistricts, govCorridor: renderGovCorridor,
+                    govProgrammes: renderGovProgrammes, govProfile: renderGovProfile,
+                    admGovAccounts: renderAdmGovAccounts, admSettings: renderAdmSettings,
+                    admAnalytics: renderAdmAnalytics, admProfile: renderAdmProfile,
+                };
+                renders[view]?.();
                 host.classList.remove('sidebar-open');
                 scrim.classList.remove('show');
             });
@@ -218,6 +228,10 @@ export async function loadOwnerPortal() {
         const ov = document.getElementById('ownOverview');
         if (ov) {
             ov.innerHTML = `
+      <div class="panel" style="border-left:3px solid var(--j-gold);margin-bottom:14px">
+        <b style="font-size:13px">🧪 Demonstration owner account</b>
+        <p style="font-size:12.5px;color:var(--muted);margin:4px 0 0">Business profiles are compiled from publicly available sources (source URL and check date shown on each listing). These accounts are for testing only and are not authorised representatives of the real businesses. Bookings, reviews and revenue shown are demonstration records.</p>
+      </div>
       <div class="dash-grid cols-4">
         ${kpiCard(stats.listings, 'My listings', 'ownListings')}
         ${kpiCard(bookings.length, 'Bookings received', 'ownBookings')}
@@ -250,13 +264,28 @@ export async function loadOwnerPortal() {
           <div class="afield"><label>Description</label><input name="description" required></div>
           <div class="two">
             <div class="afield"><label>Category</label><select name="category"><option>Food</option><option>Nature</option><option>Culture</option><option>Family</option></select></div>
-            <div class="afield"><label>District</label><select name="district"><option>Kluang</option><option>Kulai</option><option>Muar</option><option>Segamat</option><option>Batu Pahat</option><option>Johor Bahru</option></select></div>
+            <div class="afield"><label>District</label><select name="district"><option>Johor Bahru</option><option>Iskandar Puteri</option><option>Kulai</option><option>Kota Tinggi</option><option>Mersing</option><option>Batu Pahat</option><option>Muar</option><option>Kluang</option><option>Pontian</option><option>Segamat</option><option>Tangkak</option></select></div>
           </div>
           <div class="two">
-            <div class="afield"><label>Price min (RM)</label><input name="priceMin" type="number" value="10"></div>
-            <div class="afield"><label>Price max (RM)</label><input name="priceMax" type="number" value="25"></div>
+            <div class="afield"><label>Price min (RM, 0 = on request)</label><input name="priceMin" type="number" value="0"></div>
+            <div class="afield"><label>Price max (RM)</label><input name="priceMax" type="number" value="0"></div>
           </div>
-          <div class="afield"><label>WhatsApp</label><input name="whatsapp" placeholder="+60 12-345 6789"></div>
+          <div class="two">
+            <div class="afield"><label>Public phone (only if you publish it)</label><input name="phone" placeholder="e.g. +607-xxx xxxx"></div>
+            <div class="afield"><label>WhatsApp</label><input name="whatsapp" placeholder="+60 12-345 6789"></div>
+          </div>
+          <div class="afield"><label>Full address</label><input name="address" placeholder="Street, postcode, town"></div>
+          <div class="two">
+            <div class="afield"><label>Official website</label><input name="website" placeholder="https://…"></div>
+            <div class="afield"><label>Facebook / Instagram URL</label><input name="facebook" placeholder="https://facebook.com/…"></div>
+          </div>
+          <div class="two">
+            <div class="afield"><label>Opening time</label><input name="openHours" placeholder="09:00"></div>
+            <div class="afield"><label>Closing time</label><input name="closeHours" placeholder="17:00"></div>
+          </div>
+          <div class="afield"><label>Operating days / holiday note</label><input name="operatingDays" placeholder="e.g. Daily; closed Mondays"></div>
+          <div class="afield"><label>Facilities (comma-separated)</label><input name="facilities" placeholder="Parking, Halal, Wheelchair access"></div>
+          <div class="afield"><label>Source URL (public page this info came from)</label><input name="sourceUrl" placeholder="https://…"></div>
           <button class="btn-primary">Submit for verification</button>
         </form>
       </div>`;
@@ -280,10 +309,20 @@ export async function loadOwnerPortal() {
                 if (o)
                     showDetails('Business: ' + o.name, [
                         ['Business ID', o.id], ['Name', o.name], ['Category', o.category],
-                        ['District', o.district], ['Location', o.location ?? '—'],
-                        ['Description', o.description ?? '—'], ['Price range', `RM ${o.priceMin}–${o.priceMax}`],
-                        ['Verification', o.councilVerified ? '✔ Council verified' : '⏳ Pending'],
-                        ['SSM', o.ssmVerified ? '✔ ' + (o.ssmNumber ?? '') : 'Not submitted'],
+                        ['District', o.district], ['Address', o.address ?? 'Not available'],
+                        ['Phone (public)', o.phone || 'Not available'], ['WhatsApp', o.whatsapp || 'Not available'],
+                        ['Website', o.website ? `<a href="${esc(o.website)}" target="_blank" rel="noopener">${esc(o.website)}</a>` : 'Not available'],
+                        ['Description', o.description ?? '—'],
+                        ['Operating days', o.operatingDays ?? 'Not available'],
+                        ['Hours', o.openHours ? `${o.openHours}–${o.closeHours ?? '?'}` : 'Not available'],
+                        ['Facilities', (o.facilities ?? []).join(', ') || 'Not available'],
+                        ['Price range', o.priceMin || o.priceMax ? `RM ${o.priceMin}–${o.priceMax}` : 'On request'],
+                        ['Established', o.established ?? 'Not available'],
+                        ['Nearby attractions', o.nearbyAttractions ?? 'Not available'],
+                        ['Nearby transport', o.nearbyTransport ?? 'Not available'],
+                        ['Verification', o.councilVerified ? `✔ Council verified (${o.verifiedBy ?? ''})` : '⏳ Pending — publicly sourced info, not owner-confirmed'],
+                        ['Source URL', o.sourceUrl ? `<a href="${esc(o.sourceUrl)}" target="_blank" rel="noopener">${esc(o.sourceUrl)}</a> (checked ${o.sourceCheckedAt ?? '—'})` : 'Not available'],
+                        ['Data provenance', o.dataSource === 'public' ? 'Publicly sourced' : o.dataSource === 'owner' ? 'Owner-submitted' : 'Demonstration'],
                         ['Status', o.status],
                     ], '', `<button class="btn-mini" data-edit="${o.id}">Edit</button><button class="btn-mini danger" data-del="${o.id}">Delete</button>`);
             }));
@@ -428,13 +467,26 @@ async function editListingFlow(opId) {
     const desc = prompt('Description:', o.description);
     if (desc === null)
         return;
-    const priceMin = prompt('Price min (RM):', String(o.priceMin));
-    if (priceMin === null)
+    const phone = prompt('Public phone (blank = not available):', o.phone ?? '');
+    if (phone === null)
         return;
-    const priceMax = prompt('Price max (RM):', String(o.priceMax));
-    if (priceMax === null)
+    const address = prompt('Address:', o.address ?? '');
+    if (address === null)
         return;
-    await api.patchListing(opId, { name, description: desc, priceMin: Number(priceMin), priceMax: Number(priceMax) });
+    const website = prompt('Official website / Facebook URL:', o.website ?? '');
+    if (website === null)
+        return;
+    const openHours = prompt('Opening time (e.g. 09:00):', o.openHours ?? '');
+    if (openHours === null)
+        return;
+    const closeHours = prompt('Closing time (e.g. 17:00):', o.closeHours ?? '');
+    if (closeHours === null)
+        return;
+    await api.patchListing(opId, {
+        name, description: desc, phone, address, website, openHours, closeHours,
+        priceMin: Number(prompt('Price min (RM):', String(o.priceMin))),
+        priceMax: Number(prompt('Price max (RM):', String(o.priceMax))),
+    });
     toast('✏️ Listing updated.');
 }
 /* ---------- GOV PORTAL VIEWS ---------- */

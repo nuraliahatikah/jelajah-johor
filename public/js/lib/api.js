@@ -61,6 +61,7 @@ export const api = {
     adminStatus: (email, status) => request('POST', `/admin/users/status`, { email, status }),
     adminAudit: () => request('GET', '/admin/audit'),
     addListing: (data) => request('POST', '/owner/listings', data),
+    updateListing: (id, patch) => request('PATCH', `/owner/listings/${id}`, patch),
     patchListing: (id, patch) => request('PATCH', `/owner/listings/${id}`, patch),
     deleteListing: (id) => request('DELETE', `/owner/listings/${id}`),
     /* gov */

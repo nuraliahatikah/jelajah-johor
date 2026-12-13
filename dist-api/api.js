@@ -208,46 +208,59 @@ export async function handleApi(req) {
         const s = requireRole(req, ['owner', 'admin']);
         if ('status' in s)
             return s;
-        const { name, category, district, stationId, distanceKm, location, description, priceMin, priceMax, whatsapp } = req.body ?? {};
+        const b = req.body ?? {};
+        const { name, description } = b;
         if (!name || !description)
             return err(400, 'Name and description are required.');
+        const facilities = String(b.facilities ?? '').split(',').map((f) => f.trim()).filter(Boolean);
         const op = store.addOperator({
-            name: String(name), category: (category ?? 'Food'),
-            district: String(district ?? 'Kluang'), stationId: stationId ?? 'KLG',
-            distanceKm: distanceKm != null ? Number(distanceKm) : null,
-            location: String(location ?? district ?? ''),
+            name: String(name), category: (b.category ?? 'Food'),
+            district: String(b.district ?? 'Kluang'), stationId: b.stationId ?? 'KLG',
+            distanceKm: b.distanceKm != null ? Number(b.distanceKm) : null,
+            location: String(b.location ?? b.address ?? b.district ?? ''),
             description: String(description),
-            priceMin: Number(priceMin) || 0, priceMax: Number(priceMax) || Number(priceMin) || 0,
-            ownerEmail: s.email, whatsapp: String(whatsapp ?? ''),
-            ssmVerified: false, ssmNumber: null,
+            priceMin: Number(b.priceMin) || 0, priceMax: Number(b.priceMax) || Number(b.priceMin) || 0,
+            ownerEmail: s.email, whatsapp: String(b.whatsapp ?? ''),
+            phone: b.phone ? String(b.phone) : undefined,
+            address: b.address ? String(b.address) : undefined,
+            website: b.website ? String(b.website) : undefined,
+            facebook: b.facebook ? String(b.facebook) : undefined,
+            operatingDays: b.operatingDays ? String(b.operatingDays) : undefined,
+            openHours: b.openHours ? String(b.openHours) : undefined,
+            closeHours: b.closeHours ? String(b.closeHours) : undefined,
+            facilities: facilities.length ? facilities : undefined,
+            sourceUrl: b.sourceUrl ? String(b.sourceUrl) : undefined,
+            dataSource: 'owner',
+            dataNote: 'Owner-submitted information — pending council verification.',
+            status: 'pending', ssmVerified: false, ssmNumber: null,
             verifiedBy: null, verifiedAt: null, rejectionReason: null,
         });
         store.audit(s.email, s.role, 'create_listing', `Created listing ${op.name}`, op.id);
         store.notifyRole('gov', 'verification', 'New listing submitted', `${op.name} (${op.district}) awaits council verification.`, op.id);
         return ok({ operator: op }, 201);
     }
-    if (root === 'owner' && id && action === undefined && method === 'PATCH') {
+    if (root === 'owner' && id === 'listings' && action && method === 'PATCH') {
         const s = requireRole(req, ['owner', 'admin']);
         if ('status' in s)
             return s;
-        const op = store.getOperator(id);
+        const op = store.getOperator(action);
         if (!op)
             return err(404, 'Operator not found.');
         if (op.ownerEmail !== s.email && s.role !== 'admin')
             return err(403, 'Not your listing.');
-        const updated = store.updateOperator(id, req.body ?? {}, s.role);
+        const updated = store.updateOperator(action, req.body ?? {}, s.role);
         return ok({ operator: updated });
     }
-    if (root === 'owner' && id && method === 'DELETE') {
+    if (root === 'owner' && id === 'listings' && action && method === 'DELETE') {
         const s = requireRole(req, ['owner', 'admin']);
         if ('status' in s)
             return s;
-        const op = store.getOperator(id);
+        const op = store.getOperator(action);
         if (!op)
             return err(404, 'Not found.');
         if (op.ownerEmail !== s.email && s.role !== 'admin')
             return err(403, 'Not your listing.');
-        return store.deleteOperator(id, s.role) ? ok({ ok: true }) : err(500, 'Delete failed.');
+        return store.deleteOperator(action, s.role) ? ok({ ok: true }) : err(500, 'Delete failed.');
     }
     /* ---------- owner: reviews for my operators ---------- */
     if (root === 'owner' && id === 'reviews' && method === 'GET') {
@@ -274,6 +287,32 @@ export async function handleApi(req) {
         if (s.role !== 'admin' && op.ownerEmail !== s.email)
             return err(403, 'Not your listing.');
         return ok({ review: store.replyReview(id, reply) });
+    }
+    if (root === 'auth' && id === 'password' && method === 'POST') {
+        const session = auth(req);
+        if (!session)
+            return err(401, 'Login required.');
+        const { currentPassword, newPassword } = req.body ?? {};
+        if (!currentPassword || !newPassword)
+            return err(400, 'Current and new password are required.');
+        const res = store.changePassword(session.email, String(currentPassword), String(newPassword));
+        if (res === 'wrong_current')
+            return err(403, 'Current password is incorrect.');
+        if (res === 'weak')
+            return err(400, 'New password must be at least 6 characters.');
+        store.audit(session.email, session.role, 'change_password', 'Password changed', null);
+        return ok({ ok: true });
+    }
+    if (root === 'auth' && id === 'profile' && method === 'PATCH') {
+        const session = auth(req);
+        if (!session)
+            return err(401, 'Login required.');
+        const name = String(req.body?.name ?? '').trim();
+        const u = store.updateUserName(session.email, name);
+        if (!u)
+            return err(400, 'A valid display name is required.');
+        store.audit(session.email, session.role, 'update_profile', 'Updated display name', null);
+        return ok({ user: { email: u.email, name: u.name, role: u.role } });
     }
     /* ---------- notifications (auth) ---------- */
     if (root === 'notifications' && method === 'GET') {

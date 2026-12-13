@@ -366,9 +366,20 @@ async function openOperator(id: string): Promise<void> {
       '<div class="odstats">' +
       '<div class="odstat"><b style="color:var(--j-gold)">' + (o.rating ?? '-') + '</b><span>RATING</span></div>' +
       '<div class="odstat"><b style="color:var(--j-blue)">' + o.reviewCount + '</b><span>REVIEWS</span></div>' +
-      '<div class="odstat"><b style="color:var(--j-sage-2)">RM ' + o.priceMin + '-' + o.priceMax + '</b><span>PRICE</span></div>' +
+      '<div class="odstat"><b style="color:var(--j-sage-2)">' + (o.priceMin || o.priceMax ? 'RM ' + o.priceMin + '-' + o.priceMax : 'On request') + '</b><span>PRICE</span></div>' +
       '<div class="odstat"><b>' + (o.councilVerified ? '✔' : '⏳') + '</b><span>' + (o.councilVerified ? 'VERIFIED' : 'PENDING') + '</span></div></div>' +
+      (o.intro ? '<p style="font-size:13px;color:var(--j-navy);font-weight:600;margin:10px 0 0">' + esc(o.intro) + '</p>' : '') +
       '<p style="font-size:13.5px;color:var(--muted);line-height:1.6">' + esc(o.description) + '</p>' +
+      '<div class="det-rows" style="margin-top:12px">' +
+      '<div class="det-row"><b>Address</b><span>' + esc(o.address ?? 'Not available') + '</span></div>' +
+      '<div class="det-row"><b>Contact</b><span>' + esc(o.phone || 'Not available') + '</span></div>' +
+      '<div class="det-row"><b>Operating days</b><span>' + esc(o.operatingDays ?? 'Not available') + '</span></div>' +
+      '<div class="det-row"><b>Hours</b><span>' + (o.openHours ? esc(o.openHours + '–' + (o.closeHours ?? '?')) : 'Not available') + '</span></div>' +
+      ((o.facilities ?? []).length ? '<div class="det-row"><b>Facilities</b><span>' + esc(o.facilities.join(', ')) + '</span></div>' : '') +
+      (o.website ? '<div class="det-row"><b>Official page</b><span><a href="' + esc(o.website) + '" target="_blank" rel="noopener">' + esc(o.website) + '</a></span></div>' : '') +
+      (o.sourceUrl ? '<div class="det-row"><b>Info source</b><span><a href="' + esc(o.sourceUrl) + '" target="_blank" rel="noopener">View source</a>' + (o.sourceCheckedAt ? ' · checked ' + esc(o.sourceCheckedAt) : '') + '</span></div>' : '') +
+      (o.dataNote ? '<div class="det-row"><b>Note</b><span style="font-size:12px">' + esc(o.dataNote) + '</span></div>' : '') +
+      '</div>' +
       '<div style="margin-top:14px"><div style="font-size:11.5px;font-weight:800;letter-spacing:1.5px;color:var(--muted);margin-bottom:6px">VISITOR REVIEWS</div>' +
       (reviews.length
         ? reviews.map((r: any) =>

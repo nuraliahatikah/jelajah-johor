@@ -33,6 +33,9 @@ export interface Destination {
   history: string;
 }
 
+/** Where each business profile field-set came from. */
+export type DataSource = 'public' | 'owner' | 'demo';
+
 export interface Operator {
   id: string;
   name: string;
@@ -56,6 +59,37 @@ export interface Operator {
   verifiedBy: string | null;
   verifiedAt: string | null;
   rejectionReason: string | null;
+  /* --- rich profile (publicly sourced or owner-submitted) --- */
+  /** one-line intro shown on cards */
+  intro?: string;
+  address?: string;
+  state?: string;
+  postcode?: string;
+  /** published public phone — never a private number */
+  phone?: string;
+  website?: string;
+  facebook?: string;
+  instagram?: string;
+  established?: string | null;
+  operatingDays?: string;
+  openHours?: string;
+  closeHours?: string;
+  holidayNote?: string;
+  facilities?: string[];
+  bookingRequired?: string;
+  nearbyAttractions?: string;
+  nearbyTransport?: string;
+  /** URL of the page the public info was read from */
+  sourceUrl?: string;
+  /** date the source was last checked (YYYY-MM-DD) */
+  sourceCheckedAt?: string;
+  /** public | owner | demo — provenance of the profile */
+  dataSource?: DataSource;
+  /** provenance note shown to visitors */
+  dataNote?: string;
+  logo?: string | null;
+  coverImage?: string | null;
+  gallery?: string[];
 }
 
 export interface UserRecord {

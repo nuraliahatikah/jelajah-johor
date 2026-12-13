@@ -42,34 +42,82 @@ export function renderOwnAnalytics(): void {
 export function renderOwnProfile(): void {
   const el = document.getElementById('ownProfileBody');
   if (!el) return;
-  fetch('/api/auth/me', { headers: { Authorization: 'Bearer ' + (localStorage.getItem('jj_token') ?? '') } })
-    .then(r => r.json())
-    .then(({ user }) => {
+  const hdr = { Authorization: 'Bearer ' + (localStorage.getItem('jj_token') ?? ''), 'Content-Type': 'application/json' };
+  Promise.all([
+    fetch('/api/auth/me', { headers: hdr }).then(r => r.json()),
+    fetch('/api/owner/listings', { headers: hdr }).then(r => r.json()),
+  ])
+    .then(([{ user }, { listings }]) => {
+      const biz = listings[0];
       el.innerHTML = `
-      <h4 style="font-family:var(--j-display);font-size:22px;color:var(--j-navy)">👤 Profile</h4>
-      <div class="det-rows" style="margin:14px 0">
-        <div class="det-row"><b>Name</b><span>${esc(user.name)}</span></div>
-        <div class="det-row"><b>Email</b><span>${esc(user.email)}</span></div>
-        <div class="det-row"><b>Role</b><span>${esc(user.role)}</span></div>
+      <h4 style="font-family:var(--j-display);font-size:22px;color:var(--j-navy)">👤 Account Settings</h4>
+      <p style="font-size:12.5px;color:var(--muted);margin:4px 0 14px">Demonstration owner account — not an authorised representative of any real business.</p>
+      <div class="panel" style="margin-bottom:14px"><h4>Owner information</h4>
+        <div style="display:flex;gap:10px;max-width:420px;align-items:end">
+          <div class="afield" style="flex:1"><label>Display name</label><input id="ownName" value="${esc(user.name)}"></div>
+          <button class="btn-mini ok" id="ownNameSave">Save</button>
+        </div>
+        <div class="det-rows" style="margin:12px 0 0">
+          <div class="det-row"><b>Email</b><span>${esc(user.email)}</span></div>
+          <div class="det-row"><b>Role</b><span>${esc(user.role)}</span></div>
+        </div>
       </div>
-      <h4 style="font-weight:800;font-size:14px;margin-bottom:8px">🔒 Change password</h4>
-      <div style="display:flex;flex-direction:column;gap:10px;max-width:340px">
-        <input type="password" id="pwCurrent" placeholder="Current password" style="padding:11px;border-radius:10px;border:1.5px solid var(--j-line);font-family:inherit">
-        <input type="password" id="pwNew" placeholder="New password (min 6 chars)" style="padding:11px;border-radius:10px;border:1.5px solid var(--j-line);font-family:inherit">
-        <button class="btn-primary" id="pwSave">Update password</button>
+      ${biz ? `
+      <div class="panel" style="margin-bottom:14px"><h4>🏪 Business profile — ${esc(biz.name)}</h4>
+        <p style="font-size:12px;color:var(--muted);margin:0 0 10px">Linked business (demo account). Changes are saved to the database${biz.dataSource === 'public' ? '; publicly sourced fields remain marked as such' : ''}.</p>
+        <form id="bizForm">
+          <div class="afield"><label>Introduction</label><input name="intro" value="${esc(biz.intro ?? '')}"></div>
+          <div class="afield"><label>Description</label><input name="description" value="${esc(biz.description ?? '')}"></div>
+          <div class="two">
+            <div class="afield"><label>Public phone</label><input name="phone" value="${esc(biz.phone ?? '')}"></div>
+            <div class="afield"><label>WhatsApp</label><input name="whatsapp" value="${esc(biz.whatsapp ?? '')}"></div>
+          </div>
+          <div class="afield"><label>Address</label><input name="address" value="${esc(biz.address ?? '')}"></div>
+          <div class="two">
+            <div class="afield"><label>Website</label><input name="website" value="${esc(biz.website ?? '')}"></div>
+            <div class="afield"><label>Facebook</label><input name="facebook" value="${esc(biz.facebook ?? '')}"></div>
+          </div>
+          <div class="two">
+            <div class="afield"><label>Opening time</label><input name="openHours" value="${esc(biz.openHours ?? '')}"></div>
+            <div class="afield"><label>Closing time</label><input name="closeHours" value="${esc(biz.closeHours ?? '')}"></div>
+          </div>
+          <div class="afield"><label>Operating days / holiday note</label><input name="operatingDays" value="${esc(biz.operatingDays ?? '')}"></div>
+          <div class="afield"><label>Facilities (comma-separated)</label><input name="facilities" value="${esc((biz.facilities ?? []).join(', '))}"></div>
+          <button class="btn-primary">Save business profile</button>
+        </form>
+      </div>` : ''}
+      <div class="panel"><h4>🔒 Change password</h4>
+        <div style="display:flex;flex-direction:column;gap:10px;max-width:340px">
+          <input type="password" id="pwCurrent" placeholder="Current password" style="padding:11px;border-radius:10px;border:1.5px solid var(--j-line);font-family:inherit">
+          <input type="password" id="pwNew" placeholder="New password (min 6 chars)" style="padding:11px;border-radius:10px;border:1.5px solid var(--j-line);font-family:inherit">
+          <button class="btn-primary" id="pwSave">Update password</button>
+        </div>
       </div>`;
-      el.querySelector('#pwSave')?.addEventListener('click', () => {
+      el.querySelector('#ownNameSave')?.addEventListener('click', async () => {
+        const name = (el.querySelector('#ownName') as HTMLInputElement).value;
+        const r = await fetch('/api/auth/profile', { method: 'PATCH', headers: hdr, body: JSON.stringify({ name }) });
+        const j = await r.json();
+        toast(r.ok ? '✅ Name updated.' : j.error ?? 'Update failed.');
+      });
+      const bizForm = el.querySelector('#bizForm') as HTMLFormElement | null;
+      bizForm?.addEventListener('submit', async e => {
+        e.preventDefault();
+        const fd = Object.fromEntries(new FormData(bizForm).entries()) as Record<string, string>;
+        const patch: Record<string, unknown> = { ...fd };
+        patch.facilities = String(fd.facilities ?? '').split(',').map(x => x.trim()).filter(Boolean);
+        try {
+          await (api as any).updateListing(biz.id, patch);
+          toast('✅ Business profile saved.');
+        } catch (e: any) { toast(e.message); }
+      });
+      el.querySelector('#pwSave')?.addEventListener('click', async () => {
         const cur = (el.querySelector('#pwCurrent') as HTMLInputElement).value;
         const nw = (el.querySelector('#pwNew') as HTMLInputElement).value;
         if (nw.length < 6) { toast('New password must be at least 6 characters.'); return; }
-        fetch('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: user.email, password: cur }) })
-          .then(r => r.json())
-          .then(res => {
-            if (!res.token) { toast('Current password is incorrect.'); return; }
-            toast('🔒 Password updated (demo — persists for this session).');
-            (el.querySelector('#pwCurrent') as HTMLInputElement).value = '';
-            (el.querySelector('#pwNew') as HTMLInputElement).value = '';
-          });
+        const r = await fetch('/api/auth/password', { method: 'POST', headers: hdr, body: JSON.stringify({ currentPassword: cur, newPassword: nw }) });
+        const j = await r.json().catch(() => ({}));
+        if (r.ok) { toast('🔒 Password updated.'); (el.querySelector('#pwCurrent') as HTMLInputElement).value = ''; (el.querySelector('#pwNew') as HTMLInputElement).value = ''; }
+        else toast(j.error ?? 'Update failed.');
       });
     });
 }

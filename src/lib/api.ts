@@ -76,6 +76,7 @@ export const api = {
   adminStatus: (email: string, status: string) => request<{ ok: boolean }>('POST', `/admin/users/status`, { email, status }),
   adminAudit: () => request<{ logs: any[] }>('GET', '/admin/audit'),
   addListing: (data: unknown) => request<{ operator: any }>('POST', '/owner/listings', data),
+  updateListing: (id: string, patch: Record<string, unknown>) => request<{ operator: any }>('PATCH', `/owner/listings/${id}`, patch),
   patchListing: (id: string, patch: unknown) => request<{ operator: any }>('PATCH', `/owner/listings/${id}`, patch),
   deleteListing: (id: string) => request<{ ok: boolean }>('DELETE', `/owner/listings/${id}`),
 
