@@ -4,6 +4,7 @@
 import { api } from '../lib/api.js';
 import { hasRole, getUser } from '../lib/session.js';
 import { esc, toast } from './dom.js';
+import { renderOwnAnalytics, renderOwnProfile, renderGovDistricts, renderGovCorridor, renderGovProgrammes, renderGovProfile, renderAdmGovAccounts, renderAdmSettings, renderAdmAnalytics, renderAdmProfile } from './portal-pages.js';
 
 const $ = (id: string): HTMLElement => {
   const n = document.getElementById(id);
@@ -98,56 +99,61 @@ export function buildPortalShell(role: 'owner' | 'gov' | 'admin'): void {
       ['ownBookings', '📅 Bookings', 'Confirm, reject and manage bookings'],
       ['ownRevenue', '💵 Revenue', 'Transactions and payout reports'],
       ['ownReviews', '⭐ Reviews', 'Customer feedback'],
+      ['ownAnalytics', '📈 Analytics', 'Bookings, revenue and rating trends'],
+      ['ownProfile', '👤 Profile', 'Account settings and password'],
       ['ownNotif', '🔔 Notifications', 'Alerts about bookings and verification'],
     ],
     gov: [
       ['govOverview', '📊 Overview', 'Platform-wide statistics'],
       ['govVerify', '🛡 Verification', 'Approve or reject business applications'],
       ['govBusinesses', '🏢 Businesses', 'All registered businesses with filters'],
+      ['govDistricts', '🗺 Districts', 'District management and performance'],
       ['govAnalytics', '📈 Analytics', 'District spending and category insights'],
+      ['govCorridor', '🚆 ETS Monitoring', 'Corridor map and activity'],
+      ['govProgrammes', '🎯 Programmes', 'Programmes, targets and achievements'],
       ['govReports', '📄 Reports', 'Downloadable CSV reports'],
+      ['govProfile', '👤 Profile', 'Officer and agency information'],
       ['govNotif', '🔔 Notifications', 'Applications requiring attention'],
     ],
     admin: [
       ['admOverview', '📊 Overview', 'System-wide statistics'],
       ['admUsers', '👥 Users', 'Create, suspend, assign roles'],
+      ['admGovAccounts', '🏛 Gov Accounts', 'Government account management'],
       ['admListings', '🏢 Businesses', 'Manage all business records'],
+      ['admSettings', '⚙ System Settings', 'Categories, districts, configuration'],
+      ['admAnalytics', '📈 Analytics', 'Platform usage and trends'],
       ['admAudit', '📜 Audit Log', 'Immutable activity records'],
+      ['admProfile', '👤 Profile', 'Administrator account settings'],
       ['admNotif', '🔔 Notifications', 'System alerts'],
     ],
   };
   const t = titles[role];
   const nav = navs[role];
 
-  // wrap existing content into a page area and add sidebar + topbar
-  const existing = document.getElementById(role + 'DashBody') ?? host;
+    // sidebar built once — page sections are siblings shown/hidden by showPage
   if (!document.getElementById(role + 'Sidebar')) {
-    // preserve the view sections that already exist in the markup
-    const viewsHtml = host.innerHTML;
-    host.innerHTML = `
-    <div class="portal-shell">
-      <aside class="portal-sidebar">
-        <div class="portal-brand"><b>${esc(t.title)}</b><small>${esc(t.sub)}</small></div>
-        ${nav.map(([id, label, desc]) =>
-          `<button class="portal-nav-btn" data-view="${id}" title="${esc(desc)}">${label}</button>`).join('')}
-        <button class="portal-nav-btn" data-act="back">← Back to site</button>
-        <button class="portal-nav-btn" data-act="logout">Sign out</button>
-      </aside>
-      <div class="portal-main" id="${role}DashBody">
-        <div class="portal-crumb" id="${role}Crumb">Overview</div>
-        <div id="${role}Views">${viewsHtml}</div>
-      </div>
-    </div>`;
-
-    host.querySelectorAll<HTMLElement>('.portal-nav-btn').forEach(b => {
+    const sidebar = document.createElement('aside');
+    sidebar.className = 'portal-sidebar';
+    sidebar.id = role + 'Sidebar';
+    sidebar.innerHTML = `
+      <div class="portal-brand"><b>${esc(t.title)}</b><small>${esc(t.sub)}</small></div>
+      ${nav.map(([id, label, desc]) =>
+        `<button class="portal-nav-btn" data-view="${id}" title="${esc(desc)}">${label}</button>`).join('')}
+      <button class="portal-nav-btn" data-act="back">← Back to site</button>
+      <button class="portal-nav-btn" data-act="logout">Sign out</button>`;
+    const firstView = document.getElementById(nav[0][0]);
+    if (firstView && firstView.parentElement) {
+      firstView.parentElement.insertBefore(sidebar, firstView);
+    }
+    sidebar.querySelectorAll<HTMLElement>('.portal-nav-btn').forEach(b => {
       b.addEventListener('click', () => {
         const view = b.dataset.view;
         const act = b.dataset.act;
         if (act === 'back') { (window as any).exitAppMode?.(); return; }
         if (act === 'logout') { (window as any).JB?.doLogout?.(); return; }
         if (!view) return;
-        // show/hide view blocks inside
-        host.querySelectorAll<HTMLElement>('.portal-view').forEach(v => v.classList.toggle('open', v.id === view));
+        document.querySelectorAll<HTMLElement>('.portal-view').forEach(v =>
+          v.classList.toggle('open', v.id === view));
         const crumb = document.getElementById(role + 'Crumb');
         if (crumb) crumb.textContent = nav.find(n => n[0] === view)?.[1] ?? '';
         if (view === 'ownNotif' || view === 'govNotif' || view === 'admNotif') (window as any).loadNotifications?.();

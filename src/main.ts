@@ -48,7 +48,8 @@ function rerole(role: string): void {
 }
 
 /* ---------- PAGE ROUTER (one button = one page) ---------- */
-const PAGES = ['home', 'explorer', 'destinations', 'districts', 'cats', 'corridor', 'marketplace', 'ownerDash', 'govDash', 'adminDash'];
+const PAGES = ['home', 'explorer', 'destinations', 'districts', 'cats', 'corridor', 'marketplace',
+  'ownerDash', 'govDash', 'adminDash'];
 
 function showPage(id: string, updateHash = true): void {
   const dashViews = ['ownerDash', 'govDash', 'adminDash'];

@@ -51,7 +51,8 @@ function rerole(role) {
     }
 }
 /* ---------- PAGE ROUTER (one button = one page) ---------- */
-const PAGES = ['home', 'explorer', 'destinations', 'districts', 'cats', 'corridor', 'marketplace', 'ownerDash', 'govDash', 'adminDash'];
+const PAGES = ['home', 'explorer', 'destinations', 'districts', 'cats', 'corridor', 'marketplace',
+    'ownerDash', 'govDash', 'adminDash'];
 function showPage(id, updateHash = true) {
     const dashViews = ['ownerDash', 'govDash', 'adminDash'];
     const gates = {
