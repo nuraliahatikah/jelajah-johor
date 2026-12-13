@@ -93,6 +93,9 @@ export function buildPortalShell(role) {
     const host = document.getElementById(role + 'Dash');
     if (!host)
         return;
+    // never rebuild — the shell is created once at boot; rebuilding wipes populated views
+    if (document.getElementById(role + 'Sidebar'))
+        return;
     const titles = {
         owner: { title: 'Business Owner Portal', sub: 'Manage your business, bookings and revenue' },
         gov: { title: 'Government Command Centre', sub: 'Tourism monitoring, verification and insights' },

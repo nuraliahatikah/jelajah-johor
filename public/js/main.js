@@ -3,7 +3,7 @@ import { api } from './lib/api.js';
 import { initSession, login, register, logout, getUser, hasRole } from './lib/session.js';
 import { runExplorer } from './lib/explorer-client.js';
 import { openStationModal } from './ui/station-modal.js';
-import { loadOwnerPortal, loadGovPortal, loadAdminPortal, buildPortalShell } from './ui/portals.js';
+import { buildPortalShell, loadOwnerPortal, loadGovPortal, loadAdminPortal } from './ui/portals.js';
 import { initChatbot } from './ui/chatbot.js';
 /* ---------- tiny DOM helpers ---------- */
 const $ = (id) => {
@@ -84,12 +84,29 @@ function showPage(id, updateHash = true) {
             el.classList.toggle('open', did === id && allowed);
         else
             el.classList.remove('open');
+        // belt-and-braces: also set inline display so no CSS ordering issue can hide/show wrongly
+        el.style.display =
+            (isDash && did === id && allowed) ? 'block' : 'none';
     }
-    // inside a dash, open the Overview view by default so content is never blank
+    // inside a dash, load data and open the Overview view so content is never blank
     if (isDash) {
         const prefix = id === 'ownerDash' ? 'own' : id === 'govDash' ? 'gov' : 'adm';
-        document.querySelectorAll('.portal-view').forEach(v => v.classList.toggle('open', v.id.startsWith(prefix) && v.id.includes('Overview')));
-        const crumb = document.getElementById(prefix + 'Crumb') ?? (id === 'ownerDash' ? document.getElementById('ownerCrumb') : id === 'govDash' ? document.getElementById('govCrumb') : document.getElementById('adminCrumb'));
+        document.querySelectorAll('.portal-view').forEach(v => {
+            v.classList.toggle('open', v.id.startsWith(prefix) && v.id.includes('Overview'));
+        });
+        // ensure views have fresh data every time the portal is opened
+        void (async () => {
+            try {
+                if (id === 'ownerDash')
+                    await loadOwnerPortal();
+                else if (id === 'govDash')
+                    await loadGovPortal();
+                else if (id === 'adminDash')
+                    await loadAdminPortal();
+            }
+            catch { /* surfaced by loaders */ }
+        })();
+        const crumb = document.getElementById(prefix + 'Crumb');
         if (crumb)
             crumb.textContent = 'Overview';
     }
@@ -172,6 +189,9 @@ function bindAuth() {
 }
 // inline HTML onclick handlers need showPage on window
 window.showPage = showPage;
+window.loadOwnerPortal = loadOwnerPortal;
+window.loadGovPortal = loadGovPortal;
+window.loadAdminPortal = loadAdminPortal;
 window.openStationModal = openStationModal;
 window.openOperatorModal = openOperator;
 /* ---------- hero / destinations / districts / categories ---------- */
