@@ -41,6 +41,7 @@ export const api = {
     me_bookings: () => request('GET', '/bookings'),
     addBooking: (operatorId, time, pax, amount) => request('POST', '/bookings', { operatorId, time, pax, amount }),
     addReview: (operatorId, rating, text) => request('POST', '/reviews', { operatorId, rating, text }),
+    replyReview: (reviewId, reply) => request('POST', `/reviews/${reviewId}/reply`, { reply }),
     collections: () => request('GET', '/collections'),
     toggleSaved: (operatorId) => request('POST', '/collections/toggle', { operatorId }),
     plans: () => request('GET', '/plans'),
@@ -65,7 +66,7 @@ export const api = {
     /* gov */
     queue: () => request('GET', '/gov/queue'),
     approve: (operatorId) => request('POST', '/gov/approve', { operatorId }),
-    reject: (operatorId) => request('POST', '/gov/reject', { operatorId }),
+    reject: (operatorId, reason) => request('POST', '/gov/reject', { operatorId, reason }),
     intel: () => request('GET', '/gov/intel'),
     /* admin */
     adminStats: () => request('GET', '/admin/stats'),

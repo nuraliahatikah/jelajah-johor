@@ -599,7 +599,7 @@ async function loadGov(): Promise<void> {
         }));
       q.querySelectorAll<HTMLElement>('[data-no]').forEach(b =>
         b.addEventListener('click', async () => {
-          await api.reject(b.dataset.no!);
+          await api.reject(b.dataset.no!, 'Does not meet verification requirements.');
           toast('Rejected.');
           void loadGovPortal();
         }));

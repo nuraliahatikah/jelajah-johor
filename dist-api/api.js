@@ -59,6 +59,7 @@ export async function handleApi(req) {
         const { email, password } = req.body ?? {};
         const user = email ? store.getUser(String(email)) : undefined;
         if (!user || !password || !verifyPassword(String(password), user.passwordHash)) {
+            store.audit(String(email ?? 'unknown'), 'unknown', 'failed_login', `Failed login attempt for ${email}`, null);
             return err(401, 'Wrong email or password.');
         }
         const token = store.createSession(user.email, user.role);
@@ -90,6 +91,9 @@ export async function handleApi(req) {
         return ok({ user: { email: user.email, name: user.name, role: user.role } });
     }
     if (root === 'auth' && id === 'logout' && method === 'POST') {
+        const session = auth(req);
+        if (session)
+            store.audit(session.email, session.role, 'logout', `${session.email} signed out`, null);
         if (req.token)
             store.destroySession(req.token);
         return ok({ ok: true });
@@ -157,7 +161,7 @@ export async function handleApi(req) {
         if (!op)
             return err(404, 'Operator not found.');
         const stars = Math.min(5, Math.max(1, Number(rating) || 5));
-        const review = store.addReview({ operatorId: op.id, userEmail: session.email, rating: stars, text: String(text ?? '') });
+        const review = store.addReview({ operatorId: op.id, userEmail: session.email, rating: stars, text: String(text ?? ''), reply: null, replyAt: null });
         store.notify(op.ownerEmail, 'review', 'New customer review', `${stars}★ review received for ${op.name}.`, review.id);
         return ok({ review }, 201);
     }
@@ -216,6 +220,7 @@ export async function handleApi(req) {
             priceMin: Number(priceMin) || 0, priceMax: Number(priceMax) || Number(priceMin) || 0,
             ownerEmail: s.email, whatsapp: String(whatsapp ?? ''),
             ssmVerified: false, ssmNumber: null,
+            verifiedBy: null, verifiedAt: null, rejectionReason: null,
         });
         store.audit(s.email, s.role, 'create_listing', `Created listing ${op.name}`, op.id);
         store.notifyRole('gov', 'verification', 'New listing submitted', `${op.name} (${op.district}) awaits council verification.`, op.id);
@@ -251,6 +256,24 @@ export async function handleApi(req) {
             return s;
         const mine = store.getOperators().filter(o => o.ownerEmail === s.email).map(o => o.id);
         return ok({ reviews: store.getReviews().filter(r => mine.includes(r.operatorId)) });
+    }
+    if (root === 'reviews' && id && action === 'reply' && method === 'POST') {
+        const s = requireRole(req, ['owner', 'admin']);
+        if ('status' in s)
+            return s;
+        const reply = String(req.body?.reply ?? '');
+        if (!reply)
+            return err(400, 'Reply text is required.');
+        // verify the review belongs to an operator owned by this user
+        const review = store.getReviews().find(r => r.id === id);
+        if (!review)
+            return err(404, 'Review not found.');
+        const op = store.getOperator(review.operatorId);
+        if (!op)
+            return err(404, 'Operator not found.');
+        if (s.role !== 'admin' && op.ownerEmail !== s.email)
+            return err(403, 'Not your listing.');
+        return ok({ review: store.replyReview(id, reply) });
     }
     /* ---------- notifications (auth) ---------- */
     if (root === 'notifications' && method === 'GET') {
@@ -299,7 +322,7 @@ export async function handleApi(req) {
         if ('status' in s)
             return s;
         const opId = req.body?.operatorId;
-        const op = opId ? store.setOperatorStatus(opId, 'live') : undefined;
+        const op = opId ? store.setOperatorStatus(opId, 'live', s.email) : undefined;
         if (op) {
             store.audit(s.email, 'gov', 'approve_operator', `Approved ${op.name}`, op.id);
             store.notify(op.ownerEmail, 'verification', 'Listing approved ✅', `${op.name} is now live on the marketplace.`, op.id);
@@ -312,7 +335,7 @@ export async function handleApi(req) {
             return s;
         const opId = req.body?.operatorId;
         const reason = String(req.body?.reason ?? 'Does not meet verification requirements.');
-        const op = opId ? store.setOperatorStatus(opId, 'rejected') : undefined;
+        const op = opId ? store.setOperatorStatus(opId, 'rejected', s.email, reason) : undefined;
         if (op) {
             store.audit(s.email, 'gov', 'reject_operator', `Rejected ${op.name}: ${reason}`, op.id);
             store.notify(op.ownerEmail, 'verification', 'Listing rejected ❌', `${op.name} was rejected. Reason: ${reason}`, op.id);

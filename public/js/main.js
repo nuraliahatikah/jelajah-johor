@@ -631,7 +631,7 @@ async function loadGov() {
                 void loadMarketplace();
             }));
             q.querySelectorAll('[data-no]').forEach(b => b.addEventListener('click', async () => {
-                await api.reject(b.dataset.no);
+                await api.reject(b.dataset.no, 'Does not meet verification requirements.');
                 toast('Rejected.');
                 void loadGovPortal();
             }));

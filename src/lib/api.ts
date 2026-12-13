@@ -53,6 +53,8 @@ export const api = {
     request<{ booking: any }>('POST', '/bookings', { operatorId, time, pax, amount }),
   addReview: (operatorId: string, rating: number, text: string) =>
     request<{ review: any }>('POST', '/reviews', { operatorId, rating, text }),
+  replyReview: (reviewId: string, reply: string) =>
+    request<{ review: any }>('POST', `/reviews/${reviewId}/reply`, { reply }),
   collections: () => request<{ collections: any[] }>('GET', '/collections'),
   toggleSaved: (operatorId: string) => request<{ saved: boolean }>('POST', '/collections/toggle', { operatorId }),
   plans: () => request<{ plans: any[] }>('GET', '/plans'),
@@ -80,7 +82,7 @@ export const api = {
   /* gov */
   queue: () => request<{ pending: any[] }>('GET', '/gov/queue'),
   approve: (operatorId: string) => request<{ operator: any }>('POST', '/gov/approve', { operatorId }),
-  reject: (operatorId: string) => request<{ operator: any }>('POST', '/gov/reject', { operatorId }),
+  reject: (operatorId: string, reason: string) => request<{ operator: any }>('POST', '/gov/reject', { operatorId, reason }),
   intel: () => request<{ stats: Record<string, any>; byDistrict: any[]; label: string }>('GET', '/gov/intel'),
 
   /* admin */

@@ -61,11 +61,23 @@ export async function loadNotifications(): Promise<void> {
         <b>${esc(n.title)}</b><div>${esc(n.message)}</div>
         <small>${n.createdAt}</small>
       </div>`).join('') : '<div style="color:var(--muted);font-size:13px">No notifications.</div>';
-    list.querySelectorAll<HTMLElement>('.notif.unread').forEach(el =>
+    list.querySelectorAll<HTMLElement>('.notif').forEach((el, idx) => {
+      const n = notifications[idx];
+      if (n) el.dataset.type = n.type;
       el.addEventListener('click', async () => {
-        await fetch('/api/notifications/' + el.dataset.id, { method: 'POST', headers: { 'Content-Type': 'application/json' } });
-        el.classList.remove('unread');
-      }));
+        const id = el.dataset.id;
+        if (id && el.classList.contains('unread')) {
+          await (api as any).markNotificationRead(id);
+          el.classList.remove('unread');
+        }
+        const type = el.dataset.type;
+        if (type === 'booking') (window as any).JB?.setRole?.('owner');
+        else if (type === 'verification') (window as any).JB?.setRole?.('gov');
+        else if (type === 'system') (window as any).JB?.setRole?.('admin');
+        document.querySelector('.jj-chat-panel')?.classList.remove('open');
+        document.getElementById('authOvl')?.classList.remove('open');
+      });
+    });
   } catch { /* offline */ }
 }
 (window as any).loadNotifications = loadNotifications;
@@ -281,19 +293,41 @@ export async function loadOwnerPortal(): Promise<void> {
         </tbody></table></div>`;
     }
 
-    // Reviews
+    // Reviews — fetched from API for all my operators
     const rvw = document.getElementById('ownReviews');
     if (rvw) {
-      const all = listings.flatMap((l: any) => []);
-      const { operators } = await api.operators();
-      const mine = operators.filter((o: any) => o.ownerEmail === 'owner@demo.johor' || o.id === 'OP-002');
-      const reviewRows = mine.flatMap((o: any) =>
-        ((window as any).__reviewsBy?.[o.id] ?? []).map((r: any) => ({ ...r, opName: o.name })));
-      rvw.innerHTML = reviewRows.length ? reviewRows.map(r => `
+      const { operators: allOps } = await (api as any).operators();
+      const mine = (allOps as any[]).filter((o: any) => o.ownerEmail === 'owner@demo.johor' || o.id === 'OP-002');
+      const reviewRows: any[] = [];
+      for (const o of mine) {
+        const { reviews } = await api.operator(o.id);
+        for (const r of reviews) reviewRows.push({ ...r, opName: o.name });
+      }
+      rvw.innerHTML = `
+      <button class="btn-line" style="margin-bottom:10px" onclick="exportCSV('reviews.csv', ${JSON.stringify([]).replace(/"/g, '&quot;')}0)">📥 Export reviews CSV</button>
+      <div id="ownReviewList">
+      ${reviewRows.length ? reviewRows.map(r => `
         <div class="rvrow"><span class="stars">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span>
         <div class="rvt">"${esc(r.text)}"</div>
-        <div class="rvwho">${esc(r.userEmail)} · ${r.date} · on ${esc(r.opName)}</div></div>`).join('')
-        : '<div style="color:var(--muted);font-size:13px">No reviews yet.</div>';
+        <div class="rvwho">${esc(r.userEmail)} · ${r.date} · on ${esc(r.opName)}</div>
+        ${r.reply ? `<div style="background:var(--card2);border-radius:10px;padding:8px 12px;margin-top:8px;font-size:12.5px"><b>↩ Your reply:</b> ${esc(r.reply)}</div>`
+        : `<div style="display:flex;gap:8px;margin-top:8px">
+            <input class="rv-reply-input" data-rv="${r.id}" placeholder="Write a reply…" style="flex:1;padding:8px;border-radius:8px;border:1px solid var(--j-line);font-family:inherit;font-size:12.5px">
+            <button class="btn-mini ok" data-reply="${r.id}">Reply</button></div>`}
+        </div>`).join('')
+      : '<div style="color:var(--muted);font-size:13px">No reviews yet.</div>'}
+      </div>`;
+      rvw.querySelectorAll<HTMLElement>('[data-reply]').forEach(b =>
+        b.addEventListener('click', async () => {
+          const inputEl = rvw.querySelector(`.rv-reply-input[data-rv="${b.dataset.reply}"]`) as HTMLInputElement;
+          const reply = inputEl?.value.trim();
+          if (!reply) { toast('Write a reply first.'); return; }
+          try {
+            await (api as any).replyReview(b.dataset.reply!, reply);
+            toast('↩ Reply posted.'); void loadOwnerPortal();
+          } catch (e: any) { toast(e.message); }
+        }));
+      void reviewRows;
     }
   } catch (e: any) { toast(e.message); }
 }
@@ -525,8 +559,9 @@ function bindApprove(container: HTMLElement, pending: any[]): void {
     }));
   container.querySelectorAll<HTMLElement>('[data-no]').forEach(b =>
     b.addEventListener('click', async () => {
-      const reason = prompt('Rejection reason:') ?? '';
-      try { await (api as any).reject(b.dataset.no!); toast('Rejected. Owner notified.'); }
+      const reason = prompt('Rejection reason (sent to the owner):') ?? '';
+      if (!reason) { toast('A rejection reason is required.'); return; }
+      try { await (api as any).reject(b.dataset.no!, reason); toast('Rejected. Owner notified with reason.'); }
       catch (e: any) { toast(e.message); }
     }));
 }

@@ -71,16 +71,16 @@ function seed(): DB {
   ];
 
   const operators: Operator[] = [
-    { id: 'OP-001', name: 'Kluang Rail Coffee (Original)', category: 'Food', district: 'Kluang', stationId: 'KLG', distanceKm: 0.2, location: 'Jln Station, Kluang', description: 'Floor-seated coffee ritual since 1938.', priceMin: 8, priceMax: 15, ownerEmail: 'owner@demo.johor', whatsapp: '+60 12-345 6789', status: 'live', councilVerified: true, ssmVerified: true, ssmNumber: 'SA0123456-K', rating: 4.9, reviewCount: 61 },
-    { id: 'OP-002', name: 'Warung Kak Pah — Lakam', category: 'Food', district: 'Kluang', stationId: 'KLG', distanceKm: 2.1, location: 'Kluang town', description: "Kluang's signature Lakam fish-head dish.", priceMin: 12, priceMax: 25, ownerEmail: 'owner@demo.johor', whatsapp: '+60 13-201 4455', status: 'live', councilVerified: true, ssmVerified: true, ssmNumber: 'SA0778899-K', rating: 4.8, reviewCount: 40 },
-    { id: 'OP-003', name: 'Zenxin Organic Park', category: 'Nature', district: 'Kluang', stationId: 'KLG', distanceKm: 6, location: 'Jln Batu Pahat, Kluang', description: 'Organic farm walks and vegetable picking.', priceMin: 5, priceMax: 5, ownerEmail: 'michael@example.demo', whatsapp: '+60 12-555 0182', status: 'live', councilVerified: true, ssmVerified: false, ssmNumber: null, rating: 4.7, reviewCount: 35 },
-    { id: 'OP-004', name: 'Ulu Endau Homestay & Batik', category: 'Culture', district: 'Segamat', stationId: 'SGM', distanceKm: 18, location: 'Ulu Endau, Segamat', description: 'Batik canting workshop with kampung lunch.', priceMin: 45, priceMax: 90, ownerEmail: 'rosnah@example.demo', whatsapp: '+60 19-774 2280', status: 'live', councilVerified: true, ssmVerified: false, ssmNumber: null, rating: 5, reviewCount: 22 },
-    { id: 'OP-005', name: 'Segamat Durian Orchard Trail', category: 'Food', district: 'Segamat', stationId: 'SGM', distanceKm: 9, location: 'Kampung Kubai, Segamat', description: 'Musang King tasting straight from the tree (Nov–Feb).', priceMin: 30, priceMax: 60, ownerEmail: 'zul@example.demo', whatsapp: '+60 11-883 9120', status: 'live', councilVerified: true, ssmVerified: false, ssmNumber: null, rating: 4.9, reviewCount: 28 },
-    { id: 'OP-006', name: 'Gunung Pulai Fruit Farm Loop', category: 'Nature', district: 'Kulai', stationId: 'KUI', distanceKm: 12, location: 'Gunung Pulai, Kulai', description: 'Gentle 4 km orchard and waterfall loop with a local guide.', priceMin: 25, priceMax: 40, ownerEmail: 'ahmad@example.demo', whatsapp: '+60 17-602 3381', status: 'live', councilVerified: true, ssmVerified: false, ssmNumber: null, rating: 4.8, reviewCount: 33 },
-    { id: 'OP-007', name: 'Bandar Maharani Heritage Walk', category: 'Culture', district: 'Muar', stationId: 'MUR', distanceKm: 1.5, location: 'Muar town centre', description: 'Pre-war shophouse walk ending at otak-otak stalls.', priceMin: 0, priceMax: 18, ownerEmail: 'youth@example.demo', whatsapp: '+60 14-550 7766', status: 'live', councilVerified: true, ssmVerified: false, ssmNumber: null, rating: 4.7, reviewCount: 44 },
-    { id: 'OP-008', name: 'Firefly Cruise Co-op', category: 'Family', district: 'Muar', stationId: 'MUR', distanceKm: 24, location: 'Sungai Sarang Buaya, Muar', description: "Evening firefly boat rides by a fishermen's cooperative.", priceMin: 20, priceMax: 35, ownerEmail: 'roslan@example.demo', whatsapp: '+60 16-640 5512', status: 'live', councilVerified: true, ssmVerified: false, ssmNumber: null, rating: 4.9, reviewCount: 26 },
-    { id: 'OP-009', name: 'Hj. Imran River Cruise', category: 'Nature', district: 'Batu Pahat', stationId: 'BPS', distanceKm: 7.5, location: 'Sungei Beku, Batu Pahat', description: 'Sunset river cruise with village storytelling.', priceMin: 18, priceMax: 30, ownerEmail: 'imran@example.demo', whatsapp: '+60 12-880 4471', status: 'pending', councilVerified: false, ssmVerified: false, ssmNumber: null, rating: null, reviewCount: 0 },
-    { id: 'OP-010', name: 'Mak Long Kuih Traditional', category: 'Food', district: 'Segamat', stationId: 'SGM', distanceKm: 14, location: 'Jementah, Segamat', description: 'Third-generation kuih — onde-onde, kuih lapis, bahulu.', priceMin: 6, priceMax: 15, ownerEmail: 'maklong@example.demo', whatsapp: '+60 18-227 6604', status: 'pending', councilVerified: false, ssmVerified: false, ssmNumber: null, rating: null, reviewCount: 0 },
+    { id: 'OP-001', name: 'Kluang Rail Coffee (Original)', category: 'Food', district: 'Kluang', stationId: 'KLG', distanceKm: 0.2, location: 'Jln Station, Kluang', description: 'Floor-seated coffee ritual since 1938.', priceMin: 8, priceMax: 15, ownerEmail: 'owner@demo.johor', whatsapp: '+60 12-345 6789', status: 'live', councilVerified: true, ssmVerified: true, ssmNumber: 'SA0123456-K', verifiedBy: 'Kluang District Council', verifiedAt: '2026-11-20', rejectionReason: null, rating: 4.9, reviewCount: 61 },
+    { id: 'OP-002', name: 'Warung Kak Pah — Lakam', category: 'Food', district: 'Kluang', stationId: 'KLG', distanceKm: 2.1, location: 'Kluang town', description: "Kluang's signature Lakam fish-head dish.", priceMin: 12, priceMax: 25, ownerEmail: 'owner@demo.johor', whatsapp: '+60 13-201 4455', status: 'live', councilVerified: true, ssmVerified: true, ssmNumber: 'SA0778899-K', verifiedBy: 'Kluang District Council', verifiedAt: '2026-11-22', rejectionReason: null, rating: 4.8, reviewCount: 40 },
+    { id: 'OP-003', name: 'Zenxin Organic Park', category: 'Nature', district: 'Kluang', stationId: 'KLG', distanceKm: 6, location: 'Jln Batu Pahat, Kluang', description: 'Organic farm walks and vegetable picking.', priceMin: 5, priceMax: 5, ownerEmail: 'michael@example.demo', whatsapp: '+60 12-555 0182', status: 'live', councilVerified: true, verifiedBy: 'District Council', verifiedAt: '2026-11-15', rejectionReason: null, ssmVerified: false, ssmNumber: null, rating: 4.7, reviewCount: 35 },
+    { id: 'OP-004', name: 'Ulu Endau Homestay & Batik', category: 'Culture', district: 'Segamat', stationId: 'SGM', distanceKm: 18, location: 'Ulu Endau, Segamat', description: 'Batik canting workshop with kampung lunch.', priceMin: 45, priceMax: 90, ownerEmail: 'rosnah@example.demo', whatsapp: '+60 19-774 2280', status: 'live', councilVerified: true, verifiedBy: 'District Council', verifiedAt: '2026-11-15', rejectionReason: null, ssmVerified: false, ssmNumber: null, rating: 5, reviewCount: 22 },
+    { id: 'OP-005', name: 'Segamat Durian Orchard Trail', category: 'Food', district: 'Segamat', stationId: 'SGM', distanceKm: 9, location: 'Kampung Kubai, Segamat', description: 'Musang King tasting straight from the tree (Nov–Feb).', priceMin: 30, priceMax: 60, ownerEmail: 'zul@example.demo', whatsapp: '+60 11-883 9120', status: 'live', councilVerified: true, verifiedBy: 'District Council', verifiedAt: '2026-11-15', rejectionReason: null, ssmVerified: false, ssmNumber: null, rating: 4.9, reviewCount: 28 },
+    { id: 'OP-006', name: 'Gunung Pulai Fruit Farm Loop', category: 'Nature', district: 'Kulai', stationId: 'KUI', distanceKm: 12, location: 'Gunung Pulai, Kulai', description: 'Gentle 4 km orchard and waterfall loop with a local guide.', priceMin: 25, priceMax: 40, ownerEmail: 'ahmad@example.demo', whatsapp: '+60 17-602 3381', status: 'live', councilVerified: true, verifiedBy: 'District Council', verifiedAt: '2026-11-15', rejectionReason: null, ssmVerified: false, ssmNumber: null, rating: 4.8, reviewCount: 33 },
+    { id: 'OP-007', name: 'Bandar Maharani Heritage Walk', category: 'Culture', district: 'Muar', stationId: 'MUR', distanceKm: 1.5, location: 'Muar town centre', description: 'Pre-war shophouse walk ending at otak-otak stalls.', priceMin: 0, priceMax: 18, ownerEmail: 'youth@example.demo', whatsapp: '+60 14-550 7766', status: 'live', councilVerified: true, verifiedBy: 'District Council', verifiedAt: '2026-11-15', rejectionReason: null, ssmVerified: false, ssmNumber: null, rating: 4.7, reviewCount: 44 },
+    { id: 'OP-008', name: 'Firefly Cruise Co-op', category: 'Family', district: 'Muar', stationId: 'MUR', distanceKm: 24, location: 'Sungai Sarang Buaya, Muar', description: "Evening firefly boat rides by a fishermen's cooperative.", priceMin: 20, priceMax: 35, ownerEmail: 'roslan@example.demo', whatsapp: '+60 16-640 5512', status: 'live', councilVerified: true, verifiedBy: 'District Council', verifiedAt: '2026-11-15', rejectionReason: null, ssmVerified: false, ssmNumber: null, rating: 4.9, reviewCount: 26 },
+    { id: 'OP-009', name: 'Hj. Imran River Cruise', category: 'Nature', district: 'Batu Pahat', stationId: 'BPS', distanceKm: 7.5, location: 'Sungei Beku, Batu Pahat', description: 'Sunset river cruise with village storytelling.', priceMin: 18, priceMax: 30, ownerEmail: 'imran@example.demo', whatsapp: '+60 12-880 4471', status: 'pending', councilVerified: false, ssmVerified: false, ssmNumber: null, verifiedBy: null, verifiedAt: null, rejectionReason: null, rating: null, reviewCount: 0 },
+    { id: 'OP-010', name: 'Mak Long Kuih Traditional', category: 'Food', district: 'Segamat', stationId: 'SGM', distanceKm: 14, location: 'Jementah, Segamat', description: 'Third-generation kuih — onde-onde, kuih lapis, bahulu.', priceMin: 6, priceMax: 15, ownerEmail: 'maklong@example.demo', whatsapp: '+60 18-227 6604', status: 'pending', councilVerified: false, ssmVerified: false, ssmNumber: null, verifiedBy: null, verifiedAt: null, rejectionReason: null, rating: null, reviewCount: 0 },
   ];
 
   // Demo accounts — passwords hashed; ALL demo data clearly labelled in UI
@@ -100,8 +100,8 @@ function seed(): DB {
     { id: 'BK-DEMO05', operatorId: 'OP-006', userEmail: 'aisyah@demo.johor', date: '2026-12-11', time: '08:30', pax: 4, amount: 100, status: 'pending' },
   ];
   const demoReviews: Review[] = [
-    { id: 'RV-D1', operatorId: 'OP-001', userEmail: 'aisyah@demo.johor', rating: 5, text: 'Best coffee in Johor, a real experience!', date: '2026-12-08' },
-    { id: 'RV-D2', operatorId: 'OP-002', userEmail: 'aisyah@demo.johor', rating: 5, text: 'Lakam was incredible - Ibu Pah treated us like family.', date: '2026-12-08' },
+    { id: 'RV-D1', operatorId: 'OP-001', userEmail: 'aisyah@demo.johor', rating: 5, text: 'Best coffee in Johor, a real experience!', date: '2026-12-08', reply: null, replyAt: null },
+    { id: 'RV-D2', operatorId: 'OP-002', userEmail: 'aisyah@demo.johor', rating: 5, text: 'Lakam was incredible - Ibu Pah treated us like family.', date: '2026-12-08', reply: 'Thank you! Come again soon. - Ibu Pah', replyAt: '2026-12-09' },
   ];
   const demoTx: import('./types.js').Transaction[] = [
     { id: 'TR-D1', bookingId: 'BK-DEMO01', operatorId: 'OP-001', ownerEmail: 'owner@demo.johor', amount: 44, method: 'FPX', status: 'completed', createdAt: '2026-12-08' },
@@ -156,8 +156,10 @@ export class Store {
       (!filter?.stationId || o.stationId === filter.stationId));
   }
   getOperator(id: string): Operator | undefined { return this.db.operators.find(o => o.id === id); }
-  addOperator(o: Omit<Operator, 'id' | 'rating' | 'reviewCount' | 'status' | 'councilVerified'>): Operator {
-    const nu: Operator = { id: `OP-${Date.now().toString(36)}`, status: 'pending', councilVerified: false, rating: null, reviewCount: 0, ...o };
+  addOperator(o: Partial<Operator> & { name: string }): Operator {
+    const nu = { id: `OP-${Date.now().toString(36)}`, status: 'pending' as const,
+      verifiedBy: null, verifiedAt: null, rejectionReason: null, rating: null,
+      reviewCount: 0, councilVerified: false, ...o } as Operator;
     this.db.operators.push(nu); this.save();
     return nu;
   }
@@ -179,9 +181,20 @@ export class Store {
     this.save();
     return this.db.operators.length < before;
   }
-  setOperatorStatus(id: string, status: Operator['status']): Operator | undefined {
+  setOperatorStatus(id: string, status: Operator['status'], officer?: string, reason?: string): Operator | undefined {
     const o = this.getOperator(id);
-    if (o) { o.status = status; if (status === 'live' && !o.councilVerified) o.councilVerified = true; this.save(); }
+    if (!o) return undefined;
+    o.status = status;
+    if (status === 'live') {
+      o.councilVerified = true;
+      o.verifiedBy = officer ?? 'District Council';
+      o.verifiedAt = new Date().toISOString().slice(0, 10);
+      o.rejectionReason = null;
+    }
+    if (status === 'rejected') {
+      o.rejectionReason = reason ?? 'Does not meet verification requirements.';
+    }
+    this.save();
     return o;
   }
 
@@ -214,8 +227,9 @@ export class Store {
   getBookings(email: string): Booking[] { return this.db.bookings.filter(b => b.userEmail === email); }
   getBookingsForOperator(opId: string): Booking[] { return this.db.bookings.filter(b => b.operatorId === opId); }
 
-  addReview(r: Omit<Review, 'id' | 'date'>): Review {
-    const nu: Review = { id: `RV-${Date.now().toString(36)}`, date: new Date().toISOString().slice(0, 10), ...r };
+  addReview(r: Omit<Review, 'id' | 'date' | 'reply' | 'replyAt'>): Review {
+    const nu = { id: `RV-${Date.now().toString(36)}`, date: new Date().toISOString().slice(0, 10),
+      reply: null as string | null, replyAt: null as string | null, ...r } as Review;
     this.db.reviews.push(nu);
     const op = this.getOperator(nu.operatorId);
     if (op) {
@@ -228,6 +242,11 @@ export class Store {
   }
   getReviews(operatorId?: string): Review[] {
     return operatorId ? this.db.reviews.filter(r => r.operatorId === operatorId) : this.db.reviews;
+  }
+  replyReview(reviewId: string, reply: string): Review | undefined {
+    const r = this.db.reviews.find(x => x.id === reviewId);
+    if (r) { r.reply = reply; r.replyAt = new Date().toISOString().slice(0, 10); this.save(); }
+    return r;
   }
 
   getCollections(email: string): Collection[] { return this.db.collections.filter(c => c.userEmail === email); }

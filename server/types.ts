@@ -53,6 +53,9 @@ export interface Operator {
   ssmNumber: string | null;
   rating: number | null;
   reviewCount: number;
+  verifiedBy: string | null;
+  verifiedAt: string | null;
+  rejectionReason: string | null;
 }
 
 export interface UserRecord {
@@ -82,6 +85,8 @@ export interface Review {
   rating: 1 | 2 | 3 | 4 | 5;
   text: string;
   date: string;
+  reply: string | null;
+  replyAt: string | null;
 }
 
 export interface Collection {
