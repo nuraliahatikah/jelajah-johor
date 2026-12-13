@@ -110,6 +110,8 @@ export function buildPortalShell(role: 'owner' | 'gov' | 'admin'): void {
   // wrap existing content into a page area and add sidebar + topbar
   const existing = document.getElementById(role + 'DashBody') ?? host;
   if (!document.getElementById(role + 'Sidebar')) {
+    // preserve the view sections that already exist in the markup
+    const viewsHtml = host.innerHTML;
     host.innerHTML = `
     <div class="portal-shell">
       <aside class="portal-sidebar">
@@ -121,7 +123,7 @@ export function buildPortalShell(role: 'owner' | 'gov' | 'admin'): void {
       </aside>
       <div class="portal-main" id="${role}DashBody">
         <div class="portal-crumb" id="${role}Crumb">Overview</div>
-        <div id="${role}Views">${host.innerHTML}</div>
+        <div id="${role}Views">${viewsHtml}</div>
       </div>
     </div>`;
 

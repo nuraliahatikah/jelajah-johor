@@ -62,6 +62,7 @@ export async function handleApi(req) {
             return err(401, 'Wrong email or password.');
         }
         const token = store.createSession(user.email, user.role);
+        store.audit(user.email, user.role, 'login', `${user.name} signed in`, null);
         return ok({ token, user: { email: user.email, name: user.name, role: user.role } });
     }
     if (root === 'auth' && id === 'register' && method === 'POST') {
@@ -77,6 +78,8 @@ export async function handleApi(req) {
         const r = role === 'owner' ? 'owner' : 'visitor';
         const user = store.addUser(String(email), String(name), r, String(password));
         const token = store.createSession(user.email, user.role);
+        store.audit(user.email, user.role, 'register_account', `${user.name} created a ${r} account`, user.id);
+        store.notifyRole('admin', 'system', 'New user registration', `${user.name} (${r}) registered.`, user.id);
         return ok({ token, user: { email: user.email, name: user.name, role: user.role } }, 201);
     }
     if (root === 'auth' && id === 'me' && method === 'GET') {
@@ -154,7 +157,9 @@ export async function handleApi(req) {
         if (!op)
             return err(404, 'Operator not found.');
         const stars = Math.min(5, Math.max(1, Number(rating) || 5));
-        return ok({ review: store.addReview({ operatorId: op.id, userEmail: session.email, rating: stars, text: String(text ?? '') }) }, 201);
+        const review = store.addReview({ operatorId: op.id, userEmail: session.email, rating: stars, text: String(text ?? '') });
+        store.notify(op.ownerEmail, 'review', 'New customer review', `${stars}★ review received for ${op.name}.`, review.id);
+        return ok({ review }, 201);
     }
     if (root === 'collections') {
         const session = auth(req);
@@ -239,6 +244,14 @@ export async function handleApi(req) {
             return err(403, 'Not your listing.');
         return store.deleteOperator(id, s.role) ? ok({ ok: true }) : err(500, 'Delete failed.');
     }
+    /* ---------- owner: reviews for my operators ---------- */
+    if (root === 'owner' && id === 'reviews' && method === 'GET') {
+        const s = requireRole(req, ['owner', 'admin']);
+        if ('status' in s)
+            return s;
+        const mine = store.getOperators().filter(o => o.ownerEmail === s.email).map(o => o.id);
+        return ok({ reviews: store.getReviews().filter(r => mine.includes(r.operatorId)) });
+    }
     /* ---------- notifications (auth) ---------- */
     if (root === 'notifications' && method === 'GET') {
         const session = auth(req);
@@ -305,6 +318,16 @@ export async function handleApi(req) {
             store.notify(op.ownerEmail, 'verification', 'Listing rejected ❌', `${op.name} was rejected. Reason: ${reason}`, op.id);
         }
         return op ? ok({ operator: op }) : err(404, 'Operator not found.');
+    }
+    if (root === 'gov' && id === 'ssm' && method === 'GET') {
+        const s = requireRole(req, ['gov', 'admin']);
+        if ('status' in s)
+            return s;
+        const docs = store.getOperators().filter(o => o.ssmNumber).map(o => ({
+            operatorId: o.id, business: o.name, ssmNumber: o.ssmNumber,
+            verified: o.ssmVerified, district: o.district, owner: o.ownerEmail,
+        }));
+        return ok({ documents: docs });
     }
     if (root === 'gov' && id === 'businesses' && method === 'GET') {
         const s = requireRole(req, ['gov', 'admin']);

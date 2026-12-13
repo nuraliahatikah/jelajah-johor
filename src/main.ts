@@ -42,9 +42,9 @@ function showDash(id: string): void {
   showPage(id);
 }
 function rerole(role: string): void {
-  if (role === 'owner') { void loadOwner().then(() => showPage('ownerDash')); }
-  else if (role === 'gov') { void loadGov().then(() => showPage('govDash')); }
-  else if (role === 'admin') { void loadAdmin().then(() => showPage('adminDash')); }
+  if (role === 'owner') { void loadOwnerPortal().then(() => showPage('ownerDash')); }
+  else if (role === 'gov') { void loadGovPortal().then(() => showPage('govDash')); }
+  else if (role === 'admin') { void loadAdminPortal().then(() => showPage('adminDash')); }
 }
 
 /* ---------- PAGE ROUTER (one button = one page) ---------- */
@@ -99,9 +99,9 @@ function routeFromHash(): void {
   const hash = (location.hash || '#home').replace('#', '');
   const id = PAGES.includes(hash) ? hash : 'home';
   // lazy-load dashboard data on route
-  if (id === 'ownerDash') void loadOwner();
-  if (id === 'govDash') void loadGov();
-  if (id === 'adminDash') void loadAdmin();
+  if (id === 'ownerDash') void loadOwnerPortal();
+  if (id === 'govDash') void loadGovPortal();
+  if (id === 'adminDash') void loadAdminPortal();
   showPage(id, false);
 }
 window.addEventListener('hashchange', routeFromHash);
@@ -548,7 +548,7 @@ async function loadOwner(): Promise<void> {
           if (!confirm('Delete this listing?')) return;
           await api.deleteListing(b.dataset.del!);
           toast('🗑️ Listing deleted.');
-          void loadOwner();
+          void loadOwnerPortal();
         }));
     }
     const form = document.getElementById('ownAddForm') as HTMLFormElement | null;
@@ -595,13 +595,13 @@ async function loadGov(): Promise<void> {
         b.addEventListener('click', async () => {
           await api.approve(b.dataset.ok!);
           toast('✅ Approved - listing is live.');
-          void loadGov(); void loadMarketplace();
+          void loadGovPortal(); void loadMarketplace();
         }));
       q.querySelectorAll<HTMLElement>('[data-no]').forEach(b =>
         b.addEventListener('click', async () => {
           await api.reject(b.dataset.no!);
           toast('Rejected.');
-          void loadGov();
+          void loadGovPortal();
         }));
     }
   } catch (e: any) { toast(e.message); }
@@ -631,7 +631,7 @@ async function loadAdmin(): Promise<void> {
           if (!confirm('Admin: permanently delete this listing?')) return;
           await api.adminDelete(b.dataset.del!);
           toast('Deleted.');
-          void loadAdmin(); void loadMarketplace();
+          void loadAdminPortal(); void loadMarketplace();
         }));
     }
   } catch (e: any) { toast(e.message); }
@@ -692,6 +692,9 @@ async function boot(): Promise<void> {
   bindMarketplace();
   await loadMarketplace();
   observeReveal();
+  buildPortalShell('owner');
+  buildPortalShell('gov');
+  buildPortalShell('admin');
   routeFromHash();
 }
 
