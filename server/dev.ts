@@ -39,6 +39,7 @@ http.createServer(async (req, res) => {
       path: req.url?.split('?')[0] ?? '/api/',
       body: parsed,
       token,
+      query: Object.fromEntries(new URLSearchParams(req.url?.split('?')[1] ?? '')),
     });
     res.writeHead(response?.status ?? 404, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify(response?.json ?? { error: 'Not found' }));

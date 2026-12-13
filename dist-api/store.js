@@ -155,6 +155,7 @@ function seed() {
         transactions: demoTx,
         userStatus: {},
         verificationEvents: demoVerification,
+        ssmEvents: [],
         programmes: demoProgrammes,
         datasets: officialDatasets,
         announcements: [],
@@ -191,13 +192,50 @@ function persist(db) {
 export class Store {
     db = load();
     save = () => persist(this.db);
+    constructor() {
+        // migration: older db.json files lack SSM fields — backfill deterministic defaults.
+        // Real, council-verified operators count as approved + live; others start unsubmitted.
+        let migrated = false;
+        for (const o of this.db.operators) {
+            if (o.ssmVerificationStatus === undefined) {
+                const verified = o.councilVerified === true;
+                o.ssmVerificationStatus = verified ? 'approved' : 'not_submitted';
+                // non-negotiable rule: live publication requires approved SSM
+                o.publicationStatus = (verified && o.status === 'live') ? 'live' : 'draft';
+                o.ssmLegalName = verified ? o.name : null;
+                o.ssmEntityType = verified ? 'Business Registration (ROB)' : null;
+                o.ssmReviewedBy = verified ? (o.verifiedBy ?? 'District Council') : null;
+                o.ssmReviewedAt = verified ? (o.verifiedAt ?? null) : null;
+                o.ssmDocumentName = null;
+                o.ssmDocumentType = null;
+                o.ssmDocumentData = null;
+                o.ssmDocumentSize = null;
+                o.ssmSubmittedAt = null;
+                o.ssmRejectionReason = null;
+                o.publishedAt = o.status === 'live' ? (o.verifiedAt ?? null) : null;
+                migrated = true;
+            }
+            if (o.status === 'live' && o.ssmVerificationStatus !== 'approved') {
+                // legacy safety: any live listing without approved SSM must not stay public
+                o.status = 'pending';
+                if (o.publicationStatus === 'live')
+                    o.publicationStatus = 'pending_publication';
+                migrated = true;
+            }
+        }
+        if (migrated)
+            persist(this.db);
+    }
     /* stations & destinations */
     getStations() { return this.db.stations; }
     getDestinations() { return this.db.destinations; }
     getDestination(id) { return this.db.destinations.find(d => d.id === id); }
     /* operators */
     getOperators(filter) {
-        return this.db.operators.filter(o => (!filter?.status || o.status === filter.status) &&
+        return this.db.operators.filter(o => 
+        // NON-NEGOTIABLE RULE: a business is never publicly 'live' without approved SSM documents
+        (filter?.status !== 'live' || o.ssmVerificationStatus === 'approved') &&
+            (!filter?.status || o.status === filter.status) &&
             (!filter?.category || o.category === filter.category) &&
             (!filter?.district || o.district === filter.district) &&
             (!filter?.stationId || o.stationId === filter.stationId));
@@ -613,6 +651,184 @@ export class Store {
             u.lastLogin = new Date().toISOString();
             this.save();
         }
+    }
+    /* ---------- SSM verification + publication ---------- */
+    getSsmEvents(operatorId) {
+        return operatorId ? (this.db.ssmEvents ?? []).filter(e => e.operatorId === operatorId) : (this.db.ssmEvents ?? []);
+    }
+    addSsmEvent(e) {
+        this.db.ssmEvents = this.db.ssmEvents ?? [];
+        this.db.ssmEvents.push({ ...e, id: `SSM-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e4)}`, createdAt: new Date().toISOString() });
+    }
+    /** Owner submits (or replaces) the SSM document. Replacement resets approval. */
+    submitSsm(operatorId, ownerEmail, doc) {
+        const o = this.getOperator(operatorId);
+        if (!o)
+            return { ok: false, error: 'not_found' };
+        if (o.ownerEmail !== ownerEmail)
+            return { ok: false, error: 'not_owner' };
+        if (o.ssmVerificationStatus === 'under_review')
+            return { ok: false, error: 'under_review' };
+        const replacing = o.ssmVerificationStatus === 'approved';
+        if (replacing) {
+            // a replaced document must be re-reviewed: pull the live listing down
+            o.ssmVerificationStatus = 'pending_review';
+            if (o.publicationStatus === 'live') {
+                o.publicationStatus = 'unpublished';
+                o.status = 'pending';
+            }
+        }
+        else {
+            o.ssmVerificationStatus = 'pending_review';
+            o.publicationStatus = 'pending_ssm';
+        }
+        o.ssmLegalName = doc.legalName;
+        o.ssmEntityType = doc.entityType;
+        o.ssmNumber = doc.registrationNumber;
+        o.ssmRegistrationDate = doc.registrationDate ?? null;
+        o.ssmRegistrationExpiryDate = doc.registrationExpiryDate ?? null;
+        o.ssmRegisteredAddress = doc.registeredAddress ?? null;
+        o.ssmOperatingAddress = doc.operatingAddress ?? null;
+        o.ssmDocumentName = doc.documentName;
+        o.ssmDocumentType = doc.documentType;
+        o.ssmDocumentData = doc.documentData;
+        o.ssmDocumentSize = doc.documentSize;
+        o.ssmSubmittedAt = new Date().toISOString();
+        o.ssmReviewedBy = null;
+        o.ssmReviewedAt = null;
+        o.ssmRejectionReason = null;
+        this.addSsmEvent({ operatorId, actor: ownerEmail, actorRole: 'owner',
+            action: replacing ? 'document_replaced' : 'submitted', fromSsm: replacing ? 'approved' : 'not_submitted',
+            toSsm: 'pending_review', note: `Document: ${doc.documentName} (${doc.documentType})` });
+        this.notify(ownerEmail, 'ssm', 'SSM document submitted 📄', `${o.name}: your SSM document is awaiting government review.`, operatorId);
+        this.notifyRole('gov', 'ssm', 'New SSM submission', `${o.name} submitted an SSM document for verification.`, operatorId);
+        this.save();
+        return { ok: true };
+    }
+    /** Gov/Admin review actions on the SSM document. */
+    reviewSsm(operatorId, action, actor, actorRole, note) {
+        const o = this.getOperator(operatorId);
+        if (!o)
+            return { ok: false, error: 'not_found' };
+        const from = o.ssmVerificationStatus ?? 'not_submitted';
+        let to = null;
+        let evt = 'review_started';
+        switch (action) {
+            case 'review':
+                if (from !== 'pending_review' && from !== 'resubmission_required')
+                    return { ok: false, error: 'invalid_transition' };
+                to = 'under_review';
+                evt = 'review_started';
+                break;
+            case 'approve':
+                if (from !== 'under_review' && from !== 'pending_review')
+                    return { ok: false, error: 'invalid_transition' };
+                to = 'approved';
+                evt = 'approved';
+                break;
+            case 'reject':
+                if (from !== 'under_review' && from !== 'pending_review')
+                    return { ok: false, error: 'invalid_transition' };
+                if (!note.trim())
+                    return { ok: false, error: 'reason_required' };
+                to = 'rejected';
+                evt = 'rejected';
+                break;
+            case 'resubmission':
+                if (from !== 'under_review' && from !== 'pending_review' && from !== 'rejected')
+                    return { ok: false, error: 'invalid_transition' };
+                if (!note.trim())
+                    return { ok: false, error: 'reason_required' };
+                to = 'resubmission_required';
+                evt = 'resubmission_requested';
+                break;
+            case 'flag_expired':
+                to = 'expired';
+                evt = 'expired_flagged';
+                if (o.publicationStatus === 'live') {
+                    o.publicationStatus = 'suspended';
+                    o.status = 'pending';
+                }
+                break;
+        }
+        o.ssmVerificationStatus = to;
+        if (action === 'approve') {
+            o.ssmReviewedBy = actor;
+            o.ssmReviewedAt = new Date().toISOString();
+            o.ssmRejectionReason = null;
+            o.ssmVerified = true;
+        }
+        if (action === 'reject') {
+            o.ssmRejectionReason = note;
+            o.ssmVerified = false;
+        }
+        if (action === 'resubmission') {
+            o.ssmRejectionReason = note;
+        }
+        if (action === 'approve' && o.publicationStatus === 'pending_ssm')
+            o.publicationStatus = 'pending_publication';
+        this.addSsmEvent({ operatorId, actor, actorRole, action: evt, fromSsm: from, toSsm: to, note: note || '' });
+        const titles = {
+            review_started: 'SSM under review 🔍', approved: 'SSM approved ✅', rejected: 'SSM rejected ❌',
+            resubmission_requested: 'SSM resubmission required ✏️', expired_flagged: 'SSM flagged expired ⚠️',
+        };
+        this.notify(o.ownerEmail, 'ssm', titles[evt] ?? 'SSM update', evt === 'approved'
+            ? `${o.name}: your SSM document was approved. You may now publish your business.`
+            : evt === 'rejected' ? `${o.name}: SSM rejected. Reason: ${note}` : evt === 'resubmission_requested'
+                ? `${o.name}: corrections requested — ${note}` : `${o.name}: your SSM document is being reviewed by ${actor}.`, operatorId);
+        if (evt === 'approved')
+            this.notifyRole('gov', 'ssm', 'SSM approved', `${o.name} was approved by ${actor} and is eligible for publication.`, operatorId);
+        this.save();
+        return { ok: true, operator: o };
+    }
+    /** Owner publishes — only when SSM approved and profile complete. Backend-enforced. */
+    publishOperator(operatorId, ownerEmail) {
+        const o = this.getOperator(operatorId);
+        if (!o)
+            return { ok: false, error: 'not_found' };
+        if (o.ownerEmail !== ownerEmail)
+            return { ok: false, error: 'not_owner' };
+        if (o.ssmVerificationStatus !== 'approved') {
+            return { ok: false, error: 'ssm_not_approved' };
+        }
+        const missing = [];
+        if (!o.description)
+            missing.push('description');
+        if (!o.address && !o.location)
+            missing.push('address');
+        if (!o.category)
+            missing.push('category');
+        if (!o.district)
+            missing.push('district');
+        if (missing.length)
+            return { ok: false, error: 'incomplete_profile:' + missing.join(',') };
+        o.status = 'live';
+        o.workflowStatus = 'live';
+        o.publicationStatus = 'live';
+        o.councilVerified = true;
+        o.publishedAt = new Date().toISOString();
+        this.addSsmEvent({ operatorId, actor: ownerEmail, actorRole: 'owner', action: 'published',
+            fromSsm: 'approved', toSsm: 'approved', note: 'Business published live.' });
+        this.notify(ownerEmail, 'verification', 'Business published 🎉', `${o.name} is now live on the public website.`, operatorId);
+        this.save();
+        return { ok: true, operator: o };
+    }
+    /** Owner unpublishes (delists while staying SSM-approved). */
+    unpublishOperator(operatorId, ownerEmail, actorRole) {
+        const o = this.getOperator(operatorId);
+        if (!o)
+            return { ok: false, error: 'not_found' };
+        if (o.ownerEmail !== ownerEmail && actorRole !== 'admin')
+            return { ok: false, error: 'not_owner' };
+        if (o.publicationStatus !== 'live')
+            return { ok: false, error: 'not_live' };
+        o.status = 'pending';
+        o.publicationStatus = 'unpublished';
+        o.councilVerified = false;
+        this.addSsmEvent({ operatorId, actor: ownerEmail, actorRole, action: 'unpublished', fromSsm: o.ssmVerificationStatus ?? null, toSsm: o.ssmVerificationStatus ?? null, note: 'Business unpublished.' });
+        this.notify(o.ownerEmail, 'verification', 'Business unpublished', `${o.name} is no longer publicly visible.`, operatorId);
+        this.save();
+        return { ok: true, operator: o };
     }
     getPlatformStats() {
         const s = this.db.settings;

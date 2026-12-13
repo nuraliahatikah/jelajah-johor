@@ -53,6 +53,28 @@ export interface Operator {
   status: 'pending' | 'live' | 'rejected';
   /** extended workflow status; falls back to `status` when absent */
   workflowStatus?: ListingStatus;
+
+  /* ---------- SSM verification (separate from listing publication) ---------- */
+  /** not_submitted | pending_review | under_review | approved | rejected | resubmission_required | expired */
+  ssmVerificationStatus?: SsmStatus;
+  /** draft | pending_ssm | pending_publication | live | rejected | suspended | unpublished */
+  publicationStatus?: PublicationStatus;
+  ssmLegalName?: string | null;
+  ssmEntityType?: string | null;
+  ssmRegistrationDate?: string | null;
+  ssmRegistrationExpiryDate?: string | null;
+  ssmRegisteredAddress?: string | null;
+  ssmOperatingAddress?: string | null;
+  /** private — never returned by public endpoints */
+  ssmDocumentName?: string | null;
+  ssmDocumentType?: string | null;
+  ssmDocumentData?: string | null;   // base64 payload, private
+  ssmDocumentSize?: number | null;
+  ssmSubmittedAt?: string | null;
+  ssmReviewedBy?: string | null;
+  ssmReviewedAt?: string | null;
+  ssmRejectionReason?: string | null;
+  publishedAt?: string | null;
   councilVerified: boolean;
   ssmVerified: boolean;
   ssmNumber: string | null;
@@ -62,12 +84,10 @@ export interface Operator {
   verifiedAt: string | null;
   rejectionReason: string | null;
   /* --- rich profile (publicly sourced or owner-submitted) --- */
-  /** one-line intro shown on cards */
   intro?: string;
   address?: string;
   state?: string;
   postcode?: string;
-  /** published public phone — never a private number */
   phone?: string;
   website?: string;
   facebook?: string;
@@ -81,17 +101,33 @@ export interface Operator {
   bookingRequired?: string;
   nearbyAttractions?: string;
   nearbyTransport?: string;
-  /** URL of the page the public info was read from */
   sourceUrl?: string;
-  /** date the source was last checked (YYYY-MM-DD) */
   sourceCheckedAt?: string;
-  /** public | owner | demo — provenance of the profile */
   dataSource?: DataSource;
-  /** provenance note shown to visitors */
   dataNote?: string;
   logo?: string | null;
   coverImage?: string | null;
   gallery?: string[];
+}
+
+export type SsmStatus =
+  | 'not_submitted' | 'pending_review' | 'under_review' | 'approved'
+  | 'rejected' | 'resubmission_required' | 'expired';
+
+export type PublicationStatus =
+  | 'draft' | 'pending_ssm' | 'pending_publication' | 'live'
+  | 'rejected' | 'suspended' | 'unpublished';
+
+export interface SsmEvent {
+  id: string;
+  operatorId: string;
+  actor: string;
+  actorRole: string;
+  action: 'submitted' | 'review_started' | 'approved' | 'rejected' | 'resubmission_requested' | 'resubmitted' | 'document_replaced' | 'published' | 'unpublished' | 'suspended' | 'expired_flagged';
+  fromSsm: SsmStatus | null;
+  toSsm: SsmStatus | null;
+  note: string;
+  createdAt: string;
 }
 
 export interface UserRecord {

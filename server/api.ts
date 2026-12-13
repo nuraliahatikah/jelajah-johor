@@ -9,11 +9,18 @@ export interface ApiRequest {
   path: string;
   body: any;
   token: string | null;
+  query?: Record<string, string>;
 }
 
 export interface ApiResponse {
   status: number;
   json: any;
+}
+
+function stripSsm(op: any): any {
+  if (!op || typeof op !== 'object') return op;
+  const { ssmDocumentData, ssmDocumentName, ssmDocumentType, ssmDocumentSize, ...rest } = op;
+  return rest;
 }
 
 function ok(json: any, status = 200): ApiResponse { return { status, json }; }
@@ -52,15 +59,17 @@ export async function handleApi(req: ApiRequest): Promise<ApiResponse | null> {
     const op = store.getOperator(id);
     if (!op) return err(404, 'Operator not found.');
     const session = auth(req);
-    return ok({ operator: op, reviews: store.getReviews(id), saved: session ? store.isSaved(session.email, id) : false });
+    const isOwner = session && (session.email === op.ownerEmail || session.role === 'admin');
+    return ok({ operator: stripSsm(op), reviews: store.getReviews(id), saved: session ? store.isSaved(session.email, id) : false,
+      canManage: !!isOwner });
   }
   if (root === 'operators' && method === 'GET') {
-    return ok({ operators: store.getOperators({ status: 'live' }) });
+    return ok({ operators: store.getOperators({ status: 'live' }).map(stripSsm) });
   }
   // search (public)
   if (root === 'search' && method === 'POST') {
     const { q, category, district } = req.body ?? {};
-    let list = store.getOperators({ status: 'live' });
+    let list = store.getOperators({ status: 'live' }).map(stripSsm);
     if (category) list = list.filter(o => o.category === category);
     if (district) list = list.filter(o => o.district === district);
     if (q) list = list.filter(o => `${o.name} ${o.description} ${o.location}`.toLowerCase().includes(String(q).toLowerCase()));
@@ -195,11 +204,146 @@ export async function handleApi(req: ApiRequest): Promise<ApiResponse | null> {
     }
   }
 
+  /* ---------- SSM verification + publication ---------- */
+  const SSM_MAX_BYTES = 10 * 1024 * 1024; // 10 MB
+  const SSM_TYPES: Record<string, string> = {
+    'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png',
+  };
+
+  /** magic-byte validation: PDF %PDF-, JPEG FF D8 FF, PNG signature */
+  function validateSsmPayload(dataUrl: string): { ok: true; mime: string; base64: string; size: number } | { ok: false; error: string } {
+    const m = /^data:([^;,]+);base64,(.+)$/.exec(dataUrl);
+    if (!m) return { ok: false, error: 'Document must be uploaded as a base64 data URL.' };
+    const mime = m[1]!, base64 = m[2]!;
+    if (!SSM_TYPES[mime]) return { ok: false, error: 'Only PDF, JPG, JPEG or PNG documents are accepted.' };
+    const size = Math.floor(base64.length * 0.75);
+    if (size > SSM_MAX_BYTES) return { ok: false, error: 'Document exceeds the 10 MB limit.' };
+    if (size < 100) return { ok: false, error: 'Document appears to be empty or corrupt.' };
+    const head = Buffer.from(base64.slice(0, 24), 'base64');
+    const isPdf = head.slice(0, 4).toString('latin1') === '%PDF';
+    const isJpg = head[0] === 0xFF && head[1] === 0xD8 && head[2] === 0xFF;
+    const isPng = head[0] === 0x89 && head[1] === 0x50 && head[2] === 0x4E && head[3] === 0x47;
+    if (mime === 'application/pdf' && !isPdf) return { ok: false, error: 'File content is not a valid PDF.' };
+    if (mime === 'image/jpeg' && !isJpg) return { ok: false, error: 'File content is not a valid JPEG image.' };
+    if (mime === 'image/png' && !isPng) return { ok: false, error: 'File content is not a valid PNG image.' };
+    return { ok: true, mime, base64, size };
+  }
+
+  /** Owner submits the SSM document (ownership enforced in store.submitSsm). */
+  if (root === 'owner' && id === 'ssm' && action === undefined && method === 'POST') {
+    const sess = requireRole(req, ['owner', 'admin']);
+    if ('status' in sess) return sess as ApiResponse;
+    const b = req.body ?? {};
+    const { operatorId, legalName, entityType, registrationNumber } = b;
+    if (!operatorId || !legalName || !entityType || !registrationNumber) {
+      return err(400, 'Legal name, entity type and registration number are required.');
+    }
+    if (!b.document) return err(400, 'An SSM document file is required.');
+    const v = validateSsmPayload(String(b.document));
+    if (!v.ok) return err(400, v.error);
+    const res = store.submitSsm(String(operatorId), sess.email, {
+      legalName: String(legalName), entityType: String(entityType), registrationNumber: String(registrationNumber),
+      registrationDate: b.registrationDate ?? null, registrationExpiryDate: b.registrationExpiryDate ?? null,
+      registeredAddress: b.registeredAddress ?? null, operatingAddress: b.operatingAddress ?? null,
+      documentName: String(b.documentName ?? 'ssm-document'), documentType: v.mime,
+      documentData: v.base64, documentSize: v.size,
+    });
+    if (!res.ok) {
+      if (res.error === 'not_found') return err(404, 'Listing not found.');
+      if (res.error === 'not_owner') return err(403, 'Not your listing.');
+      if (res.error === 'under_review') return err(409, 'Your document is already under review — wait for the decision.');
+      return err(400, 'Submission failed.');
+    }
+    store.audit(sess.email, sess.role, 'ssm_submit', `SSM document submitted for ${operatorId}`, operatorId);
+    return ok({ ok: true }, 201);
+  }
+
+  /** Secure document access: owner of the record, gov, or admin only. Never public. */
+  if (root === 'owner' && id === 'ssm' && action === 'document' && method === 'GET') {
+    const sess = requireRole(req, ['owner', 'gov', 'admin']);
+    if ('status' in sess) return sess as ApiResponse;
+    const op = store.getOperator(String(req.query?.operatorId ?? ''));
+    if (!op) return err(404, 'Listing not found.');
+    const allowed = sess.role === 'gov' || sess.role === 'admin' || op.ownerEmail === sess.email;
+    if (!allowed) return err(403, 'Access denied — this document is private.');
+    if (!op.ssmDocumentData) return err(404, 'No SSM document on file.');
+    store.audit(sess.email, sess.role, 'ssm_document_access', `Viewed SSM document of ${op.name}`, op.id);
+    return ok({
+      fileName: op.ssmDocumentName, mimeType: op.ssmDocumentType,
+      dataUrl: `data:${op.ssmDocumentType};base64,${op.ssmDocumentData}`,
+      size: op.ssmDocumentSize, uploadedAt: op.ssmSubmittedAt,
+    });
+  }
+
+  /** Gov/Admin: SSM verification queue + full history. */
+  if (root === 'ssm' && id === 'queue' && method === 'GET') {
+    const sess = requireRole(req, ['gov', 'admin']);
+    if ('status' in sess) return sess as ApiResponse;
+    const pending = store.getOperators().filter(o =>
+      ['pending_review', 'under_review', 'resubmission_required', 'rejected', 'expired'].includes(o.ssmVerificationStatus ?? 'not_submitted'))
+      .map(o => ({ ...stripSsm(o) }));
+    return ok({ queue: pending, events: store.getSsmEvents() });
+  }
+
+  /** Gov/Admin: SSM review actions. Backend-enforced (owner/visitor get 403 from requireRole). */
+  if (root === 'ssm' && id === 'review' && action && method === 'POST') {
+    const sess = requireRole(req, ['gov', 'admin']);
+    if ('status' in sess) return sess as ApiResponse;
+    const operatorId = String(req.body?.operatorId ?? '');
+    const note = String(req.body?.note ?? '');
+    const valid = ['review', 'approve', 'reject', 'resubmission', 'flag_expired'];
+    if (!valid.includes(action)) return err(400, 'Unknown review action.');
+    const res = store.reviewSsm(operatorId, action as any, sess.email, sess.role, note);
+    if (!res.ok) {
+      if (res.error === 'not_found') return err(404, 'Listing not found.');
+      if (res.error === 'invalid_transition') return err(400, 'That action is not valid for this submission\'s current status.');
+      if (res.error === 'reason_required') return err(400, 'A reason is required for rejection or resubmission requests.');
+      return err(400, 'Review action failed.');
+    }
+    store.audit(sess.email, sess.role, `ssm_${action}`, `SSM ${action} on ${res.operator!.name}${note ? ': ' + note : ''}`, operatorId);
+    return ok({ operator: stripSsm(res.operator) });
+  }
+
+  /** Owner publishes after SSM approval — blocked with a clear message until eligible. */
+  if (root === 'owner' && id === 'publish' && method === 'POST') {
+    const sess = requireRole(req, ['owner', 'admin']);
+    if ('status' in sess) return sess as ApiResponse;
+    const operatorId = String(req.body?.operatorId ?? '');
+    const res = store.publishOperator(operatorId, sess.email);
+    if (!res.ok) {
+      if (res.error === 'not_found') return err(404, 'Listing not found.');
+      if (res.error === 'not_owner') return err(403, 'Not your listing.');
+      if (res.error === 'ssm_not_approved') return err(403, 'Your business cannot be published yet. Please submit your SSM registration document and wait for verification approval.');
+      if ((res.error ?? '').startsWith('incomplete_profile')) {
+        return err(400, 'Your business profile is incomplete: missing ' + (res.error ?? '').split(':')[1] + '.');
+      }
+      return err(400, 'Publish failed.');
+    }
+    store.audit(sess.email, sess.role, 'publish_business', `Published ${res.operator!.name} live`, operatorId);
+    return ok({ operator: stripSsm(res.operator) });
+  }
+
+  /** Owner (or admin) unpublishes a live business. */
+  if (root === 'owner' && id === 'unpublish' && method === 'POST') {
+    const sess = requireRole(req, ['owner', 'admin']);
+    if ('status' in sess) return sess as ApiResponse;
+    const operatorId = String(req.body?.operatorId ?? '');
+    const res = store.unpublishOperator(operatorId, sess.email, sess.role);
+    if (!res.ok) {
+      if (res.error === 'not_found') return err(404, 'Listing not found.');
+      if (res.error === 'not_owner') return err(403, 'Not your listing.');
+      if (res.error === 'not_live') return err(400, 'This business is not currently live.');
+      return err(400, 'Unpublish failed.');
+    }
+    store.audit(sess.email, sess.role, 'unpublish_business', `Unpublished ${res.operator!.name}`, operatorId);
+    return ok({ operator: stripSsm(res.operator) });
+  }
+
   /* ---------- owner: my listings ---------- */
   if (root === 'owner' && id === 'listings' && method === 'GET') {
     const s = requireRole(req, ['owner', 'admin']);
     if ('status' in s) return s as ApiResponse;
-    const mine = store.getOperators().filter(o => o.ownerEmail === s.email);
+    const mine = store.getOperators().map(stripSsm).filter((o: any) => o.ownerEmail === s.email);
     const bookings = mine.flatMap(op => store.getBookingsForOperator(op.id));
     return ok({ listings: mine, bookings, stats: { listings: mine.length, bookings: bookings.length } });
   }
@@ -463,7 +607,7 @@ export async function handleApi(req: ApiRequest): Promise<ApiResponse | null> {
   if (root === 'gov' && id === 'businesses' && method === 'GET') {
     const s = requireRole(req, ['gov', 'admin']);
     if ('status' in s) return s as ApiResponse;
-    return ok({ operators: store.getOperators() });
+    return ok({ operators: store.getOperators().map(stripSsm) });
   }
   if (root === 'gov' && id === 'reports' && method === 'GET') {
     const s = requireRole(req, ['gov', 'admin']);
@@ -623,7 +767,7 @@ export async function handleApi(req: ApiRequest): Promise<ApiResponse | null> {
   if (root === 'admin' && id === 'listings' && method === 'GET') {
     const s = requireRole(req, ['admin']);
     if ('status' in s) return s as ApiResponse;
-    return ok({ operators: store.getOperators() });
+    return ok({ operators: store.getOperators().map(stripSsm) });
   }
   if (root === 'admin' && id && method === 'DELETE') {
     const s = requireRole(req, ['admin']);

@@ -5,6 +5,7 @@ import { api } from '../lib/api.js';
 import { hasRole, getUser } from '../lib/session.js';
 import { esc, toast } from './dom.js';
 import { renderOwnAnalytics, renderOwnProfile, renderGovDistricts, renderGovCorridor, renderGovProgrammes, renderGovProfile, renderAdmGovAccounts, renderAdmAnalytics, renderAdmProfile, renderGovIntel } from './portal-pages.js';
+import { renderOwnSsm, renderSsmQueue } from './ssm.js';
 import {
   renderAdmOverview, renderAdmRoles, renderAdmVerification, renderAdmContent,
   renderAdmDistricts, renderAdmCorridor, renderAdmProgrammes, renderAdmReports,
@@ -127,6 +128,7 @@ export function buildPortalShell(role: 'owner' | 'gov' | 'admin'): void {
   const navs: Record<string, Array<[string, string, string]>> = {
     owner: [
       ['ownOverview', '📊 Overview', 'Business stats and recent activity'],
+      ['ownSsm', '📄 SSM Verification', 'Upload SSM document and publish'],
       ['ownListings', '🏪 My Listings', 'View, edit, add and delete listings'],
       ['ownBookings', '📅 Bookings', 'Confirm, reject and manage bookings'],
       ['ownRevenue', '💵 Revenue', 'Transactions and payout reports'],
@@ -139,6 +141,7 @@ export function buildPortalShell(role: 'owner' | 'gov' | 'admin'): void {
       ['govOverview', '📊 Overview', 'Platform-wide statistics'],
       ['govVerify', '🛡 Verification', 'Approve, reject or request corrections'],
       ['govHistory', '🕓 Verification History', 'Full audit trail of every application'],
+      ['govSsm', '📄 SSM Queue', 'Verify SSM registration documents'],
       ['govBusinesses', '🏢 Businesses', 'All registered businesses with filters'],
       ['govIntel', '🧭 Tourism Intelligence', 'Official indicators with sources'],
       ['govDistricts', '🗺 Districts', 'District management and performance'],
@@ -156,6 +159,7 @@ export function buildPortalShell(role: 'owner' | 'gov' | 'admin'): void {
       ['admGovAccounts', '🏛 Gov Accounts', 'Government account management'],
       ['admListings', '🏢 Business Management', 'Manage all business records'],
       ['admVerification', '🔍 Verification Oversight', 'Monitor the verification workflow'],
+      ['admSsmOversight', '📄 SSM Oversight', 'Approve/reject SSM submissions'],
       ['admContent', '🏝 Tourism Content', 'Destinations CMS'],
       ['admDistricts', '🗺 District Management', 'District profiles and distribution'],
       ['admCorridor', '🚆 ETS Corridor', 'Stations and corridor coverage'],
@@ -219,6 +223,9 @@ export function buildPortalShell(role: 'owner' | 'gov' | 'admin'): void {
           govProgrammes: () => { void renderGovProgrammes(); }, govProfile: renderGovProfile,
           govIntel: () => { void renderGovIntel(); },
           govHistory: () => { void renderGovHistory(); },
+          ownSsm: () => { void renderOwnSsm(); },
+          govSsm: () => { void renderSsmQueue('govSsm'); },
+          admSsmOversight: () => { void renderSsmQueue('admSsmOversight'); },
           admGovAccounts: renderAdmGovAccounts, admAnalytics: renderAdmAnalytics, admProfile: renderAdmProfile,
           admOverview: () => { void renderAdmOverview(); },
           admRoles: () => { void renderAdmRoles(); },
@@ -273,7 +280,15 @@ export async function loadOwnerPortal(): Promise<void> {
     // Overview
     const ov = document.getElementById('ownOverview');
     if (ov) {
+      const ssmStatus = (listings[0] as any)?.ssmVerificationStatus ?? 'not_submitted';
+      const pubStatus = (listings[0] as any)?.publicationStatus ?? 'draft';
+      const ssmLabel: Record<string, string> = { not_submitted: 'NOT SUBMITTED — upload your SSM document', pending_review: 'PENDING REVIEW — your document is awaiting review', under_review: 'UNDER REVIEW — your document is being reviewed', approved: 'APPROVED — your SSM document has been approved', rejected: 'REJECTED — view the rejection reason and resubmit', resubmission_required: 'RESUBMISSION REQUIRED — correct and resubmit', expired: 'EXPIRED — renew your registration document' };
+      const pubLabel: Record<string, string> = { draft: 'Draft', pending_ssm: 'Pending SSM verification', pending_publication: 'Pending publication', live: 'LIVE — publicly visible', rejected: 'Rejected', suspended: 'Suspended', unpublished: 'Unpublished' };
       ov.innerHTML = `
+      <div class="panel" style="border-left:3px solid ${ssmStatus === 'approved' ? 'var(--j-sage-2)' : 'var(--j-gold)'};margin-bottom:14px;cursor:pointer" onclick="(window as any).gotoSsmPage?.()">
+        <b style="font-size:13px">📄 SSM Verification: ${ssmLabel[ssmStatus] ?? ssmStatus}</b>
+        <p style="font-size:12.5px;color:var(--muted);margin:4px 0 0">Publication status: ${pubLabel[pubStatus] ?? pubStatus}${pubStatus !== 'live' && ssmStatus !== 'approved' ? ' — publishing is locked until SSM approval' : ''} · open SSM Verification →</p>
+      </div>
       <div class="panel" style="border-left:3px solid var(--j-gold);margin-bottom:14px">
         <b style="font-size:13px">🧪 Demonstration owner account</b>
         <p style="font-size:12.5px;color:var(--muted);margin:4px 0 0">Business profiles are compiled from publicly available sources (source URL and check date shown on each listing). These accounts are for testing only and are not authorised representatives of the real businesses. Bookings, reviews and revenue shown are demonstration records.</p>
@@ -465,6 +480,12 @@ export async function loadOwnerPortal(): Promise<void> {
     }
   } catch (e: any) { toast(e.message); }
 }
+
+(window as any).gotoSsmPage = (): void => {
+  document.querySelectorAll<HTMLElement>('.portal-view').forEach(v => v.classList.toggle('open', v.id === 'ownSsm'));
+  document.querySelectorAll<HTMLElement>('.portal-nav-btn').forEach(b2 => b2.classList.toggle('active', b2.dataset.view === 'ownSsm'));
+  void import('./ssm.js').then(m => m.renderOwnSsm());
+};
 
 function kpiCard(value: any, cap: string, detailTarget: string): string {
   return `<div class="panel kpi" style="cursor:pointer" onclick="document.getElementById('${detailTarget === 'ownListings' ? 'ownLtTable' : detailTarget}')?.scrollIntoView({behavior:'smooth'})">
