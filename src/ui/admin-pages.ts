@@ -126,12 +126,14 @@ export async function renderAdmVerification(): Promise<void> {
           <td>${esc(e.actor)} (${esc(e.actorRole)})</td><td>${esc(e.action)}</td>
           <td>${e.fromStatus ?? '—'} → ${e.toStatus ?? '—'}</td></tr>`).join('')}
         </tbody></table></div></div>
-    <div class="panel" style="margin-top:14px"><h4>Processing status per listing</h4>
+    <div class="panel" style="margin-top:14px"><h4>Processing status per listing (listing workflow + SSM verification)</h4>
       <div class="data-table-wrap"><table class="data-table">
-        <thead><tr><th>Listing</th><th>Owner</th><th>Status</th><th>Verified by</th><th>Date</th></tr></thead>
+        <thead><tr><th>Listing</th><th>Owner</th><th>Listing status</th><th>SSM status</th><th>SSM reviewer</th><th>SSM reviewed</th><th>Publication</th></tr></thead>
         <tbody>${operators.map((o: any) => `
           <tr><td>${esc(o.name)}</td><td>${esc(o.ownerEmail)}</td><td>${statusBadge(WF_LABEL[o.status] ?? o.status)}</td>
-          <td>${esc(o.verifiedBy ?? '—')}</td><td>${esc(o.verifiedAt ?? '—')}</td></tr>`).join('')}
+          <td>${statusBadge((o.ssmVerificationStatus ?? 'not_submitted').replace('_', ' '))}</td>
+          <td>${esc(o.ssmReviewedBy ?? '—')}</td><td>${o.ssmReviewedAt ? esc(String(o.ssmReviewedAt).slice(0, 10)) : '—'}</td>
+          <td>${statusBadge((o.publicationStatus ?? 'draft').replace('_', ' '))}</td></tr>`).join('')}
         </tbody></table></div></div>`;
   } catch (e: any) { el.innerHTML = `<div class="panel">⚠ ${esc(e.message)}</div>`; }
 }

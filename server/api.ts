@@ -275,6 +275,14 @@ export async function handleApi(req: ApiRequest): Promise<ApiResponse | null> {
     });
   }
 
+  /** Owner-scoped SSM history for their own businesses (also used by gov/admin queues via /ssm/queue). */
+  if (root === 'owner' && id === 'ssm' && action === 'history' && method === 'GET') {
+    const sess = requireRole(req, ['owner', 'admin']);
+    if ('status' in sess) return sess as ApiResponse;
+    const mine = store.getOperators().filter(o => o.ownerEmail === sess.email).map(o => o.id);
+    return ok({ events: store.getSsmEvents().filter(e => mine.includes(e.operatorId)) });
+  }
+
   /** Gov/Admin: SSM verification queue + full history. */
   if (root === 'ssm' && id === 'queue' && method === 'GET') {
     const sess = requireRole(req, ['gov', 'admin']);
@@ -751,7 +759,7 @@ export async function handleApi(req: ApiRequest): Promise<ApiResponse | null> {
     const events = store.getVerificationEvents();
     const byOfficer: Record<string, number> = {};
     for (const e of events) if (e.actorRole === 'gov' || e.actorRole === 'admin') byOfficer[e.actor] = (byOfficer[e.actor] ?? 0) + 1;
-    return ok({ events, byOfficer, operators: store.getOperators().map(o => ({ id: o.id, name: o.name, status: o.workflowStatus ?? o.status, verifiedBy: o.verifiedBy, verifiedAt: o.verifiedAt, rejectionReason: o.rejectionReason, ownerEmail: o.ownerEmail })) });
+    return ok({ events, byOfficer, operators: store.getOperators().map(o => ({ id: o.id, name: o.name, status: o.workflowStatus ?? o.status, verifiedBy: o.verifiedBy, verifiedAt: o.verifiedAt, rejectionReason: o.rejectionReason, ownerEmail: o.ownerEmail, ssmVerificationStatus: o.ssmVerificationStatus ?? 'not_submitted', publicationStatus: o.publicationStatus ?? 'draft', ssmReviewedBy: o.ssmReviewedBy, ssmReviewedAt: o.ssmReviewedAt, ssmRejectionReason: o.ssmRejectionReason })) });
   }
   /* role definitions (read-only RBAC reference) */
   if (root === 'admin' && id === 'roles' && method === 'GET') {

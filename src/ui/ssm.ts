@@ -41,7 +41,9 @@ export async function renderOwnSsm(): Promise<void> {
     el.innerHTML = '<div class="panel">Create a business listing first — SSM verification is per business.</div>';
     return;
   }
-  const b = listings[0];
+  // explicit business selector — approving business A must never be confused with business B
+  const savedId = localStorage.getItem('jj_ssm_business');
+  let b = listings.find((x: any) => x.id === savedId) ?? listings[0];
   const ssm = b.ssmVerificationStatus ?? 'not_submitted';
   const pub = b.publicationStatus ?? 'draft';
   const ssmBadge = ssm === 'approved' ? '<span class="badge ok">APPROVED</span>'
@@ -54,10 +56,12 @@ export async function renderOwnSsm(): Promise<void> {
 
   el.innerHTML = `
   <h4 style="font-family:var(--j-display);font-size:22px;color:var(--j-navy);margin-bottom:6px">📄 Business Verification (SSM)</h4>
+  ${listings.length > 1 ? `<div class="afield" style="max-width:420px;margin-bottom:10px"><label for="ssmBizPick">Business being verified</label>
+    <select id="ssmBizPick">${listings.map((x: any) => `<option value="${esc(x.id)}" ${x.id === b.id ? 'selected' : ''}>${esc(x.name)} — ${esc(x.id)}</option>`).join('')}</select></div>` : ''}
   <p style="font-size:12.5px;color:var(--muted);margin:0 0 14px">Your business can only go live after your SSM registration document is approved by a Government reviewer. Documents are private — only you and authorised reviewers can open them. Accepted: PDF, JPG, PNG up to 10 MB. Document types depend on your entity (ROB / ROC / LLP — see ssm.com.my).</p>
   ${reason}
   <div class="dash-grid cols-2" style="margin-bottom:14px">
-    <div class="panel"><h4>SSM verification status</h4><div style="font-size:20px;margin:8px 0">${ssmBadge}</div>
+    <div class="panel"><h4>SSM verification status — ${esc(b.name)} <small style="color:var(--muted);font-weight:600">(${esc(b.id)})</small></h4><div style="font-size:20px;margin:8px 0">${ssmBadge}</div>
       ${b.ssmReviewedBy ? `<div class="det-row"><b>Reviewed by</b><span>${esc(b.ssmReviewedBy)} · ${esc(String(b.ssmReviewedAt ?? '').slice(0, 10))}</span></div>` : ''}
       ${b.ssmSubmittedAt ? `<div class="det-row"><b>Submitted</b><span>${esc(String(b.ssmSubmittedAt).slice(0, 16).replace('T', ' '))}</span></div>` : ''}
     </div>
@@ -95,14 +99,22 @@ export async function renderOwnSsm(): Promise<void> {
        <p style="font-size:12.5px;color:var(--muted);margin:4px 0 0">Your business cannot be published yet. Please submit your SSM registration document and wait for verification approval.</p></div>`}
   <div class="panel" style="margin-top:14px"><h4>Verification history</h4><div id="ssmHistory">Loading…</div></div>`;
 
+  el.querySelector('#ssmBizPick')?.addEventListener('change', ev => {
+    localStorage.setItem('jj_ssm_business', (ev.target as HTMLSelectElement).value);
+    void renderOwnSsm();
+  });
+
   // history
   try {
-    const { events } = await (api as any).ssmHistory(b.id);
+    const { events } = await (api as any).ssmHistory();
     const h = document.getElementById('ssmHistory');
     if (h) h.innerHTML = events.length ? events.slice().reverse().map((e: any) =>
       `<div class="det-row"><b>${esc(String(e.createdAt).slice(0, 16).replace('T', ' '))}</b><span>${esc(e.actor)} (${esc(e.actorRole)}) — ${esc(e.action)}${e.note ? ' — ' + esc(e.note) : ''}</span></div>`).join('')
       : '<div style="color:var(--muted);font-size:13px">No events yet.</div>';
-  } catch { /* ignore */ }
+  } catch (e: any) {
+    const h = document.getElementById('ssmHistory');
+    if (h) h.innerHTML = '<div style="color:var(--muted);font-size:13px">History unavailable: ' + esc(e.message) + '</div>';
+  }
 
   // submit handler
   const form = document.getElementById('ssmForm') as HTMLFormElement | null;
@@ -126,8 +138,7 @@ export async function renderOwnSsm(): Promise<void> {
         document: dataUrl, documentName: file.name,
       });
       toast('📄 SSM document submitted — awaiting review.');
-      void renderOwnSsm();
-      void (window as any).loadOwnerPortal?.();
+      await (window as any).refreshOwnerSsmViews?.();
     } catch (e: any) { toast(e.message); }
   });
 
@@ -135,13 +146,12 @@ export async function renderOwnSsm(): Promise<void> {
     try {
       await (api as any).publishBusiness(b.id);
       toast('🚀 Business published live!');
-      void renderOwnSsm();
-      void (window as any).loadOwnerPortal?.();
+      await (window as any).refreshOwnerSsmViews?.();
     } catch (e: any) { toast(e.message); }
   });
   document.getElementById('ssmUnpublish')?.addEventListener('click', async () => {
     if (!confirm('Unpublish this business? It will no longer appear publicly.')) return;
-    try { await (api as any).unpublishBusiness(b.id); toast('Business unpublished.'); void renderOwnSsm(); }
+    try { await (api as any).unpublishBusiness(b.id); toast('Business unpublished.'); await (window as any).refreshOwnerSsmViews?.(); }
     catch (e: any) { toast(e.message); }
   });
 }
@@ -158,18 +168,20 @@ export async function renderSsmQueue(elId: string): Promise<void> {
   el.innerHTML = `
   <p style="font-size:12.5px;color:var(--muted);margin:0 0 10px">SSM document verification. Documents are private — only reviewers with permission can open them. Approval decisions are audited and the owner is notified.</p>
   <div class="data-table-wrap"><table class="data-table">
-    <thead><tr><th>Business</th><th>Owner</th><th>Reg. No.</th><th>Entity/Doc type</th><th>Submitted</th><th>SSM status</th><th>Publication</th><th>Actions</th></tr></thead>
+    <thead><tr><th>Business</th><th>Owner</th><th>Reg. No.</th><th>Entity/Doc type</th><th>Submitted</th><th>SSM status</th><th>Reviewer</th><th>Reviewed</th><th>Publication</th><th>Actions</th></tr></thead>
     <tbody>${queue.length ? queue.map((o: any) => `
       <tr><td>${esc(o.name)}</td><td>${esc(o.ownerEmail)}</td><td>${esc(o.ssmNumber ?? '—')}</td>
       <td>${esc(o.ssmEntityType ?? '—')}</td>
       <td>${o.ssmSubmittedAt ? esc(String(o.ssmSubmittedAt).slice(0, 10)) : '—'}</td>
       <td>${statusBadge(SSM_LABELS[o.ssmVerificationStatus ?? 'not_submitted'] ?? '')}</td>
+      <td>${esc(o.ssmReviewedBy ?? '—')}</td>
+      <td>${o.ssmReviewedAt ? esc(String(o.ssmReviewedAt).slice(0, 10)) : '—'}</td>
       <td>${statusBadge(PUB_LABELS[o.publicationStatus ?? 'draft'] ?? '')}</td>
       <td><button class="btn-mini ok" data-ssmdoc="${o.id}">View Document</button>
       ${act(o, 'review', 'Start review', '', (o.ssmVerificationStatus ?? '') !== 'under_review')}
       ${['pending_review', 'under_review'].includes(o.ssmVerificationStatus ?? '') ? act(o, 'approve', 'Approve', 'ok', false) + act(o, 'reject', 'Reject', 'danger', true) + act(o, 'resubmission', 'Request resubmission', '', true) : ''}
       ${o.ssmVerificationStatus === 'approved' ? act(o, 'flag_expired', 'Flag expired', 'danger', false) : ''}</td></tr>`).join('')
-    : '<tr><td colspan="8" style="color:var(--j-sage-2);padding:10px">🎉 No SSM submissions awaiting review.</td></tr>'}
+    : '<tr><td colspan="10" style="color:var(--j-sage-2);padding:10px">🎉 No SSM submissions awaiting review.</td></tr>'}
     </tbody></table></div>
   <div class="panel" style="margin-top:14px"><h4>SSM verification history</h4>
     <div class="data-table-wrap"><table class="data-table">

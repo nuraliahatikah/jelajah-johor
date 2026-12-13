@@ -91,7 +91,7 @@ export const api = {
     ssmDocument: (operatorId) => request('GET', `/owner/ssm/document?operatorId=${encodeURIComponent(operatorId)}`),
     ssmQueue: () => request('GET', '/ssm/queue'),
     ssmReview: (operatorId, action, note) => request('POST', `/ssm/review/${action}`, { operatorId, note }),
-    ssmHistory: (operatorId) => request('GET', `/ssm/queue`),
+    ssmHistory: () => request('GET', '/owner/ssm/history'),
     publishBusiness: (operatorId) => request('POST', '/owner/publish', { operatorId }),
     unpublishBusiness: (operatorId) => request('POST', '/owner/unpublish', { operatorId }),
     resubmit: (operatorId, patch, note) => request('POST', '/owner/listings/resubmit', { operatorId, patch, note }),
