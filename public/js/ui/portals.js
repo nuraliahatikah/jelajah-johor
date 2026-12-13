@@ -199,7 +199,7 @@ export function buildPortalShell(role) {
                     return;
                 }
                 if (act === 'logout') {
-                    window.JB?.doLogout?.();
+                    window.performLogout?.();
                     return;
                 }
                 if (!view)

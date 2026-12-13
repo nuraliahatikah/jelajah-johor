@@ -5,6 +5,9 @@ let user = null;
 export function getUser() { return user; }
 export function subscribe(fn) { listeners.add(fn); }
 function emit() { listeners.forEach(fn => fn(user)); }
+/** Restore state: validates the stored token against the server.
+ *  Only a genuine 401 (invalid/expired) clears it — network errors keep the
+ *  token so a transient outage never logs the user out. */
 export async function initSession() {
     if (!getToken()) {
         user = null;
@@ -14,9 +17,15 @@ export async function initSession() {
     try {
         user = (await api.me()).user;
     }
-    catch {
-        clearToken();
-        user = null;
+    catch (e) {
+        if (e?.status === 401) {
+            clearToken();
+            user = null;
+        }
+        else {
+            emit();
+            throw e;
+        } // offline/5xx: keep token, caller decides
     }
     emit();
     return user;
@@ -35,11 +44,12 @@ export async function register(email, name, password, role) {
     emit();
     return res.user;
 }
+/** Server invalidates the token (revocation set) and local state is cleared. */
 export async function logout() {
     try {
         await api.logout();
     }
-    catch { /* token invalid */ }
+    catch { /* token already invalid or offline — local clear still happens */ }
     clearToken();
     user = null;
     emit();

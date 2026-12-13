@@ -194,7 +194,7 @@ export function buildPortalShell(role: 'owner' | 'gov' | 'admin'): void {
         const view = b.dataset.view;
         const act = b.dataset.act;
         if (act === 'back') { (window as any).exitAppMode?.(); return; }
-        if (act === 'logout') { (window as any).JB?.doLogout?.(); return; }
+        if (act === 'logout') { (window as any).performLogout?.(); return; }
         if (!view) return;
         document.querySelectorAll<HTMLElement>('.portal-view').forEach(v =>
           v.classList.toggle('open', v.id === view));

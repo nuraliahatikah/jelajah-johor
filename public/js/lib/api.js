@@ -17,8 +17,19 @@ async function request(method, path, body, auth = true) {
         body: body != null ? JSON.stringify(body) : undefined,
     });
     const json = await res.json().catch(() => ({}));
-    if (!res.ok)
-        throw new Error(json.error ?? `API error ${res.status}`);
+    if (!res.ok) {
+        // accurate error classes: 401 = unauthenticated/expired, 403 = authenticated but forbidden
+        const status = res.status;
+        const serverMsg = json.error;
+        const msg = status === 401
+            ? (serverMsg ?? 'Session expired — please sign in again.')
+            : status === 403
+                ? (serverMsg ?? 'Access denied — your account does not have permission for this action.')
+                : (serverMsg ?? `API error ${status}`);
+        const e = new Error(msg);
+        e.status = status;
+        throw e;
+    }
     return json;
 }
 /* auth */

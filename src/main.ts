@@ -32,12 +32,38 @@ function paintSession(): void {
   if (!btn) return;
   if (u) {
     btn.textContent = 'Sign out';
-    btn.onclick = () => { void logout().then(() => { paintSession(); toast('Signed out.'); }); };
+    btn.onclick = () => void performLogout();
   } else {
     btn.textContent = 'Sign in';
     btn.onclick = () => openAuth('login');
   }
 }
+
+/** Single logout path for the whole app: invalidate the backend session,
+ *  clear local state, then return to the public homepage (#home route). */
+async function performLogout(): Promise<void> {
+  try {
+    await logout(); // calls POST /api/auth/logout (server revokes the token), clears token + local user
+  } catch {
+    // network failure: still clear local credentials so no stale session remains client-side
+    clearToken();
+  }
+  paintSession();
+  // hide any open portal content immediately
+  for (const did of ['ownerDash', 'govDash', 'adminDash']) {
+    const el = document.getElementById(did);
+    if (el) { el.classList.remove('open'); (el as HTMLElement).style.display = 'none'; }
+  }
+  toast('Signed out.');
+  // public homepage: '/' (hash router's home view)
+  if (location.hash && location.hash !== '#home') {
+    location.hash = '#home';
+  } else {
+    showPage('home');
+  }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+(window as unknown as { performLogout: typeof performLogout }).performLogout = performLogout;
 function showDash(id: string): void {
   showPage(id);
 }

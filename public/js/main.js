@@ -1,5 +1,5 @@
 /** Jelajah Johor v3 - frontend application entry. Every section is API-driven. */
-import { api } from './lib/api.js';
+import { api, clearToken } from './lib/api.js';
 import { initSession, login, register, logout, getUser, hasRole } from './lib/session.js';
 import { runExplorer } from './lib/explorer-client.js';
 import { openStationModal } from './ui/station-modal.js';
@@ -29,13 +29,43 @@ function paintSession() {
         return;
     if (u) {
         btn.textContent = 'Sign out';
-        btn.onclick = () => { void logout().then(() => { paintSession(); toast('Signed out.'); }); };
+        btn.onclick = () => void performLogout();
     }
     else {
         btn.textContent = 'Sign in';
         btn.onclick = () => openAuth('login');
     }
 }
+/** Single logout path for the whole app: invalidate the backend session,
+ *  clear local state, then return to the public homepage (#home route). */
+async function performLogout() {
+    try {
+        await logout(); // calls POST /api/auth/logout (server revokes the token), clears token + local user
+    }
+    catch {
+        // network failure: still clear local credentials so no stale session remains client-side
+        clearToken();
+    }
+    paintSession();
+    // hide any open portal content immediately
+    for (const did of ['ownerDash', 'govDash', 'adminDash']) {
+        const el = document.getElementById(did);
+        if (el) {
+            el.classList.remove('open');
+            el.style.display = 'none';
+        }
+    }
+    toast('Signed out.');
+    // public homepage: '/' (hash router's home view)
+    if (location.hash && location.hash !== '#home') {
+        location.hash = '#home';
+    }
+    else {
+        showPage('home');
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+window.performLogout = performLogout;
 function showDash(id) {
     showPage(id);
 }

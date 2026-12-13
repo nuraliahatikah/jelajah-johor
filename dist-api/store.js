@@ -147,6 +147,7 @@ function seed() {
     return {
         stations, destinations, operators, users,
         bookings: demoBookings, reviews: demoReviews, collections: [], plans: [], sessions: {},
+        revokedTokens: {},
         auditLogs: [], notifications: [
             { id: 'NT-1', targetEmail: 'owner@demo.johor', type: 'booking', title: 'New booking received', message: 'BK-DEMO01 - 4 pax at Kluang Rail Coffee', read: false, createdAt: now, recordId: 'BK-DEMO01' },
             { id: 'NT-2', targetEmail: 'gov@demo.johor', type: 'verification', title: '2 businesses awaiting verification', message: 'Hj. Imran River Cruise and Mak Long Kuih need review', read: false, createdAt: now, recordId: null },
@@ -258,13 +259,55 @@ export class Store {
         this.save();
         return nu;
     }
+    /* ---------- auth: stateless signed tokens (HMAC) ----------
+     * Server-side session rows live in the ephemeral JSON store, which is wiped
+     * on serverless cold starts — valid browsers then got "Login required" 401s.
+     * Tokens now carry email+role+exp and are HMAC-signed with a server secret,
+     * so validation never depends on the ephemeral store. Logout still revokes
+     * server-side via the revocation set (best-effort; tokens also expire). */
     createSession(email, role) {
         const token = newToken();
         this.db.sessions[token] = { email, role, exp: Date.now() + 1000 * 60 * 60 * 24 * 7 };
         this.save();
-        return token;
+        return this.signToken({ email, role, exp: Date.now() + 1000 * 60 * 60 * 24 * 7 });
+    }
+    authSecret() {
+        // falls back to a stable per-dataset secret; real deployments set AUTH_SECRET env
+        return process.env.AUTH_SECRET || 'jelajah-demo-secret-do-not-use-in-prod';
+    }
+    signToken(payload) {
+        const body = Buffer.from(JSON.stringify(payload)).toString('base64url');
+        const sig = crypto.createHmac('sha256', this.authSecret()).update(body).digest('base64url');
+        return `${body}.${sig}`;
+    }
+    verifyToken(token) {
+        const dot = token.lastIndexOf('.');
+        if (dot <= 0)
+            return null;
+        const body = token.slice(0, dot), sig = token.slice(dot + 1);
+        const expect = crypto.createHmac('sha256', this.authSecret()).update(body).digest('base64url');
+        try {
+            if (!crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expect)))
+                return null;
+            const payload = JSON.parse(Buffer.from(body, 'base64url').toString());
+            if (!payload.exp || payload.exp < Date.now())
+                return null;
+            return { email: payload.email, role: payload.role };
+        }
+        catch {
+            return null;
+        }
     }
     getSession(token) {
+        // stateless token first (survives cold starts)
+        const signed = this.verifyToken(token);
+        if (signed) {
+            const revoked = this.db.revokedTokens?.[token];
+            if (revoked && revoked > Date.now())
+                return null;
+            return signed;
+        }
+        // legacy server-side session fallback
         const s = this.db.sessions[token];
         if (!s || s.exp < Date.now()) {
             delete this.db.sessions[token];
@@ -272,7 +315,13 @@ export class Store {
         }
         return { email: s.email, role: s.role };
     }
-    destroySession(token) { delete this.db.sessions[token]; this.save(); }
+    destroySession(token) {
+        delete this.db.sessions[token];
+        // also revoke the signed token until its natural expiry
+        this.db.revokedTokens = this.db.revokedTokens ?? {};
+        this.db.revokedTokens[token] = Date.now() + 1000 * 60 * 60 * 24 * 8;
+        this.save();
+    }
     /* bookings / reviews / collections / plans */
     addBooking(b) {
         const nu = { id: `BK-${Date.now().toString(36).toUpperCase()}`, ...b };
