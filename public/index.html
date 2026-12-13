@@ -165,63 +165,31 @@
 
 <!-- ================= OWNER DASHBOARD ================= -->
 <section class="dash-view" id="ownerDash">
-  <div class="jsec">
-    <div class="dash-head">
-      <div class="ic" style="background:rgba(198,161,91,.15);border:1px solid rgba(198,161,91,.4)">🏪</div>
-      <div><h3 style="font-family:var(--j-display);font-size:26px">Business Owner Studio</h3>
-      <div class="ds" style="color:var(--muted);font-size:13px">Manage your listings — demo portal, 0% commission</div></div>
-    </div>
-    <div class="dash-grid cols-3" id="ownStats"></div>
-    <div class="dash-grid cols-2">
-      <div class="panel"><h4>🏪 My Listings</h4><div id="ownListings"></div></div>
-      <div class="panel"><h4>➕ Add a Listing</h4>
-        <form id="ownAddForm">
-          <div class="afield"><label>Name</label><input name="name" required placeholder="e.g. Warung Sate Kak Cik"></div>
-          <div class="afield"><label>Description</label><input name="description" required placeholder="What do you offer?"></div>
-          <div class="two">
-            <div class="afield"><label>Category</label><select name="category"><option>Food</option><option>Nature</option><option>Culture</option><option>Family</option></select></div>
-            <div class="afield"><label>District</label><select name="district"><option>Kluang</option><option>Kulai</option><option>Muar</option><option>Segamat</option><option>Batu Pahat</option><option>Johor Bahru</option></select></div>
-          </div>
-          <div class="two">
-            <div class="afield"><label>Price min (RM)</label><input name="priceMin" type="number" min="0" required value="10"></div>
-            <div class="afield"><label>Price max (RM)</label><input name="priceMax" type="number" min="0" required value="25"></div>
-          </div>
-          <div class="afield"><label>WhatsApp</label><input name="whatsapp" placeholder="+60 12-345 6789"></div>
-          <button class="btn-primary">Submit for approval</button>
-        </form>
-      </div>
-    </div>
-  </div>
+  <div class="jsec" id="ownOverview"></div>
+  <div class="jsec portal-view" id="ownListings"></div>
+  <div class="jsec portal-view" id="ownBookings"></div>
+  <div class="jsec portal-view" id="ownRevenue"></div>
+  <div class="jsec portal-view" id="ownReviews"></div>
+  <div class="jsec portal-view" id="ownNotif"><div class="panel" id="notifList"></div></div>
 </section>
 
 <!-- ================= GOV DASHBOARD ================= -->
 <section class="dash-view" id="govDash">
-  <div class="jsec">
-    <div class="dash-head">
-      <div class="ic" style="background:rgba(23,54,93,.1);border:1px solid rgba(23,54,93,.4)">🏛️</div>
-      <div><h3 style="font-family:var(--j-display);font-size:26px">Tourism Intelligence Dashboard</h3>
-      <div class="ds" style="color:var(--muted);font-size:13px">Platform participation & engagement — demo data</div></div>
-    </div>
-    <div class="dash-grid cols-4" id="govKpis"></div>
-    <div class="dash-grid cols-2">
-      <div class="panel"><h4>📊 Operators by District</h4><div id="govDistricts"></div>
-        <div style="font-size:11.5px;color:var(--muted);margin-top:10px" id="govLabel"></div></div>
-      <div class="panel"><h4>🛡️ Verification Queue</h4><div id="govQueue"></div></div>
-    </div>
-  </div>
+  <div class="jsec" id="govOverview"></div>
+  <div class="jsec portal-view" id="govVerify"></div>
+  <div class="jsec portal-view" id="govBusinesses"></div>
+  <div class="jsec portal-view" id="govAnalytics"></div>
+  <div class="jsec portal-view" id="govReports"></div>
+  <div class="jsec portal-view" id="govNotif"><div class="panel" id="notifList"></div></div>
 </section>
 
 <!-- ================= ADMIN DASHBOARD ================= -->
 <section class="dash-view" id="adminDash">
-  <div class="jsec">
-    <div class="dash-head">
-      <div class="ic" style="background:rgba(110,20,35,.1);border:1px solid rgba(110,20,35,.4)">🛡️</div>
-      <div><h3 style="font-family:var(--j-display);font-size:26px">Platform Administration</h3>
-      <div class="ds" style="color:var(--muted);font-size:13px">Listings, moderation and platform stats</div></div>
-    </div>
-    <div class="dash-grid cols-4" id="admKpis"></div>
-    <div class="panel"><h4>All Listings <span class="rr" id="admLabel"></span></h4><div id="admList"></div></div>
-  </div>
+  <div class="jsec" id="admOverview"></div>
+  <div class="jsec portal-view" id="admUsers"></div>
+  <div class="jsec portal-view" id="admListings"></div>
+  <div class="jsec portal-view" id="admAudit"></div>
+  <div class="jsec portal-view" id="admNotif"><div class="panel" id="notifList"></div></div>
 </section>
 
 <!-- ================= FOOTER ================= -->

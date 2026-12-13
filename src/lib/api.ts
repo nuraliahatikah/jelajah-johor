@@ -60,6 +60,19 @@ export const api = {
 
   /* owner */
   myListings: () => request<{ listings: any[]; bookings: any[]; stats: any }>('GET', '/owner/listings'),
+  ownerBookings: () => request<{ bookings: any[] }>('GET', '/owner/bookings'),
+  setBookingStatus: (bookingId: string, action: string) =>
+    request<{ booking: any }>('POST', `/owner/bookings/${action}`, { bookingId }),
+  ownerRevenue: () => request<{ revenue: any; transactions: any[] }>('GET', '/owner/revenue'),
+  getNotifications: () => request<{ notifications: any[] }>('GET', '/notifications'),
+  markNotificationRead: (id: string) => request<{ ok: boolean }>('POST', `/notifications/${id}`),
+  govBusinesses: () => request<{ operators: any[] }>('GET', '/gov/businesses'),
+  govReports: () => request<any>('GET', '/gov/reports'),
+  adminUsers: () => request<{ users: any[] }>('GET', '/admin/users'),
+  adminCreate: (data: unknown) => request<{ user: any }>('POST', '/admin/users', data),
+  adminRole: (email: string, role: string) => request<{ ok: boolean }>('POST', `/admin/users/role`, { email, role }),
+  adminStatus: (email: string, status: string) => request<{ ok: boolean }>('POST', `/admin/users/status`, { email, status }),
+  adminAudit: () => request<{ logs: any[] }>('GET', '/admin/audit'),
   addListing: (data: unknown) => request<{ operator: any }>('POST', '/owner/listings', data),
   patchListing: (id: string, patch: unknown) => request<{ operator: any }>('PATCH', `/owner/listings/${id}`, patch),
   deleteListing: (id: string) => request<{ ok: boolean }>('DELETE', `/owner/listings/${id}`),

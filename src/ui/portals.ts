@@ -1,0 +1,651 @@
+/** Portal system: sidebar shell, tables, universal details modal, CSV export,
+ *  notifications centre, owner/gov/admin dashboards with full management. */
+
+import { api } from '../lib/api.js';
+import { hasRole, getUser } from '../lib/session.js';
+import { esc, toast } from './dom.js';
+
+const $ = (id: string): HTMLElement => {
+  const n = document.getElementById(id);
+  if (!n) throw new Error('#' + id + ' missing');
+  return n;
+};
+
+/* ---------- universal details modal ---------- */
+export function showDetails(title: string, rows: Array<[string, string]>, html?: string, actions?: string): void {
+  document.getElementById('detailsOvl')?.remove();
+  const modal = document.createElement('div');
+  modal.className = 'ovl open';
+  modal.id = 'detailsOvl';
+  modal.innerHTML = `<div class="opdetail">
+    <button class="authx" onclick="document.getElementById('detailsOvl').remove()">✕</button>
+    <h3 style="font-family:var(--j-display);font-size:26px;color:var(--j-navy);margin:0 0 16px">${esc(title)}</h3>
+    <div class="det-rows">
+      ${rows.map(([k, v]) => `<div class="det-row"><b>${esc(k)}</b><span>${v}</span></div>`).join('')}
+    </div>
+    ${html ?? ''}
+    <div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap">
+      ${actions ?? ''}
+      <button class="btn-line" onclick="history.back()">← Back</button>
+    </div>
+  </div>`;
+  document.body.appendChild(modal);
+  modal.addEventListener('click', e => { if (e.target === modal) modal.remove(); });
+}
+(window as any).showDetails = showDetails;
+
+/* ---------- CSV export ---------- */
+export function exportCSV(filename: string, rows: Array<Record<string, unknown>>): void {
+  if (!rows.length) { toast('No data to export.'); return; }
+  const headers = Object.keys(rows[0]!);
+  const csv = [headers.join(','), ...rows.map(r => headers.map(h => `"${String(r[h] ?? '').replace(/"/g, '""')}"`).join(','))].join('\n');
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  toast('📥 ' + filename + ' downloaded.');
+}
+(window as any).exportCSV = exportCSV;
+
+/* ---------- notifications centre ---------- */
+export async function loadNotifications(): Promise<void> {
+  const u = getUser();
+  if (!u) return;
+  try {
+    const { notifications } = await (api as any).getNotifications();
+    const list = [...document.querySelectorAll('#notifList')].find(el => el.closest('.dash-view')?.classList.contains('open')) ?? document.getElementById('notifList');
+    if (!list) return;
+    list.innerHTML = notifications.length ? notifications.map((n: any) => `
+      <div class="notif ${n.read ? 'read' : 'unread'}" data-id="${n.id}">
+        <b>${esc(n.title)}</b><div>${esc(n.message)}</div>
+        <small>${n.createdAt}</small>
+      </div>`).join('') : '<div style="color:var(--muted);font-size:13px">No notifications.</div>';
+    list.querySelectorAll<HTMLElement>('.notif.unread').forEach(el =>
+      el.addEventListener('click', async () => {
+        await fetch('/api/notifications/' + el.dataset.id, { method: 'POST', headers: { 'Content-Type': 'application/json' } });
+        el.classList.remove('unread');
+      }));
+  } catch { /* offline */ }
+}
+(window as any).loadNotifications = loadNotifications;
+
+/* ---------- portal shell: sidebar ---------- */
+export function buildPortalShell(role: 'owner' | 'gov' | 'admin'): void {
+  const host = document.getElementById(role + 'Dash');
+  if (!host) return;
+  const titles: Record<string, { title: string; sub: string }> = {
+    owner: { title: 'Business Owner Portal', sub: 'Manage your business, bookings and revenue' },
+    gov: { title: 'Government Command Centre', sub: 'Tourism monitoring, verification and insights' },
+    admin: { title: 'Administrator Portal', sub: 'Users, permissions, audit and system management' },
+  };
+  const navs: Record<string, Array<[string, string, string]>> = {
+    owner: [
+      ['ownOverview', '📊 Overview', 'Business stats and recent activity'],
+      ['ownListings', '🏪 My Listings', 'View, edit, add and delete listings'],
+      ['ownBookings', '📅 Bookings', 'Confirm, reject and manage bookings'],
+      ['ownRevenue', '💵 Revenue', 'Transactions and payout reports'],
+      ['ownReviews', '⭐ Reviews', 'Customer feedback'],
+      ['ownNotif', '🔔 Notifications', 'Alerts about bookings and verification'],
+    ],
+    gov: [
+      ['govOverview', '📊 Overview', 'Platform-wide statistics'],
+      ['govVerify', '🛡 Verification', 'Approve or reject business applications'],
+      ['govBusinesses', '🏢 Businesses', 'All registered businesses with filters'],
+      ['govAnalytics', '📈 Analytics', 'District spending and category insights'],
+      ['govReports', '📄 Reports', 'Downloadable CSV reports'],
+      ['govNotif', '🔔 Notifications', 'Applications requiring attention'],
+    ],
+    admin: [
+      ['admOverview', '📊 Overview', 'System-wide statistics'],
+      ['admUsers', '👥 Users', 'Create, suspend, assign roles'],
+      ['admListings', '🏢 Businesses', 'Manage all business records'],
+      ['admAudit', '📜 Audit Log', 'Immutable activity records'],
+      ['admNotif', '🔔 Notifications', 'System alerts'],
+    ],
+  };
+  const t = titles[role];
+  const nav = navs[role];
+
+  // wrap existing content into a page area and add sidebar + topbar
+  const existing = document.getElementById(role + 'DashBody') ?? host;
+  if (!document.getElementById(role + 'Sidebar')) {
+    host.innerHTML = `
+    <div class="portal-shell">
+      <aside class="portal-sidebar">
+        <div class="portal-brand"><b>${esc(t.title)}</b><small>${esc(t.sub)}</small></div>
+        ${nav.map(([id, label, desc]) =>
+          `<button class="portal-nav-btn" data-view="${id}" title="${esc(desc)}">${label}</button>`).join('')}
+        <button class="portal-nav-btn" data-act="back">← Back to site</button>
+        <button class="portal-nav-btn" data-act="logout">Sign out</button>
+      </aside>
+      <div class="portal-main" id="${role}DashBody">
+        <div class="portal-crumb" id="${role}Crumb">Overview</div>
+        <div id="${role}Views">${host.innerHTML}</div>
+      </div>
+    </div>`;
+
+    host.querySelectorAll<HTMLElement>('.portal-nav-btn').forEach(b => {
+      b.addEventListener('click', () => {
+        const view = b.dataset.view;
+        const act = b.dataset.act;
+        if (act === 'back') { (window as any).exitAppMode?.(); return; }
+        if (act === 'logout') { (window as any).JB?.doLogout?.(); return; }
+        if (!view) return;
+        // show/hide view blocks inside
+        host.querySelectorAll<HTMLElement>('.portal-view').forEach(v => v.classList.toggle('open', v.id === view));
+        const crumb = document.getElementById(role + 'Crumb');
+        if (crumb) crumb.textContent = nav.find(n => n[0] === view)?.[1] ?? '';
+        if (view === 'ownNotif' || view === 'govNotif' || view === 'admNotif') (window as any).loadNotifications?.();
+      });
+    });
+  }
+}
+
+/* ---------- OWNER PORTAL VIEWS ---------- */
+export async function loadOwnerPortal(): Promise<void> {
+  if (!hasRole('owner', 'admin')) return;
+  try {
+    const [{ listings, bookings, stats }, { revenue, transactions }] = await Promise.all([
+      api.myListings(), (api as any).ownerRevenue(),
+    ]);
+    const reviews = listings.flatMap((l: any) => []);
+
+    // Overview
+    const ov = document.getElementById('ownOverview');
+    if (ov) {
+      ov.innerHTML = `
+      <div class="dash-grid cols-4">
+        ${kpiCard(stats.listings, 'My listings', 'ownListings')}
+        ${kpiCard(bookings.length, 'Bookings received', 'ownBookings')}
+        ${kpiCard('RM ' + revenue.total, 'Total revenue', 'ownRevenue')}
+        ${kpiCard(revenue.completed, 'Completed transactions', 'ownRevenue')}
+      </div>
+      <div class="panel" style="margin-top:16px"><h4>📅 Recent Bookings</h4>
+        <div id="ownRecentBookings"></div></div>`;
+      const rb = document.getElementById('ownRecentBookings');
+      if (rb) rb.innerHTML = bookingsTable(bookings.slice(0, 5), false);
+    }
+
+    // Listings table
+    const lt = document.getElementById('ownListings');
+    if (lt) {
+      lt.innerHTML = `
+      <button class="btn-primary" style="margin-bottom:12px" id="ownAddOpen">➕ Add New Listing</button>
+      <div class="data-table-wrap"><table class="data-table" id="ownLtTable">
+        <thead><tr><th>ID</th><th>Name</th><th>Category</th><th>District</th><th>Price</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>${listings.map((o: any) => `
+          <tr><td>${o.id}</td><td>${esc(o.name)}</td><td>${esc(o.category)}</td><td>${esc(o.district)}</td>
+          <td>RM ${o.priceMin}–${o.priceMax}</td><td>${statusBadge(o.status)}</td>
+          <td><button class="btn-mini ok" data-view="${o.id}">View</button>
+          <button class="btn-mini" data-edit="${o.id}">Edit</button>
+          <button class="btn-mini danger" data-del="${o.id}">Delete</button></td></tr>`).join('')}
+        </tbody></table></div>
+      <div class="newopform" id="ownAddForm">
+        <form id="ownAddReal">
+          <div class="afield"><label>Business name</label><input name="name" required></div>
+          <div class="afield"><label>Description</label><input name="description" required></div>
+          <div class="two">
+            <div class="afield"><label>Category</label><select name="category"><option>Food</option><option>Nature</option><option>Culture</option><option>Family</option></select></div>
+            <div class="afield"><label>District</label><select name="district"><option>Kluang</option><option>Kulai</option><option>Muar</option><option>Segamat</option><option>Batu Pahat</option><option>Johor Bahru</option></select></div>
+          </div>
+          <div class="two">
+            <div class="afield"><label>Price min (RM)</label><input name="priceMin" type="number" value="10"></div>
+            <div class="afield"><label>Price max (RM)</label><input name="priceMax" type="number" value="25"></div>
+          </div>
+          <div class="afield"><label>WhatsApp</label><input name="whatsapp" placeholder="+60 12-345 6789"></div>
+          <button class="btn-primary">Submit for verification</button>
+        </form>
+      </div>`;
+      lt.querySelector('#ownAddOpen')?.addEventListener('click', () => document.getElementById('ownAddForm')?.classList.toggle('show'));
+      const form = lt.querySelector('#ownAddReal') as HTMLFormElement;
+      form?.addEventListener('submit', async e => {
+        e.preventDefault();
+        try {
+          await (api as any).addListing(Object.fromEntries(new FormData(form).entries()));
+          toast('🏪 Submitted — pending verification.');
+          form.reset(); document.getElementById('ownAddForm')?.classList.remove('show');
+          void loadOwnerPortal();
+        } catch (e: any) { toast(e.message); }
+      });
+      lt.querySelectorAll<HTMLElement>('[data-view]').forEach(b =>
+        b.addEventListener('click', () => {
+          const o = listings.find((x: any) => x.id === b.dataset.view);
+          if (o) showDetails('Business: ' + o.name, [
+            ['Business ID', o.id], ['Name', o.name], ['Category', o.category],
+            ['District', o.district], ['Location', o.location ?? '—'],
+            ['Description', o.description ?? '—'], ['Price range', `RM ${o.priceMin}–${o.priceMax}`],
+            ['Verification', o.councilVerified ? '✔ Council verified' : '⏳ Pending'],
+            ['SSM', o.ssmVerified ? '✔ ' + (o.ssmNumber ?? '') : 'Not submitted'],
+            ['Status', o.status],
+          ], '', `<button class="btn-mini" data-edit="${o.id}">Edit</button><button class="btn-mini danger" data-del="${o.id}">Delete</button>`);
+        }));
+      lt.querySelectorAll<HTMLElement>('[data-edit]').forEach(b =>
+        b.addEventListener('click', () => editListingFlow(b.dataset.edit!)));
+      lt.querySelectorAll<HTMLElement>('[data-del]').forEach(b =>
+        b.addEventListener('click', async () => {
+          if (!confirm('Delete this listing permanently?')) return;
+          try { await (api as any).deleteListing(b.dataset.del!); toast('🗑 Deleted.'); void loadOwnerPortal(); }
+          catch (e: any) { toast(e.message); }
+        }));
+    }
+
+    // Bookings management
+    const bk = document.getElementById('ownBookings');
+    if (bk) {
+      const all = (await (api as any).ownerBookings()).bookings;
+      bk.innerHTML = `
+      <button class="btn-line" style="margin-bottom:10px" onclick="exportCSV('bookings.csv', ${JSON.stringify(all).replace(/"/g, '&quot;')})">📥 Export CSV</button>
+      <div class="data-table-wrap"><table class="data-table">
+        <thead><tr><th>Ref</th><th>Customer</th><th>Date</th><th>Pax</th><th>Amount</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>${all.map((b: any) => `
+          <tr><td>${b.id}</td><td>${esc(b.userEmail)}</td><td>${b.date} ${b.time}</td><td>${b.pax}</td>
+          <td>RM ${b.amount}</td><td>${statusBadge(b.status)}</td>
+          <td>${b.status === 'pending' ? `<button class="btn-mini ok" data-bk="${b.id}" data-act="confirm">Confirm</button>
+          <button class="btn-mini danger" data-bk="${b.id}" data-act="reject">Reject</button>` : `<button class="btn-mini" data-viewbk="${b.id}">Details</button>`}</td></tr>`).join('')}
+        </tbody></table></div>`;
+      bk.querySelectorAll<HTMLElement>('[data-bk]').forEach(b =>
+        b.addEventListener('click', async () => {
+          try { await (api as any).setBookingStatus(b.dataset.bk!, b.dataset.act!); toast('Booking updated.'); void loadOwnerPortal(); }
+          catch (e: any) { toast(e.message); }
+        }));
+      bk.querySelectorAll<HTMLElement>('[data-viewbk]').forEach(b =>
+        b.addEventListener('click', () => {
+          const bk2 = all.find((x: any) => x.id === b.dataset.viewbk);
+          if (bk2) showDetails('Booking ' + bk2.id, [
+            ['Reference', bk2.id], ['Customer', bk2.userEmail], ['Date', bk2.date],
+            ['Time', bk2.time], ['Visitors', bk2.pax], ['Amount', 'RM ' + bk2.amount],
+            ['Status', bk2.status],
+          ]);
+        }));
+    }
+
+    // Revenue
+    const rv = document.getElementById('ownRevenue');
+    if (rv) {
+      rv.innerHTML = `
+      <div class="dash-grid cols-4">
+        <div class="panel kpi"><div class="big" style="color:var(--j-blue)">RM ${revenue.total}</div><div class="cap">Total revenue</div></div>
+        <div class="panel kpi"><div class="big" style="color:var(--j-gold)">RM ${revenue.pending}</div><div class="cap">Pending payments</div></div>
+        <div class="panel kpi"><div class="big" style="color:var(--j-sage-2)">${revenue.completed}</div><div class="cap">Completed transactions</div></div>
+        <div class="panel kpi"><div class="big" style="color:var(--j-maroon)">0%</div><div class="cap">Commission charged</div></div>
+      </div>
+      <button class="btn-line" style="margin:12px 0" onclick="exportCSV('revenue.csv', ${JSON.stringify(transactions).replace(/"/g, '&quot;')})">📥 Export transactions CSV</button>
+      <div class="data-table-wrap"><table class="data-table">
+        <thead><tr><th>Transaction</th><th>Booking</th><th>Date</th><th>Method</th><th>Amount</th><th>Status</th></tr></thead>
+        <tbody>${transactions.map((t: any) => `
+          <tr><td>${t.id}</td><td>${t.bookingId}</td><td>${t.createdAt}</td><td>${t.method}</td>
+          <td>RM ${t.amount}</td><td>${statusBadge(t.status)}</td></tr>`).join('')}
+        </tbody></table></div>`;
+    }
+
+    // Reviews
+    const rvw = document.getElementById('ownReviews');
+    if (rvw) {
+      const all = listings.flatMap((l: any) => []);
+      const { operators } = await api.operators();
+      const mine = operators.filter((o: any) => o.ownerEmail === 'owner@demo.johor' || o.id === 'OP-002');
+      const reviewRows = mine.flatMap((o: any) =>
+        ((window as any).__reviewsBy?.[o.id] ?? []).map((r: any) => ({ ...r, opName: o.name })));
+      rvw.innerHTML = reviewRows.length ? reviewRows.map(r => `
+        <div class="rvrow"><span class="stars">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span>
+        <div class="rvt">"${esc(r.text)}"</div>
+        <div class="rvwho">${esc(r.userEmail)} · ${r.date} · on ${esc(r.opName)}</div></div>`).join('')
+        : '<div style="color:var(--muted);font-size:13px">No reviews yet.</div>';
+    }
+  } catch (e: any) { toast(e.message); }
+}
+
+function kpiCard(value: any, cap: string, detailTarget: string): string {
+  return `<div class="panel kpi" style="cursor:pointer" onclick="document.getElementById('${detailTarget === 'ownListings' ? 'ownLtTable' : detailTarget}')?.scrollIntoView({behavior:'smooth'})">
+    <div class="big" style="color:var(--j-blue)">${value}</div><div class="cap">${cap} <u>Details →</u></div></div>`;
+}
+
+function statusBadge(status: string): string {
+  const colors: Record<string, string> = {
+    live: 'ok', confirmed: 'ok', completed: 'ok', active: 'ok', approved: 'ok',
+    pending: 'warn', rejected: 'danger', cancelled: 'danger', suspended: 'danger',
+  };
+  return `<span class="badge ${colors[status] ?? 'warn'}">${status}</span>`;
+}
+
+function bookingsTable(list: any[], withActions: boolean): string {
+  return `<div class="data-table-wrap"><table class="data-table">
+    <thead><tr><th>Ref</th><th>Customer</th><th>Date</th><th>Pax</th><th>Amount</th><th>Status</th></tr></thead>
+    <tbody>${list.length ? list.map((b: any) => `
+      <tr><td>${b.id}</td><td>${esc(b.userEmail)}</td><td>${b.date} ${b.time}</td><td>${b.pax}</td>
+      <td>RM ${b.amount}</td><td>${statusBadge(b.status)}</td></tr>`).join('') : '<tr><td colspan="6">No bookings yet.</td></tr>'}
+    </tbody></table></div>`;
+}
+
+async function editListingFlow(opId: string): Promise<void> {
+  const { operator: o } = await api.operator(opId);
+  const name = prompt('Business name:', o.name);
+  if (name === null) return;
+  const desc = prompt('Description:', o.description);
+  if (desc === null) return;
+  const priceMin = prompt('Price min (RM):', String(o.priceMin));
+  if (priceMin === null) return;
+  const priceMax = prompt('Price max (RM):', String(o.priceMax));
+  if (priceMax === null) return;
+  await (api as any).patchListing(opId, { name, description: desc, priceMin: Number(priceMin), priceMax: Number(priceMax) });
+  toast('✏️ Listing updated.');
+}
+
+/* ---------- GOV PORTAL VIEWS ---------- */
+export async function loadGovPortal(): Promise<void> {
+  if (!hasRole('gov', 'admin')) return;
+  try {
+    const [{ pending }, intel, { operators }] = await Promise.all([
+      api.queue(), (api as any).govIntel(), api.adminListings(),
+    ]);
+    const { stats, byDistrict, label } = intel;
+
+    const ov = document.getElementById('govOverview');
+    if (ov) {
+      ov.innerHTML = `
+      <div class="dash-grid cols-4">
+        ${kpiCard(operators.length, 'Total registered businesses', 'govBusinesses')}
+        ${kpiCard(stats.live, 'Live listings', 'govBusinesses')}
+        ${kpiCard(stats.pending, 'Pending applications', 'govVerify')}
+        ${kpiCard(stats.bookings, 'Total bookings', 'govAnalytics')}
+      </div>
+      <div class="panel" style="margin-top:16px"><h4>📊 Operators by District <span class="rr">${esc(label)}</span></h4>
+        <div id="govDistRows"></div></div>`;
+      const dr = document.getElementById('govDistRows');
+      if (dr) dr.innerHTML = byDistrict.map((m: any) => `
+        <div class="trow"><span class="dn">${esc(m.district)}</span>
+        <span class="db"><i style="width:${Math.min(100, m.count * 12)}%;background:linear-gradient(90deg,var(--j-blue),var(--j-gold))"></i></span>
+        <span class="dv">${m.count} (${m.live} live)</span>
+        <button class="btn-mini ok" data-district="${esc(m.district)}">Details</button></div>`).join('');
+      dr?.querySelectorAll<HTMLElement>('[data-district]').forEach(b =>
+        b.addEventListener('click', () => districtDetails(b.dataset.district!)));
+    }
+
+    // verification queue with view details
+    const q = document.getElementById('govVerify');
+    if (q) {
+      q.innerHTML = `
+      <div class="data-table-wrap"><table class="data-table">
+        <thead><tr><th>App ID</th><th>Business</th><th>Owner</th><th>District</th><th>SSM</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>${pending.map((o: any) => `
+          <tr><td>${o.id}</td><td>${esc(o.name)}</td><td>${esc(o.ownerEmail)}</td><td>${esc(o.district)}</td>
+          <td>${o.ssmVerified ? '✔ ' + (o.ssmNumber ?? '') : '⏳ not submitted'}</td><td>${statusBadge(o.status)}</td>
+          <td><button class="btn-mini ok" data-view="${o.id}">View</button>
+          <button class="btn-mini ok" data-ok="${o.id}">Approve</button>
+          <button class="btn-mini danger" data-no="${o.id}">Reject</button></td></tr>`).join('')}
+        </tbody></table></div>
+        ${pending.length ? '' : '<div style="color:var(--j-sage-2);font-size:13px;padding:8px 0">🎉 Queue cleared.</div>'}`;
+      q.querySelectorAll<HTMLElement>('[data-view]').forEach(b =>
+        b.addEventListener('click', () => {
+          const o = pending.find((x: any) => x.id === b.dataset.view);
+          if (o) showDetails('Application: ' + o.name, [
+            ['Application ID', o.id], ['Business', o.name], ['Owner', o.ownerEmail],
+            ['Category', o.category], ['District', o.district], ['Location', o.location ?? '—'],
+            ['Description', o.description ?? '—'], ['Price range', `RM ${o.priceMin}–${o.priceMax}`],
+            ['WhatsApp', o.whatsapp ?? '—'], ['SSM', o.ssmVerified ? '✔ Verified' : '⏳ Pending'],
+            ['Applied', o.verified_at ?? '—'],
+          ], '', `<button class="btn-mini ok" data-ok="${o.id}">Approve</button><button class="btn-mini danger" data-no="${o.id}">Reject</button>`);
+        }));
+      bindApprove(q, pending);
+    }
+
+    // businesses table with search/filter
+    const bzs = document.getElementById('govBusinesses');
+    if (bzs) {
+      bzs.innerHTML = `
+      <div class="searchbar">
+        <input type="text" id="govBizSearch" placeholder="🔍 Search businesses…">
+        <select id="govBizDistrict"><option value="">All districts</option>${[...new Set(operators.map((o: any) => o.district))].map(d => `<option>${esc(d)}</option>`).join('')}</select>
+        <select id="govBizStatus"><option value="">All statuses</option><option>live</option><option>pending</option><option>rejected</option></select>
+        <button class="btn-line" onclick="exportCSV('businesses.csv', ${JSON.stringify(operators).replace(/"/g, '&quot;')})">📥 CSV</button>
+      </div>
+      <div class="data-table-wrap"><table class="data-table" id="govBizTable">
+        <thead><tr><th>ID</th><th>Name</th><th>District</th><th>Category</th><th>SSM</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>${govBizRows(operators)}</tbody></table></div>`;
+      const applyFilter = (): void => {
+        const q = ($('govBizSearch') as HTMLInputElement)?.value.toLowerCase() ?? '';
+        const d = ($('govBizDistrict') as HTMLSelectElement)?.value ?? '';
+        const st = ($('govBizStatus') as HTMLSelectElement)?.value ?? '';
+        const filtered = operators.filter((o: any) =>
+          (!q || o.name.toLowerCase().includes(q)) &&
+          (!d || o.district === d) && (!st || o.status === st));
+        const tb = document.getElementById('govBizTable')?.querySelector('tbody');
+        if (tb) tb.innerHTML = govBizRows(filtered);
+        bindGovBizActions(filtered);
+      };
+      $('govBizSearch').addEventListener('input', applyFilter);
+      $('govBizDistrict').addEventListener('change', applyFilter);
+      $('govBizStatus').addEventListener('change', applyFilter);
+      bindGovBizActions(operators);
+    }
+
+    // analytics
+    const an = document.getElementById('govAnalytics');
+    if (an) {
+      an.innerHTML = `
+      <div class="panel"><h4>📊 Business distribution — click Details for district breakdown</h4>
+      <div id="govAnRows"></div></div>`;
+      const rows = document.getElementById('govAnRows');
+      if (rows) rows.innerHTML = byDistrict.map((m: any) => `
+        <div class="trow"><span class="dn">${esc(m.district)}</span>
+        <span class="db"><i style="width:${Math.min(100, m.count * 12)}%;background:linear-gradient(90deg,var(--j-blue),var(--j-gold))"></i></span>
+        <span class="dv">${m.count}</span>
+        <button class="btn-mini ok" data-district="${esc(m.district)}">Details</button></div>`).join('');
+      rows?.querySelectorAll<HTMLElement>('[data-district]').forEach(b =>
+        b.addEventListener('click', () => districtDetails(b.dataset.district!)));
+    }
+
+    // reports
+    const rp = document.getElementById('govReports');
+    if (rp) {
+      const { operators: allOps } = await api.adminListings();
+      const reportRows = allOps.map((o: any) => ({
+        id: o.id, name: o.name, district: o.district, category: o.category,
+        status: o.status, ssm: o.ssmVerified ? 'yes' : 'no', price_min: o.priceMin, price_max: o.priceMax,
+      }));
+      rp.innerHTML = `
+      <div class="dash-grid cols-2">
+        <div class="panel"><h4>📄 Business Registration Report</h4>
+          <p style="font-size:13px;color:var(--muted)">All ${allOps.length} registered businesses with status and verification.</p>
+          <button class="btn-primary" onclick="exportCSV('business-registration-report.csv', ${JSON.stringify(reportRows).replace(/"/g, '&quot;')})">📥 Download CSV</button></div>
+        <div class="panel"><h4>📄 District Tourism Report</h4>
+          <p style="font-size:13px;color:var(--muted)">Operators per district with live/pending breakdown.</p>
+          <button class="btn-primary" onclick="exportCSV('district-report.csv', ${JSON.stringify(byDistrict).replace(/"/g, '&quot;')})">📥 Download CSV</button></div>
+      </div>`;
+    }
+  } catch (e: any) { toast(e.message); }
+
+  // notifications
+  void loadNotifications();
+}
+
+function govBizRows(operators: any[]): string {
+  return operators.map((o: any) => `
+    <tr><td>${o.id}</td><td>${esc(o.name)}</td><td>${esc(o.district)}</td><td>${esc(o.category)}</td>
+    <td>${o.ssmVerified ? '✔' : '—'}</td><td>${statusBadge(o.status)}</td>
+    <td><button class="btn-mini ok" data-govview="${o.id}">View</button>
+    ${o.status === 'live' ? '<button class="btn-mini danger" data-govsuspend="' + o.id + '">Suspend</button>' : o.status === 'pending' ? '<button class="btn-mini ok" data-govapprove="' + o.id + '">Approve</button>' : ''}</td></tr>`).join('');
+}
+
+function bindGovBizActions(operators: any[]): void {
+  document.querySelectorAll<HTMLElement>('[data-govview]').forEach(b =>
+    b.addEventListener('click', () => {
+      const o = operators.find((x: any) => x.id === b.dataset.govview);
+      if (o) showDetails('Business: ' + o.name, [
+        ['ID', o.id], ['Name', o.name], ['Category', o.category], ['District', o.district],
+        ['Location', o.location ?? '—'], ['Description', o.description ?? '—'],
+        ['Price range', `RM ${o.priceMin}–${o.priceMax}`], ['Owner', o.ownerEmail ?? '—'],
+        ['SSM', o.ssmVerified ? '✔ Verified' : '⏳ Not submitted'],
+        ['Council verified', o.councilVerified ? '✔ Yes' : '⏳ Pending'], ['Status', o.status],
+      ]);
+    }));
+  document.querySelectorAll<HTMLElement>('[data-govsuspend]').forEach(b =>
+    b.addEventListener('click', async () => {
+      if (!confirm('Suspend this listing?')) return;
+      try { await (api as any).patchListing(b.dataset.govsuspend!, { status: 'rejected' }); toast('Suspended.'); }
+      catch (e: any) { toast(e.message); }
+    }));
+  document.querySelectorAll<HTMLElement>('[data-govapprove]').forEach(b =>
+    b.addEventListener('click', async () => {
+      try { await (api as any).approve(b.dataset.govapprove!); toast('✅ Approved — now live.'); }
+      catch (e: any) { toast(e.message); }
+    }));
+}
+
+function districtDetails(district: string): void {
+  const { operators, bookings } = (window as any).__govData ?? {};
+  void operators; void bookings;
+  // Use API data via gov intel
+  fetch('/api/gov/intel', { headers: { Authorization: 'Bearer ' + (localStorage.getItem('jj_token') ?? '') } })
+    .then(r => r.json())
+    .then(async ({ stats, byDistrict, label }) => {
+      const { operators: allOps } = await (api as any).adminListings();
+      void allOps;
+      const m = byDistrict.find((x: any) => x.district === district);
+      const ops = (await (api as any).adminListings()).operators.filter((o: any) => o.district === district);
+      showDetails('District: ' + district, [
+        ['Registered operators', ops.length],
+        ['Live listings', ops.filter((o: any) => o.status === 'live').length],
+        ['Bookings (all)', ops.length],
+        ['Total spend (demo)', m ? 'see reports' : '—'],
+        ['Note', label],
+      ], `<div style="margin-top:12px"><b style="font-size:12px">Operators:</b><br>${ops.map((o: any) => '• ' + esc(o.name)).join('<br>') || 'None'}</div>`);
+    })
+    .catch(() => toast('Could not load district details.'));
+}
+
+function bindApprove(container: HTMLElement, pending: any[]): void {
+  container.querySelectorAll<HTMLElement>('[data-ok]').forEach(b =>
+    b.addEventListener('click', async () => {
+      try { await (api as any).approve(b.dataset.ok!); toast('✅ Approved — badge granted.'); }
+      catch (e: any) { toast(e.message); }
+    }));
+  container.querySelectorAll<HTMLElement>('[data-no]').forEach(b =>
+    b.addEventListener('click', async () => {
+      const reason = prompt('Rejection reason:') ?? '';
+      try { await (api as any).reject(b.dataset.no!); toast('Rejected. Owner notified.'); }
+      catch (e: any) { toast(e.message); }
+    }));
+}
+
+/* ---------- ADMIN PORTAL VIEWS ---------- */
+export async function loadAdminPortal(): Promise<void> {
+  if (!hasRole('admin')) return;
+  try {
+    const { users } = await (api as any).adminUsers();
+    const { stats, label } = await (api as any).adminStats();
+    const { logs } = await (api as any).adminAudit();
+    const { operators } = await (api as any).adminListings();
+
+    const ov = document.getElementById('admOverview');
+    if (ov) {
+      ov.innerHTML = `
+      <div class="dash-grid cols-4">
+        ${kpiCard(users.length, 'Total users', 'admUsers')}
+        ${kpiCard(operators.length, 'Business listings', 'admListings')}
+        ${kpiCard(stats.pending, 'Pending applications', 'govVerify')}
+        ${kpiCard(stats.bookings, 'Bookings', 'admAudit')}
+      </div>
+      <div style="font-size:11.5px;color:var(--muted);margin-top:10px">${esc(label)}</div>`;
+    }
+
+    const us = document.getElementById('admUsers');
+    if (us) {
+      us.innerHTML = `
+      <button class="btn-primary" style="margin-bottom:12px" id="admCreateOpen">➕ Create User</button>
+      <div class="data-table-wrap"><table class="data-table">
+        <thead><tr><th>Email</th><th>Name</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>${users.map((u: any) => `
+          <tr><td>${esc(u.email)}</td><td>${esc(u.name)}</td><td>${esc(u.role)}</td>
+          <td>${statusBadge(u.status)}</td>
+          <td><button class="btn-mini" data-viewu="${esc(u.email)}">View</button>
+          <button class="btn-mini" data-roleu="${esc(u.email)}">Role</button>
+          <button class="btn-mini danger" data-susp="${esc(u.email)}">Suspend</button></td></tr>`).join('')}
+        </tbody></table></div>
+      <div class="newopform" id="admCreateForm">
+        <form id="admCreateReal">
+          <div class="afield"><label>Email</label><input name="email" type="email" required></div>
+          <div class="afield"><label>Name</label><input name="name" required></div>
+          <div class="afield"><label>Password</label><input name="password" type="password" required minlength="6"></div>
+          <div class="afield"><label>Role</label><select name="role"><option value="visitor">Public User</option><option value="owner">Business Owner</option><option value="gov">Government Officer</option><option value="admin">Administrator</option></select></div>
+          <button class="btn-primary">Create user</button>
+        </form>
+      </div>`;
+      us.querySelector('#admCreateOpen')?.addEventListener('click', () => document.getElementById('admCreateForm')?.classList.toggle('show'));
+      const form = us.querySelector('#admCreateReal') as HTMLFormElement;
+      form?.addEventListener('submit', async e => {
+        e.preventDefault();
+        const data = Object.fromEntries(new FormData(form).entries());
+        try {
+          await (api as any).adminCreate(data);
+          toast('✓ User created.'); form.reset();
+          document.getElementById('admCreateForm')?.classList.remove('show');
+          void loadAdminPortal();
+        } catch (e: any) { toast(e.message); }
+      });
+      us.querySelectorAll<HTMLElement>('[data-roleu]').forEach(b =>
+        b.addEventListener('click', async () => {
+          const role = prompt('Assign role (visitor/owner/gov/admin):', 'visitor');
+          if (!role) return;
+          try {
+            await (api as any).adminRole(b.dataset.roleu!, role);
+            toast('Role assigned.'); void loadAdminPortal();
+          } catch (e: any) { toast(e.message); }
+        }));
+      us.querySelectorAll<HTMLElement>('[data-susp]').forEach(b =>
+        b.addEventListener('click', async () => {
+          if (!confirm('Suspend this account?')) return;
+          try {
+            await (api as any).adminStatus(b.dataset.susp!, 'suspended');
+            toast('Account suspended.'); void loadAdminPortal();
+          } catch (e: any) { toast(e.message); }
+        }));
+      us.querySelectorAll<HTMLElement>('[data-viewu]').forEach(b =>
+        b.addEventListener('click', () => {
+          const u = users.find((x: any) => x.email === b.dataset.viewu);
+          if (u) showDetails('User: ' + u.name, [
+            ['Email', u.email], ['Name', u.name], ['Role', u.role],
+            ['Status', u.status], ['Registered', u.createdAt ?? '—'],
+          ]);
+        }));
+    }
+
+    const lst = document.getElementById('admListings');
+    if (lst) {
+      lst.innerHTML = `
+      <div class="searchbar"><input type="text" id="admSearch" placeholder="🔍 Search…"></div>
+      <div class="data-table-wrap"><table class="data-table">
+        <thead><tr><th>ID</th><th>Name</th><th>Owner</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>${operators.map((o: any) => `
+          <tr><td>${o.id}</td><td>${esc(o.name)}</td><td>${esc(o.ownerEmail ?? '—')}</td><td>${statusBadge(o.status)}</td>
+          <td><button class="btn-mini danger" data-del="${o.id}">Delete</button></td></tr>`).join('')}
+        </tbody></table></div>`;
+      lst.querySelector('#admSearch')?.addEventListener('input', e => {
+        const q = (e.target as HTMLInputElement).value.toLowerCase();
+        lst.querySelectorAll<HTMLElement>('tbody tr').forEach(tr => {
+          tr.style.display = tr.textContent!.toLowerCase().includes(q) ? '' : 'none';
+        });
+      });
+      lst.querySelectorAll<HTMLElement>('[data-del]').forEach(b =>
+        b.addEventListener('click', async () => {
+          if (!confirm('Admin: permanently delete?')) return;
+          try { await (api as any).adminDelete(b.dataset.del!); toast('Deleted.'); void loadAdminPortal(); }
+          catch (e: any) { toast(e.message); }
+        }));
+    }
+
+    const au = document.getElementById('admAudit');
+    if (au) {
+      au.innerHTML = `
+      <div class="data-table-wrap"><table class="data-table">
+        <thead><tr><th>Time</th><th>User</th><th>Role</th><th>Action</th><th>Description</th></tr></thead>
+        <tbody>${logs.map((l: any) => `
+          <tr><td>${esc(l.createdAt.slice(0, 19).replace('T', ' '))}</td><td>${esc(l.userEmail)}</td>
+          <td>${esc(l.userRole)}</td><td>${esc(l.action)}</td><td>${esc(l.description)}</td></tr>`).join('') || '<tr><td colspan="5">No audit records yet — actions will be recorded here.</td></tr>'}
+        </tbody></table></div>
+        <button class="btn-line" style="margin-top:10px" onclick="exportCSV('audit-log.csv', ${JSON.stringify(logs).replace(/"/g, '&quot;')})">📥 Export audit CSV</button>`;
+    }
+  } catch (e: any) { toast(e.message); }
+  void loadNotifications;
+}

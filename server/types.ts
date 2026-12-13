@@ -72,7 +72,7 @@ export interface Booking {
   time: string;
   pax: number;
   amount: number;
-  status: 'pending' | 'confirmed' | 'completed';
+  status: 'pending' | 'confirmed' | 'completed' | 'cancelled';
 }
 
 export interface Review {
@@ -126,4 +126,42 @@ export interface ExplorerResult {
   totalSpend: number;
   withinBudget: boolean;
   note: string;
+}
+
+
+export interface AuditLog {
+  id: string;
+  userEmail: string;
+  userRole: string;
+  action: string;
+  description: string;
+  recordId: string | null;
+  createdAt: string;
+}
+
+export interface Notification {
+  id: string;
+  targetEmail: string;   // or role-wide like 'role:gov'
+  type: 'booking' | 'review' | 'verification' | 'ssm' | 'system';
+  title: string;
+  message: string;
+  read: boolean;
+  createdAt: string;
+  recordId: string | null;
+}
+
+export interface UserStatus {
+  status: 'active' | 'suspended';
+  suspendedAt: string | null;
+}
+
+export interface Transaction {
+  id: string;
+  bookingId: string;
+  operatorId: string;
+  ownerEmail: string;
+  amount: number;
+  method: string;
+  status: 'completed' | 'pending';
+  createdAt: string;
 }

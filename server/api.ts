@@ -209,6 +209,8 @@ export async function handleApi(req: ApiRequest): Promise<ApiResponse | null> {
       ownerEmail: s.email, whatsapp: String(whatsapp ?? ''),
       ssmVerified: false, ssmNumber: null,
     });
+    store.audit(s.email, s.role, 'create_listing', `Created listing ${op.name}`, op.id);
+    store.notifyRole('gov', 'verification', 'New listing submitted', `${op.name} (${op.district}) awaits council verification.`, op.id);
     return ok({ operator: op }, 201);
   }
   if (root === 'owner' && id && action === undefined && method === 'PATCH') {
@@ -229,6 +231,38 @@ export async function handleApi(req: ApiRequest): Promise<ApiResponse | null> {
     return store.deleteOperator(id, s.role) ? ok({ ok: true }) : err(500, 'Delete failed.');
   }
 
+  /* ---------- notifications (auth) ---------- */
+  if (root === 'notifications' && method === 'GET') {
+    const session = auth(req);
+    if (!session) return err(401, 'Login required.');
+    return ok({ notifications: store.getNotifications(session.email) });
+  }
+  if (root === 'notifications' && id && method === 'POST') {
+    const session = auth(req);
+    if (!session) return err(401, 'Login required.');
+    store.markNotificationRead(id);
+    return ok({ ok: true });
+  }
+
+  /* ---------- owner: booking status + revenue ---------- */
+  if (root === 'owner' && id === 'bookings' && method === 'GET') {
+    const s = requireRole(req, ['owner', 'admin']);
+    if ('status' in s) return s as ApiResponse;
+    return ok({ bookings: store.getBookingsForOwner(s.email) });
+  }
+  if (root === 'owner' && id === 'bookings' && action && method === 'POST') {
+    const s = requireRole(req, ['owner', 'admin']);
+    if ('status' in s) return s as ApiResponse;
+    const status = action as any; // confirm | reject | complete
+    const b = store.setBookingStatus(req.body?.bookingId ?? '', status === 'confirm' ? 'confirmed' : status === 'reject' ? 'cancelled' : 'completed', s.email, s.role);
+    return b ? ok({ booking: b }) : err(404, 'Booking not found or not yours.');
+  }
+  if (root === 'owner' && id === 'revenue' && method === 'GET') {
+    const s = requireRole(req, ['owner', 'admin']);
+    if ('status' in s) return s as ApiResponse;
+    return ok({ revenue: store.getOwnerRevenue(s.email), transactions: store.getTransactions(s.email) });
+  }
+
   /* ---------- gov: verification + intelligence ---------- */
   if (root === 'gov' && id === 'queue' && method === 'GET') {
     const s = requireRole(req, ['gov', 'admin']);
@@ -240,14 +274,38 @@ export async function handleApi(req: ApiRequest): Promise<ApiResponse | null> {
     if ('status' in s) return s as ApiResponse;
     const opId = req.body?.operatorId;
     const op = opId ? store.setOperatorStatus(opId, 'live') : undefined;
+    if (op) {
+      store.audit(s.email, 'gov', 'approve_operator', `Approved ${op.name}`, op.id);
+      store.notify(op.ownerEmail, 'verification', 'Listing approved ✅', `${op.name} is now live on the marketplace.`, op.id);
+    }
     return op ? ok({ operator: op }) : err(404, 'Operator not found.');
   }
   if (root === 'gov' && id === 'reject' && method === 'POST') {
     const s = requireRole(req, ['gov', 'admin']);
     if ('status' in s) return s as ApiResponse;
     const opId = req.body?.operatorId;
+    const reason = String(req.body?.reason ?? 'Does not meet verification requirements.');
     const op = opId ? store.setOperatorStatus(opId, 'rejected') : undefined;
+    if (op) {
+      store.audit(s.email, 'gov', 'reject_operator', `Rejected ${op.name}: ${reason}`, op.id);
+      store.notify(op.ownerEmail, 'verification', 'Listing rejected ❌', `${op.name} was rejected. Reason: ${reason}`, op.id);
+    }
     return op ? ok({ operator: op }) : err(404, 'Operator not found.');
+  }
+  if (root === 'gov' && id === 'businesses' && method === 'GET') {
+    const s = requireRole(req, ['gov', 'admin']);
+    if ('status' in s) return s as ApiResponse;
+    return ok({ operators: store.getOperators() });
+  }
+  if (root === 'gov' && id === 'reports' && method === 'GET') {
+    const s = requireRole(req, ['gov', 'admin']);
+    if ('status' in s) return s as ApiResponse;
+    return ok({
+      generatedAt: new Date().toISOString(),
+      label: 'Demo report from platform records',
+      byDistrict: store.metricsByDistrict(),
+      operators: store.getOperators().map(o => ({ id: o.id, name: o.name, district: o.district, category: o.category, status: o.status, ssmVerified: o.ssmVerified })),
+    });
   }
   if (root === 'gov' && id === 'intel' && method === 'GET') {
     const s = requireRole(req, ['gov', 'admin']);
@@ -260,6 +318,42 @@ export async function handleApi(req: ApiRequest): Promise<ApiResponse | null> {
   }
 
   /* ---------- admin: users + stats ---------- */
+  if (root === 'admin' && id === 'users' && method === 'GET') {
+    const s = requireRole(req, ['admin']);
+    if ('status' in s) return s as ApiResponse;
+    return ok({ users: store.getAllUsers().map(u => ({ ...u, passwordHash: undefined })) });
+  }
+  if (root === 'admin' && id === 'users' && method === 'POST') {
+    const s = requireRole(req, ['admin']);
+    if ('status' in s) return s as ApiResponse;
+    const { email, name, role, password } = req.body ?? {};
+    if (!email || !name || !password) return err(400, 'Email, name and password are required.');
+    if (store.getUser(email)) return err(409, 'Email already exists.');
+    const user = store.addUser(String(email), String(name), (role ?? 'visitor') as any, String(password));
+    store.audit(s.email, 'admin', 'create_user', `Created ${role} account for ${email}`, user.id);
+    return ok({ user: { email: user.email, name: user.name, role: user.role } }, 201);
+  }
+  if (root === 'admin' && id === 'users' && action === 'role' && method === 'POST') {
+    const s = requireRole(req, ['admin']);
+    if ('status' in s) return s as ApiResponse;
+    const { email, role } = req.body ?? {};
+    if (!store.updateUserRole(email, role)) return err(404, 'User not found.');
+    store.audit(s.email, 'admin', 'assign_role', `${email} → ${role}`, email);
+    return ok({ ok: true });
+  }
+  if (root === 'admin' && id === 'users' && action === 'status' && method === 'POST') {
+    const s = requireRole(req, ['admin']);
+    if ('status' in s) return s as ApiResponse;
+    const { email, status } = req.body ?? {};
+    if (!store.setUserStatus(email, status)) return err(404, 'User not found.');
+    store.audit(s.email, 'admin', status + '_account', `${email} ${status}`, email);
+    return ok({ ok: true });
+  }
+  if (root === 'admin' && id === 'audit' && method === 'GET') {
+    const s = requireRole(req, ['admin']);
+    if ('status' in s) return s as ApiResponse;
+    return ok({ logs: store.getAuditLogs() });
+  }
   if (root === 'admin' && id === 'stats' && method === 'GET') {
     const s = requireRole(req, ['admin']);
     if ('status' in s) return s as ApiResponse;

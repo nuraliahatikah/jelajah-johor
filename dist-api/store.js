@@ -46,8 +46,8 @@ function seed() {
         { id: 'railcoffee', name: 'Kluang Rail Coffee', district: 'Kluang', category: 'Food', desc: 'The 1938 floor-seated coffee ritual beside the tracks.', image: 'https://images.unsplash.com/photo-1442512595331-e89e73853f31?auto=format&fit=crop&w=1200&q=80', badge: 'Since 1938', highlights: ['4 min from ETS', 'Lakam dish'], access: '200 m walk from Kluang ETS station', entry: 'RM 8-15 per set', hours: 'Daily from ~07:30 to late afternoon', history: 'Opened in 1938 by the Hainanese Lim family as trains stopped at Kluang station; the original outlet still serves coffee steps from the platform.', stationId: 'KLG' },
     ];
     const operators = [
-        { id: 'OP-001', name: 'Kluang Rail Coffee (Original)', category: 'Food', district: 'Kluang', stationId: 'KLG', distanceKm: 0.2, location: 'Jln Station, Kluang', description: 'Floor-seated coffee ritual since 1938.', priceMin: 8, priceMax: 15, ownerEmail: 'fatimah@example.demo', whatsapp: '+60 12-345 6789', status: 'live', councilVerified: true, ssmVerified: true, ssmNumber: 'SA0123456-K', rating: 4.9, reviewCount: 61 },
-        { id: 'OP-002', name: 'Warung Kak Pah — Lakam', category: 'Food', district: 'Kluang', stationId: 'KLG', distanceKm: 2.1, location: 'Kluang town', description: "Kluang's signature Lakam fish-head dish.", priceMin: 12, priceMax: 25, ownerEmail: 'halimah@example.demo', whatsapp: '+60 13-201 4455', status: 'live', councilVerified: true, ssmVerified: true, ssmNumber: 'SA0778899-K', rating: 4.8, reviewCount: 40 },
+        { id: 'OP-001', name: 'Kluang Rail Coffee (Original)', category: 'Food', district: 'Kluang', stationId: 'KLG', distanceKm: 0.2, location: 'Jln Station, Kluang', description: 'Floor-seated coffee ritual since 1938.', priceMin: 8, priceMax: 15, ownerEmail: 'owner@demo.johor', whatsapp: '+60 12-345 6789', status: 'live', councilVerified: true, ssmVerified: true, ssmNumber: 'SA0123456-K', rating: 4.9, reviewCount: 61 },
+        { id: 'OP-002', name: 'Warung Kak Pah — Lakam', category: 'Food', district: 'Kluang', stationId: 'KLG', distanceKm: 2.1, location: 'Kluang town', description: "Kluang's signature Lakam fish-head dish.", priceMin: 12, priceMax: 25, ownerEmail: 'owner@demo.johor', whatsapp: '+60 13-201 4455', status: 'live', councilVerified: true, ssmVerified: true, ssmNumber: 'SA0778899-K', rating: 4.8, reviewCount: 40 },
         { id: 'OP-003', name: 'Zenxin Organic Park', category: 'Nature', district: 'Kluang', stationId: 'KLG', distanceKm: 6, location: 'Jln Batu Pahat, Kluang', description: 'Organic farm walks and vegetable picking.', priceMin: 5, priceMax: 5, ownerEmail: 'michael@example.demo', whatsapp: '+60 12-555 0182', status: 'live', councilVerified: true, ssmVerified: false, ssmNumber: null, rating: 4.7, reviewCount: 35 },
         { id: 'OP-004', name: 'Ulu Endau Homestay & Batik', category: 'Culture', district: 'Segamat', stationId: 'SGM', distanceKm: 18, location: 'Ulu Endau, Segamat', description: 'Batik canting workshop with kampung lunch.', priceMin: 45, priceMax: 90, ownerEmail: 'rosnah@example.demo', whatsapp: '+60 19-774 2280', status: 'live', councilVerified: true, ssmVerified: false, ssmNumber: null, rating: 5, reviewCount: 22 },
         { id: 'OP-005', name: 'Segamat Durian Orchard Trail', category: 'Food', district: 'Segamat', stationId: 'SGM', distanceKm: 9, location: 'Kampung Kubai, Segamat', description: 'Musang King tasting straight from the tree (Nov–Feb).', priceMin: 30, priceMax: 60, ownerEmail: 'zul@example.demo', whatsapp: '+60 11-883 9120', status: 'live', councilVerified: true, ssmVerified: false, ssmNumber: null, rating: 4.9, reviewCount: 28 },
@@ -64,9 +64,32 @@ function seed() {
         { id: 'U-3', email: 'gov@demo.johor', name: 'Tourism Johor Officer', role: 'gov', passwordHash: hashPassword('demo123'), createdAt: '2026-12-01' },
         { id: 'U-4', email: 'admin@demo.johor', name: 'Platform Administrator', role: 'admin', passwordHash: hashPassword('demo123'), createdAt: '2026-12-01' },
     ];
+    const now = new Date().toISOString().slice(0, 10);
+    const demoBookings = [
+        { id: 'BK-DEMO01', operatorId: 'OP-001', userEmail: 'aisyah@demo.johor', date: '2026-12-08', time: '10:00', pax: 4, amount: 44, status: 'completed' },
+        { id: 'BK-DEMO02', operatorId: 'OP-002', userEmail: 'aisyah@demo.johor', date: '2026-12-08', time: '12:00', pax: 4, amount: 74, status: 'completed' },
+        { id: 'BK-DEMO03', operatorId: 'OP-001', userEmail: 'visitor1@demo.johor', date: '2026-12-09', time: '10:00', pax: 2, amount: 22, status: 'confirmed' },
+        { id: 'BK-DEMO04', operatorId: 'OP-001', userEmail: 'visitor2@demo.johor', date: '2026-12-10', time: '11:00', pax: 3, amount: 15, status: 'completed' },
+        { id: 'BK-DEMO05', operatorId: 'OP-006', userEmail: 'aisyah@demo.johor', date: '2026-12-11', time: '08:30', pax: 4, amount: 100, status: 'pending' },
+    ];
+    const demoReviews = [
+        { id: 'RV-D1', operatorId: 'OP-001', userEmail: 'aisyah@demo.johor', rating: 5, text: 'Best coffee in Johor, a real experience!', date: '2026-12-08' },
+        { id: 'RV-D2', operatorId: 'OP-002', userEmail: 'aisyah@demo.johor', rating: 5, text: 'Lakam was incredible - Ibu Pah treated us like family.', date: '2026-12-08' },
+    ];
+    const demoTx = [
+        { id: 'TR-D1', bookingId: 'BK-DEMO01', operatorId: 'OP-001', ownerEmail: 'owner@demo.johor', amount: 44, method: 'FPX', status: 'completed', createdAt: '2026-12-08' },
+        { id: 'TR-D2', bookingId: 'BK-DEMO02', operatorId: 'OP-002', ownerEmail: 'owner@demo.johor', amount: 74, method: 'FPX', status: 'completed', createdAt: '2026-12-08' },
+        { id: 'TR-D3', bookingId: 'BK-DEMO04', operatorId: 'OP-001', ownerEmail: 'owner@demo.johor', amount: 15, method: 'QR', status: 'completed', createdAt: '2026-12-10' },
+    ];
     return {
         stations, destinations, operators, users,
-        bookings: [], reviews: [], collections: [], plans: [], sessions: {},
+        bookings: demoBookings, reviews: demoReviews, collections: [], plans: [], sessions: {},
+        auditLogs: [], notifications: [
+            { id: 'NT-1', targetEmail: 'owner@demo.johor', type: 'booking', title: 'New booking received', message: 'BK-DEMO01 - 4 pax at Kluang Rail Coffee', read: false, createdAt: now, recordId: 'BK-DEMO01' },
+            { id: 'NT-2', targetEmail: 'gov@demo.johor', type: 'verification', title: '2 businesses awaiting verification', message: 'Hj. Imran River Cruise and Mak Long Kuih need review', read: false, createdAt: now, recordId: null },
+        ],
+        transactions: demoTx,
+        userStatus: {},
         meta: { schema: 'jelajah_v3', label: 'DEMONSTRATION DATASET — seeded sample records, not official statistics' },
     };
 }
@@ -220,6 +243,105 @@ export class Store {
         return nu;
     }
     getPlans(email) { return this.db.plans.filter(p => p.userEmail === email); }
+    /* ---------- audit log ---------- */
+    audit(userEmail, role, action, description, recordId = null) {
+        this.db.auditLogs.unshift({
+            id: `AL-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`,
+            userEmail, userRole: role, action, description, recordId,
+            createdAt: new Date().toISOString(),
+        });
+        this.save();
+    }
+    getAuditLogs() { return this.db.auditLogs; }
+    /* ---------- notifications ---------- */
+    notify(targetEmail, type, title, message, recordId = null) {
+        this.db.notifications.unshift({
+            id: `NT-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`,
+            targetEmail, type, title, message, read: false, createdAt: new Date().toISOString(), recordId,
+        });
+        this.save();
+    }
+    notifyRole(role, type, title, message, recordId = null) {
+        for (const u of this.db.users.filter(x => x.role === role)) {
+            this.notify(u.email, type, title, message, recordId);
+        }
+    }
+    getNotifications(email) {
+        const role = this.db.users.find(u => u.email === email)?.role;
+        return this.db.notifications.filter(n => n.targetEmail === email || (role && n.targetEmail === 'role:' + role));
+    }
+    markNotificationRead(id) {
+        const n = this.db.notifications.find(x => x.id === id);
+        if (n) {
+            n.read = true;
+            this.save();
+        }
+    }
+    /* ---------- user management (admin) ---------- */
+    getAllUsers() {
+        return this.db.users.map(u => ({ ...u, status: this.db.userStatus[u.email] ?? 'active' }));
+    }
+    setUserStatus(email, status) {
+        if (!this.getUser(email))
+            return false;
+        this.db.userStatus[email] = status;
+        this.save();
+        return true;
+    }
+    updateUserRole(email, role) {
+        const u = this.getUser(email);
+        if (!u)
+            return false;
+        u.role = role;
+        this.save();
+        return true;
+    }
+    deleteUserAccount(email) {
+        const before = this.db.users.length;
+        this.db.users = this.db.users.filter(u => u.email !== email.toLowerCase());
+        return this.db.users.length < before;
+    }
+    /* ---------- transactions (owner revenue) ---------- */
+    addTransaction(t) {
+        this.db.transactions.push(t);
+        this.save();
+    }
+    getTransactions(ownerEmail) {
+        return this.db.transactions.filter(t => t.ownerEmail === ownerEmail);
+    }
+    getOwnerRevenue(ownerEmail) {
+        const tx = this.getTransactions(ownerEmail);
+        const total = tx.filter(t => t.status === 'completed').reduce((sum, t) => sum + t.amount, 0);
+        const monthlyMap = new Map();
+        for (const t of tx.filter(x => x.status === 'completed')) {
+            const m = t.createdAt.slice(0, 7);
+            monthlyMap.set(m, (monthlyMap.get(m) ?? 0) + t.amount);
+        }
+        return {
+            total,
+            monthly: [...monthlyMap.entries()].map(([month, amount]) => ({ month, amount })),
+            pending: tx.filter(t => t.status === 'pending').reduce((sum, t) => sum + t.amount, 0),
+            completed: tx.filter(t => t.status === 'completed').length,
+        };
+    }
+    /* ---------- booking status updates (owner) ---------- */
+    setBookingStatus(bookingId, status, actorEmail, actorRole) {
+        const b = this.db.bookings.find(x => x.id === bookingId);
+        if (!b)
+            return undefined;
+        const op = this.getOperator(b.operatorId);
+        if (actorRole !== 'gov' && actorRole !== 'admin' && op && op.ownerEmail !== actorEmail)
+            return undefined;
+        b.status = status;
+        this.audit(actorEmail, actorRole, 'booking_' + status, `Booking ${bookingId} -> ${status}`, bookingId);
+        this.notify(b.userEmail, 'booking', `Booking ${status}`, `Your booking ${bookingId} is now ${status}.`, bookingId);
+        this.save();
+        return b;
+    }
+    getBookingsForOwner(ownerEmail) {
+        const ops = this.db.operators.filter(o => o.ownerEmail === ownerEmail).map(o => o.id);
+        return this.db.bookings.filter(b => ops.includes(b.operatorId));
+    }
     /* stats for dashboards (grounded in actual records) */
     stats() {
         return {
