@@ -68,7 +68,7 @@ body.night {
    NAVIGATION — sticky, blur, elegant
    ============================================================ */
 .jnav{
-  position: sticky; top: 0; z-index: 80;
+  position: sticky; top: 0; z-index: 50;
   background: rgba(255,255,255,.82);
   backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--j-line);
