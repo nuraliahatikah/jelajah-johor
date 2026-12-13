@@ -538,7 +538,7 @@ export async function handleApi(req) {
             return s;
         return ok({ users: store.getAllUsers().map(u => ({ ...u, passwordHash: undefined })) });
     }
-    if (root === 'admin' && id === 'users' && method === 'POST') {
+    if (root === 'admin' && id === 'users' && action === undefined && method === 'POST') {
         const s = requireRole(req, ['admin']);
         if ('status' in s)
             return s;

@@ -263,7 +263,7 @@ export class Store {
     return o;
   }
   deleteOperator(id: string, actorRole: string): boolean {
-    if (actorRole !== 'gov' && actorRole !== 'admin') return false;
+    // route layer already verified ownership; owners may delete their own listings in any status
     const before = this.db.operators.length;
     this.db.operators = this.db.operators.filter(o => o.id !== id);
     this.save();
