@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /** Copy static assets into public/ (deploy root). JS is compiled directly to public/js by tsc. */
-import { cpSync, mkdirSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, writeFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
