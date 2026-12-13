@@ -86,7 +86,7 @@ function showPage(id, updateHash = true) {
             el.classList.remove('open');
         // belt-and-braces: also set inline display so no CSS ordering issue can hide/show wrongly
         el.style.display =
-            (isDash && did === id && allowed) ? 'block' : 'none';
+            (isDash && did === id && allowed) ? 'grid' : 'none';
     }
     // inside a dash, load data and open the Overview view so content is never blank
     if (isDash) {

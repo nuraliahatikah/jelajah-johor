@@ -83,7 +83,7 @@ export async function renderGovDistricts() {
     if (!el)
         return;
     try {
-        const { operators } = await api.adminListings();
+        const { operators } = await api.govBusinesses();
         const { byDistrict } = await api.govIntel();
         const districts = [...new Set(operators.map((o) => o.district))];
         el.innerHTML = `

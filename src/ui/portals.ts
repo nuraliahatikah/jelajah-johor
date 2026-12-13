@@ -143,10 +143,18 @@ export function buildPortalShell(role: 'owner' | 'gov' | 'admin'): void {
         `<button class="portal-nav-btn" data-view="${id}" title="${esc(desc)}">${label}</button>`).join('')}
       <button class="portal-nav-btn" data-act="back">← Back to site</button>
       <button class="portal-nav-btn" data-act="logout">Sign out</button>`;
-    const firstView = document.getElementById(nav[0][0]);
-    if (firstView && firstView.parentElement) {
-      firstView.parentElement.insertBefore(sidebar, firstView);
-    }
+    // dashboard grid: sidebar is the left column, all portal views live in one main column
+    const main = document.createElement('div');
+    main.className = 'portal-main';
+    main.id = role + 'Main';
+    Array.from(host.querySelectorAll('.portal-view')).forEach(v => main.appendChild(v));
+    const crumb = document.createElement('div');
+    crumb.className = 'portal-crumb';
+    crumb.id = role + 'Crumb';
+    crumb.textContent = 'Overview';
+    main.insertBefore(crumb, main.firstChild);
+    host.appendChild(sidebar);
+    host.appendChild(main);
     sidebar.querySelectorAll<HTMLElement>('.portal-nav-btn').forEach(b => {
       b.addEventListener('click', () => {
         const view = b.dataset.view;
@@ -156,11 +164,33 @@ export function buildPortalShell(role: 'owner' | 'gov' | 'admin'): void {
         if (!view) return;
         document.querySelectorAll<HTMLElement>('.portal-view').forEach(v =>
           v.classList.toggle('open', v.id === view));
+        document.querySelectorAll<HTMLElement>('.portal-nav-btn').forEach(b2 =>
+          b2.classList.toggle('active', b2.dataset.view === view));
         const crumb = document.getElementById(role + 'Crumb');
         if (crumb) crumb.textContent = nav.find(n => n[0] === view)?.[1] ?? '';
         if (view === 'ownNotif' || view === 'govNotif' || view === 'admNotif') (window as any).loadNotifications?.();
+        host.classList.remove('sidebar-open');
+        scrim.classList.remove('show');
       });
     });
+    // mobile drawer: toggle + scrim
+    const toggle = document.createElement('button');
+    toggle.className = 'portal-drawer-toggle';
+    toggle.textContent = '☰ Menu';
+    toggle.addEventListener('click', () => {
+      const open = host.classList.toggle('sidebar-open');
+      scrim.classList.toggle('show', open);
+    });
+    const scrim = document.createElement('div');
+    scrim.className = 'portal-scrim';
+    scrim.id = 'portalScrim';
+    scrim.addEventListener('click', () => {
+      host.classList.remove('sidebar-open');
+      scrim.classList.remove('show');
+    });
+    const mainEl = document.getElementById(role + 'Main');
+    mainEl?.insertBefore(toggle, mainEl.firstChild);
+    host.appendChild(scrim);
   }
 }
 
@@ -381,7 +411,7 @@ export async function loadGovPortal(): Promise<void> {
   if (!hasRole('gov', 'admin')) return;
   try {
     const [{ pending }, intel, { operators }] = await Promise.all([
-      api.queue(), (api as any).govIntel(), api.adminListings(),
+      api.queue(), (api as any).govIntel(), api.govBusinesses(),
     ]);
     const { stats, byDistrict, label } = intel;
 
@@ -483,7 +513,7 @@ export async function loadGovPortal(): Promise<void> {
     // reports
     const rp = document.getElementById('govReports');
     if (rp) {
-      const { operators: allOps } = await api.adminListings();
+      const { operators: allOps } = await api.govBusinesses();
       const reportRows = allOps.map((o: any) => ({
         id: o.id, name: o.name, district: o.district, category: o.category,
         status: o.status, ssm: o.ssmVerified ? 'yes' : 'no', price_min: o.priceMin, price_max: o.priceMax,

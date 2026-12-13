@@ -84,6 +84,7 @@ export const api = {
   approve: (operatorId: string) => request<{ operator: any }>('POST', '/gov/approve', { operatorId }),
   reject: (operatorId: string, reason: string) => request<{ operator: any }>('POST', '/gov/reject', { operatorId, reason }),
   intel: () => request<{ stats: Record<string, any>; byDistrict: any[]; label: string }>('GET', '/gov/intel'),
+  govIntel: () => request<{ stats: Record<string, any>; byDistrict: any[]; label: string }>('GET', '/gov/intel'),
 
   /* admin */
   adminStats: () => request<{ stats: Record<string, any>; label: string }>('GET', '/admin/stats'),

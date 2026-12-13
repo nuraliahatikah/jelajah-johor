@@ -68,6 +68,7 @@ export const api = {
     approve: (operatorId) => request('POST', '/gov/approve', { operatorId }),
     reject: (operatorId, reason) => request('POST', '/gov/reject', { operatorId, reason }),
     intel: () => request('GET', '/gov/intel'),
+    govIntel: () => request('GET', '/gov/intel'),
     /* admin */
     adminStats: () => request('GET', '/admin/stats'),
     adminListings: () => request('GET', '/admin/listings'),

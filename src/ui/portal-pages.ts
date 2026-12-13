@@ -79,7 +79,7 @@ export async function renderGovDistricts(): Promise<void> {
   const el = document.getElementById('govDistrictsBody');
   if (!el) return;
   try {
-    const { operators } = await api.adminListings();
+    const { operators } = await api.govBusinesses();
     const { byDistrict } = await (api as any).govIntel();
     const districts = [...new Set(operators.map((o: any) => o.district))];
     el.innerHTML = `
