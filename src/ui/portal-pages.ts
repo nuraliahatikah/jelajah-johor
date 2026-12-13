@@ -3,8 +3,9 @@
 
 import { api } from '../lib/api.js';
 import { esc, toast } from './dom.js';
-const showDetails = (window as any).showDetails as any;
-const statusBadge = (window as any).statusBadge as any;
+const showDetails = (...args: unknown[]): void => (window as any).showDetails?.(...(args as []));
+const statusBadge = (s: string): string => (window as any).statusBadge?.(s) ?? `<span class="badge warn">${esc(s)}</span>`;
+const $id = (id: string): HTMLElement | null => document.getElementById(id);
 
 const CHART_BARS = (data: Array<{ label: string; value: number; max: number }>): string =>
   data.map(d => `
@@ -186,88 +187,208 @@ export async function renderGovCorridor(): Promise<void> {
   } catch (e: any) { toast(e.message); }
 }
 
-interface Programme { id: string; name: string; district: string; target: number; achieved: number; agency: string }
-
-let PROGRAMMES: Programme[] = [
-  { id: 'PR-01', name: 'Kluang Coffee Heritage Trail', district: 'Kluang', target: 20, achieved: 14, agency: 'Kluang District Council' },
-  { id: 'PR-02', name: 'Rural Homestay Uplift', district: 'Segamat', target: 15, achieved: 9, agency: 'Tourism Johor' },
-  { id: 'PR-03', name: 'Desaru Coastal Promotion', district: 'Kota Tinggi', target: 25, achieved: 21, agency: 'Tourism Johor' },
-];
-
-export function renderGovProgrammes(): void {
+/* ---------- GOV: programmes (database-backed CRUD) ---------- */
+export async function renderGovProgrammes(): Promise<void> {
   const el = document.getElementById('govProgrammesBody');
   if (!el) return;
+  el.innerHTML = '<div class="panel">Loading programmes…</div>';
+  let programmes: any[] = [];
+  try { programmes = (await (api as any).programmes()).programmes; }
+  catch { el.innerHTML = '<div class="panel">⚠ Could not load programmes — API unavailable.</div>'; return; }
+  const districts = ['Johor Bahru', 'Iskandar Puteri', 'Kulai', 'Kota Tinggi', 'Mersing', 'Batu Pahat', 'Muar', 'Kluang', 'Pontian', 'Segamat', 'Tangkak'];
   el.innerHTML = `
-  <h4 style="font-family:var(--j-display);font-size:22px;color:var(--j-navy);margin-bottom:12px">🎯 Tourism Programmes & Targets</h4>
-  <button class="btn-primary" style="margin-bottom:14px" id="progAddOpen">➕ Create Programme</button>
-  <div class="data-table-wrap"><table class="data-table">
-    <thead><tr><th>ID</th><th>Programme</th><th>District</th><th>Agency</th><th>Progress</th><th>Actions</th></tr></thead>
-    <tbody id="progRows">${PROGRAMMES.map(p => programmeRow(p)).join('')}</tbody></table></div>
+  <h4 style="font-family:var(--j-display);font-size:22px;color:var(--j-navy);margin-bottom:6px">🎯 Tourism Programmes</h4>
+  <p style="font-size:12.5px;color:var(--muted);margin:0 0 12px">Programme records are stored in the platform database. Seeded examples are clearly labelled as demonstration programmes — no official government programmes are fabricated. Create records only for programmes your office actually runs.</p>
+  <div style="display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap">
+    <button class="btn-primary" id="progAddOpen">➕ Create Programme</button>
+    <input id="progSearch" placeholder="🔍 Search programmes…" style="flex:1;min-width:180px;padding:10px 14px;border-radius:999px;border:1.5px solid var(--j-line);font-family:inherit">
+    <select id="progStatus" style="padding:10px;border-radius:999px;border:1.5px solid var(--j-line);font-family:inherit">
+      <option value="">All statuses</option><option>planned</option><option>active</option><option>completed</option><option>archived</option>
+    </select>
+    <button class="btn-line" onclick="exportCSV('programmes.csv', ${JSON.stringify(programmes).replace(/"/g, '&quot;')})">📥 CSV</button>
+  </div>
+  <div class="data-table-wrap"><table class="data-table" id="progTable">
+    <thead><tr><th>ID</th><th>Programme</th><th>District</th><th>Agency</th><th>Period</th><th>Status</th><th>Actions</th></tr></thead>
+    <tbody id="progRows"></tbody></table></div>
   <div class="newopform" id="progForm">
     <form id="progReal">
       <div class="afield"><label>Programme name</label><input name="name" required></div>
       <div class="two">
-        <div class="afield"><label>District</label><select name="district"><option>Kluang</option><option>Kulai</option><option>Muar</option><option>Segamat</option><option>Batu Pahat</option><option>Johor Bahru</option><option>Kota Tinggi</option><option>Mersing</option></select></div>
-        <div class="afield"><label>Target (businesses)</label><input name="target" type="number" min="1" value="10"></div>
+        <div class="afield"><label>Category</label><select name="category"><option>Heritage</option><option>Nature</option><option>Food</option><option>Community</option><option>MICE</option><option>Other</option></select></div>
+        <div class="afield"><label>District</label><select name="district">${districts.map(d => `<option>${d}</option>`).join('')}</select></div>
       </div>
-      <div class="afield"><label>Responsible agency</label><input name="agency" value="Tourism Johor"></div>
-      <button class="btn-primary">Create programme</button>
+      <div class="afield"><label>Organising agency (as recorded in your office)</label><input name="agency" value="Jelajah Johor (demonstration programme)"></div>
+      <div class="two">
+        <div class="afield"><label>Start date</label><input name="startDate" type="date"></div>
+        <div class="afield"><label>End date</label><input name="endDate" type="date"></div>
+      </div>
+      <div class="afield"><label>Venue</label><input name="venue"></div>
+      <div class="afield"><label>Target audience</label><input name="targetAudience" placeholder="e.g. ETS day-trippers"></div>
+      <div class="afield"><label>Description</label><input name="description"></div>
+      <div class="afield"><label>Objectives</label><input name="objectives"></div>
+      <div class="afield"><label>Expected outcomes</label><input name="expectedOutcomes"></div>
+      <div class="afield"><label>Performance indicators</label><input name="indicators" placeholder="e.g. participation count"></div>
+      <button class="btn-primary">Create programme (stored as demonstration data)</button>
     </form>
-  </div>
-  <div id="progDetail"></div>`;
+  </div>`;
+
+  const row = (p: any): string => `
+    <tr><td>${esc(p.id)}</td><td>${esc(p.name)}${p.dataSource === 'demo' ? ' <span class="badge warn">DEMO</span>' : ''}</td>
+    <td>${esc(p.district)}</td><td>${esc(p.agency)}</td>
+    <td>${esc(p.startDate || '—')} → ${esc(p.endDate || '—')}</td><td>${statusBadge(p.status)}</td>
+    <td><button class="btn-mini ok" data-progview="${p.id}">View</button>
+    <button class="btn-mini" data-progstatus="${p.id}">Status</button>
+    <button class="btn-mini danger" data-progdel="${p.id}">Delete</button></td></tr>`;
+  const paint = (): void => {
+    const s = ($id('progSearch') as HTMLInputElement)?.value.toLowerCase() ?? '';
+    const st = ($id('progStatus') as HTMLSelectElement)?.value ?? '';
+    const tb = document.getElementById('progRows');
+    if (tb) tb.innerHTML = programmes.filter(p => (!s || p.name.toLowerCase().includes(s) || p.district.toLowerCase().includes(s)) && (!st || p.status === st)).map(row).join('') || '<tr><td colspan="7" style="color:var(--muted)">No programmes match.</td></tr>';
+    bind();
+  };
+  const bind = (): void => {
+    const body = document.getElementById('progRows');
+    if (!body) return;
+    body.querySelectorAll<HTMLElement>('[data-progview]').forEach(b => b.addEventListener('click', () => {
+      const p = programmes.find(x => x.id === b.dataset.progview);
+      if (p) showDetails('Programme: ' + p.name, [
+        ['Programme ID', p.id], ['Category', p.category], ['District', p.district], ['Agency', p.agency],
+        ['Period', `${p.startDate || '—'} → ${p.endDate || '—'}`], ['Venue', p.venue || '—'],
+        ['Target audience', p.targetAudience || '—'], ['Description', p.description || '—'],
+        ['Objectives', p.objectives || '—'], ['Expected outcomes', p.expectedOutcomes || '—'],
+        ['Indicators', p.indicators || '—'], ['Status', p.status],
+        ['Data label', p.dataSource === 'demo' ? 'Demonstration programme' : 'Official record'],
+        ['Created by', p.createdBy], ['Created at', p.createdAt],
+      ]);
+    }));
+    body.querySelectorAll<HTMLElement>('[data-progstatus]').forEach(b => b.addEventListener('click', async () => {
+      const p = programmes.find(x => x.id === b.dataset.progstatus);
+      if (!p) return;
+      const next = prompt('Status (planned / active / completed / archived):', p.status);
+      if (!next || !['planned', 'active', 'completed', 'archived'].includes(next)) return;
+      try { await (api as any).updateProgramme(p.id, { status: next }); toast('Status updated.'); void renderGovProgrammes(); }
+      catch (e: any) { toast(e.message); }
+    }));
+    body.querySelectorAll<HTMLElement>('[data-progdel]').forEach(b => b.addEventListener('click', async () => {
+      if (!confirm('Delete this programme record?')) return;
+      try { await (api as any).deleteProgramme(b.dataset.progdel!); toast('🗑 Deleted.'); void renderGovProgrammes(); }
+      catch (e: any) { toast(e.message); }
+    }));
+  };
   el.querySelector('#progAddOpen')?.addEventListener('click', () => document.getElementById('progForm')?.classList.toggle('show'));
   const form = el.querySelector('#progReal') as HTMLFormElement;
-  form?.addEventListener('submit', e => {
+  form?.addEventListener('submit', async e => {
     e.preventDefault();
-    const data = Object.fromEntries(new FormData(form).entries()) as any;
-    PROGRAMMES.push({ id: 'PR-' + Date.now().toString(36).toUpperCase(), name: data.name, district: data.district, target: Number(data.target), achieved: 0, agency: data.agency });
-    toast('🎯 Programme created.');
-    renderGovProgrammes();
+    const data = Object.fromEntries(new FormData(form).entries());
+    try {
+      await (api as any).addProgramme(data);
+      toast('🎯 Programme created (demonstration record).');
+      void renderGovProgrammes();
+    } catch (e: any) { toast(e.message); }
   });
-  el.querySelectorAll<HTMLElement>('[data-progview]').forEach(b =>
-    b.addEventListener('click', () => {
-      const p = PROGRAMMES.find(x => x.id === b.dataset.progview);
-      if (!p) return;
-      const pct = Math.min(100, Math.round(p.achieved / Math.max(p.target, 1) * 100));
-      (window as any).showDetails('Programme: ' + p.name, [
-        ['Programme ID', p.id], ['District', p.district], ['Agency', p.agency],
-        ['Target', p.target + ' businesses'], ['Achieved', p.achieved],
-        ['Progress', pct + '%'],
-      ], `<div class="bar" style="margin:10px 0"><i style="width:${pct}%;background:linear-gradient(90deg,var(--j-blue),var(--j-gold))"></i></div>`);
-    }));
-  el.querySelectorAll<HTMLElement>('[data-progplus]').forEach(b =>
-    b.addEventListener('click', () => {
-      const p = PROGRAMMES.find(x => x.id === b.dataset.progplus);
-      if (!p) return;
-      p.achieved = Math.min(p.target, p.achieved + 1);
-      toast('📈 Achievement recorded: ' + p.achieved + '/' + p.target);
-      renderGovProgrammes();
-    }));
+  ($id('progSearch') as HTMLElement | undefined)?.addEventListener('input', paint);
+  ($id('progStatus') as HTMLElement | undefined)?.addEventListener('change', paint);
+  paint();
 }
 
-function programmeRow(p: Programme): string {
-  const pct = Math.min(100, Math.round(p.achieved / Math.max(p.target, 1) * 100));
-  return `<tr><td>${p.id}</td><td>${esc(p.name)}</td><td>${esc(p.district)}</td><td>${esc(p.agency)}</td>
-  <td><div style="display:flex;align-items:center;gap:8px"><span class="db" style="width:80px;display:inline-block"><i style="width:${pct}%;background:linear-gradient(90deg,var(--j-blue),var(--j-gold))"></i></span> ${pct}%</div></td>
-  <td><button class="btn-mini ok" data-progview="${p.id}">View</button>
-  <button class="btn-mini" data-progplus="${p.id}">+1</button></td></tr>`;
+/* ---------- GOV: tourism intelligence (official datasets) ---------- */
+export async function renderGovIntel(): Promise<void> {
+  const el = document.getElementById('govIntelBody');
+  if (!el) return;
+  let datasets: any[] = [];
+  let byDistrict: any[] = [];
+  try {
+    [{ datasets }, { byDistrict }] = await Promise.all([
+      (api as any).datasets(), (api as any).govIntel(),
+    ]);
+  } catch { el.innerHTML = '<div class="panel">⚠ Could not load tourism intelligence.</div>'; return; }
+  el.innerHTML = `
+  <h4 style="font-family:var(--j-display);font-size:22px;color:var(--j-navy);margin-bottom:6px">🧭 Tourism Intelligence</h4>
+  <p style="font-size:12.5px;color:var(--muted);margin:0 0 12px">Official indicators below are shown <b>only</b> when a figure has been transcribed from a published source (with URL and period). Empty indicators read “Official data not yet available” — the platform never invents statistics. Platform-generated indicators are calculated from the live database and labelled as such.</p>
+  <div class="dash-grid cols-2" style="margin-bottom:14px">
+    ${datasets.map(d => `
+    <div class="panel" style="border-left:3px solid ${d.status === 'official' ? 'var(--j-sage-2)' : d.status === 'platform-generated' ? 'var(--j-blue)' : 'var(--j-line)'}">
+      <h4 style="margin-bottom:4px">${esc(d.title)}</h4>
+      <p style="font-size:12px;color:var(--muted);margin:0">${esc(d.organisation)} · coverage: ${esc(d.coverage)} · period: ${esc(d.dataPeriod)}</p>
+      ${d.value ? `<div style="font-size:26px;font-family:var(--j-display);color:var(--j-blue);margin:8px 0">${esc(d.value)}</div>` : '<div style="font-size:14px;color:var(--muted);margin:8px 0;font-style:italic">Official data not yet available — no figure is displayed rather than guessing.</div>'}
+      <p style="font-size:11.5px;color:var(--muted);margin:0 0 8px">${esc(d.notes)}</p>
+      ${d.sourceUrl ? `<a href="${esc(d.sourceUrl)}" target="_blank" rel="noopener" style="font-size:12px;color:var(--j-blue)">Source ↗</a> · ` : ''}
+      <span style="font-size:11.5px;color:var(--muted)">checked ${esc(d.referenceDate)}</span>
+      <div style="margin-top:8px"><button class="btn-mini" data-dsedit="${d.id}">Record / update figure</button></div>
+    </div>`).join('')}
+  </div>
+  <div class="panel"><h4>📊 Platform business registrations by district <span class="rr">platform-generated — not official statistics</span></h4>
+  <div id="intelDistRows"></div></div>`;
+  const rows = document.getElementById('intelDistRows');
+  if (rows) rows.innerHTML = byDistrict.map((m: any) => `
+    <div class="trow"><span class="dn">${esc(m.district)}</span>
+    <span class="db"><i style="width:${Math.min(100, m.count * 12)}%;background:linear-gradient(90deg,var(--j-blue),var(--j-gold))"></i></span>
+    <span class="dv">${m.count} (${m.live} live)</span></div>`).join('');
+  el.querySelectorAll<HTMLElement>('[data-dsedit]').forEach(b => b.addEventListener('click', async () => {
+    const d = datasets.find(x => x.id === b.dataset.dsedit);
+    if (!d) return;
+    const value = prompt(`Record the official figure for:\n${d.title}\n(transcribe exactly from the source — leave empty to keep unavailable):`, d.value ?? '');
+    if (value === null) return;
+    const period = prompt('Data period (e.g. "2024", "Jan–Jun 2025"):', d.dataPeriod === '—' ? '' : d.dataPeriod) ?? d.dataPeriod;
+    const url = prompt('Source URL (required when recording a figure):', d.sourceUrl ?? '') ?? d.sourceUrl;
+    if (value.trim() && !url.trim()) { toast('A source URL is required to record an official figure.'); return; }
+    try {
+      await (api as any).updateDataset(d.id, {
+        value: value.trim(), dataPeriod: period,
+        status: value.trim() ? 'official' : d.status,
+        sourceUrl: url.trim() || d.sourceUrl,
+        notes: value.trim() ? `Figure transcribed from published source by gov@demo.johor (demonstration account).` : d.notes,
+      });
+      toast(value.trim() ? '✅ Figure recorded with source.' : 'Cleared.');
+      void renderGovIntel();
+    } catch (e: any) { toast(e.message); }
+  }));
 }
 
 export function renderGovProfile(): void {
   const el = document.getElementById('govProfileBody');
   if (!el) return;
-  fetch('/api/auth/me', { headers: { Authorization: 'Bearer ' + (localStorage.getItem('jj_token') ?? '') } })
+  const hdr = { Authorization: 'Bearer ' + (localStorage.getItem('jj_token') ?? ''), 'Content-Type': 'application/json' };
+  fetch('/api/auth/me', { headers: hdr })
     .then(r => r.json())
     .then(({ user }) => {
       el.innerHTML = `
       <h4 style="font-family:var(--j-display);font-size:22px;color:var(--j-navy)">👤 Officer Profile</h4>
-      <div class="det-rows" style="margin:14px 0">
-        <div class="det-row"><b>Officer name</b><span>${esc(user.name)}</span></div>
-        <div class="det-row"><b>Email</b><span>${esc(user.email)}</span></div>
-        <div class="det-row"><b>Role</b><span>Government Officer</span></div>
-        <div class="det-row"><b>Agency</b><span>Tourism Johor</span></div>
-        <div class="det-row"><b>Access scope</b><span>All districts — verification & analytics</span></div>
+      <p style="font-size:12.5px;color:var(--muted);margin:4px 0 14px">Demonstration government account — not a real government officer and not an authorised representative of any agency. The platform is not officially endorsed by the Johor government.</p>
+      <div class="panel" style="margin-bottom:14px"><h4>Officer information</h4>
+        <div style="display:flex;gap:10px;max-width:420px;align-items:end">
+          <div class="afield" style="flex:1"><label>Display name</label><input id="govName" value="${esc(user.name)}"></div>
+          <button class="btn-mini ok" id="govNameSave">Save</button>
+        </div>
+        <div class="det-rows" style="margin:12px 0 0">
+          <div class="det-row"><b>Email</b><span>${esc(user.email)}</span></div>
+          <div class="det-row"><b>Role</b><span>Government Officer (demonstration)</span></div>
+          <div class="det-row"><b>Agency</b><span>Not assigned — demonstration account</span></div>
+          <div class="det-row"><b>Access scope</b><span>Verification, directory, analytics, programmes (demo)</span></div>
+        </div>
+      </div>
+      <div class="panel"><h4>🔒 Change password</h4>
+        <div style="display:flex;flex-direction:column;gap:10px;max-width:340px">
+          <input type="password" id="govPwCurrent" placeholder="Current password" style="padding:11px;border-radius:10px;border:1.5px solid var(--j-line);font-family:inherit">
+          <input type="password" id="govPwNew" placeholder="New password (min 6 chars)" style="padding:11px;border-radius:10px;border:1.5px solid var(--j-line);font-family:inherit">
+          <button class="btn-primary" id="govPwSave">Update password</button>
+        </div>
       </div>`;
+      el.querySelector('#govNameSave')?.addEventListener('click', async () => {
+        const name = (el.querySelector('#govName') as HTMLInputElement).value;
+        const r = await fetch('/api/auth/profile', { method: 'PATCH', headers: hdr, body: JSON.stringify({ name }) });
+        const j = await r.json().catch(() => ({}));
+        toast(r.ok ? '✅ Name updated.' : j.error ?? 'Update failed.');
+      });
+      el.querySelector('#govPwSave')?.addEventListener('click', async () => {
+        const cur = (el.querySelector('#govPwCurrent') as HTMLInputElement).value;
+        const nw = (el.querySelector('#govPwNew') as HTMLInputElement).value;
+        if (nw.length < 6) { toast('New password must be at least 6 characters.'); return; }
+        const r = await fetch('/api/auth/password', { method: 'POST', headers: hdr, body: JSON.stringify({ currentPassword: cur, newPassword: nw }) });
+        const j = await r.json().catch(() => ({}));
+        if (r.ok) { toast('🔒 Password updated.'); (el.querySelector('#govPwCurrent') as HTMLInputElement).value = ''; (el.querySelector('#govPwNew') as HTMLInputElement).value = ''; }
+        else toast(j.error ?? 'Update failed.');
+      });
     });
 }
 

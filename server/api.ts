@@ -202,6 +202,24 @@ export async function handleApi(req: ApiRequest): Promise<ApiResponse | null> {
     const bookings = mine.flatMap(op => store.getBookingsForOperator(op.id));
     return ok({ listings: mine, bookings, stats: { listings: mine.length, bookings: bookings.length } });
   }
+  /* owner resubmission must precede the generic create route (both POST /owner/listings/…) */
+  if (root === 'owner' && id === 'listings' && action === 'resubmit' && method === 'POST') {
+    const s = requireRole(req, ['owner', 'admin']);
+    if ('status' in s) return s as ApiResponse;
+    const operatorId = String(req.body?.operatorId ?? '');
+    const op = store.getOperator(operatorId);
+    if (!op) return err(404, 'Listing not found.');
+    if (op.ownerEmail !== s.email && s.role !== 'admin') return err(403, 'Not your listing.');
+    // apply optional corrections alongside the resubmission
+    if (req.body?.patch && typeof req.body.patch === 'object') {
+      store.updateOperator(operatorId, req.body.patch, s.role);
+    }
+    const res = store.verificationAction(operatorId, 'resubmit', s.email, s.role, String(req.body?.note ?? ''));
+    if (res.error) return err(400, 'This listing cannot be resubmitted in its current status.');
+    store.audit(s.email, s.role, 'resubmit_listing', `Resubmitted ${op.name}`, operatorId);
+    store.notifyRole('gov', 'verification', 'Application resubmitted', `${op.name} was corrected and awaits verification.`, operatorId);
+    return ok({ operator: res.operator });
+  }
   if (root === 'owner' && id === 'listings' && method === 'POST') {
     const s = requireRole(req, ['owner', 'admin']);
     if ('status' in s) return s as ApiResponse;
@@ -302,6 +320,12 @@ export async function handleApi(req: ApiRequest): Promise<ApiResponse | null> {
     if (!session) return err(401, 'Login required.');
     return ok({ notifications: store.getNotifications(session.email) });
   }
+  if (root === 'notifications' && id === 'read-all' && method === 'POST') {
+    const session = auth(req);
+    if (!session) return err(401, 'Login required.');
+    const count = store.markAllNotificationsRead(session.email, session.role);
+    return ok({ ok: true, count });
+  }
   if (root === 'notifications' && id && method === 'POST') {
     const session = auth(req);
     if (!session) return err(401, 'Login required.');
@@ -333,6 +357,75 @@ export async function handleApi(req: ApiRequest): Promise<ApiResponse | null> {
     const s = requireRole(req, ['gov', 'admin']);
     if ('status' in s) return s as ApiResponse;
     return ok({ pending: store.getOperators({ status: 'pending' }) });
+  }
+  /* unified verification workflow: review | approve | reject | correction | note */
+  if (root === 'gov' && id === 'verify' && action && method === 'POST') {
+    const s = requireRole(req, ['gov', 'admin']);
+    if ('status' in s) return s as ApiResponse;
+    const operatorId = String(req.body?.operatorId ?? '');
+    const note = String(req.body?.note ?? '');
+    if ((action === 'reject' || action === 'correction') && !note.trim()) {
+      return err(400, 'A reason is required for rejection or correction requests.');
+    }
+    const res = store.verificationAction(operatorId, action as any, s.email, s.role, note);
+    if (res.error === 'not_found') return err(404, 'Listing not found.');
+    if (res.error) return err(400, 'That action is not valid for this application\'s current status.');
+    store.audit(s.email, s.role, `verify_${action}`, `${action} on ${res.operator!.name}${note ? ': ' + note : ''}`, operatorId);
+    return ok({ operator: res.operator });
+  }
+  if (root === 'gov' && id === 'history' && method === 'GET') {
+    const s = requireRole(req, ['gov', 'admin']);
+    if ('status' in s) return s as ApiResponse;
+    return ok({ events: store.getVerificationEvents() });
+  }
+  if (root === 'gov' && id === 'programmes' && method === 'GET') {
+    const s = requireRole(req, ['gov', 'admin']);
+    if ('status' in s) return s as ApiResponse;
+    return ok({ programmes: store.getProgrammes() });
+  }
+  if (root === 'gov' && id === 'programmes' && method === 'POST') {
+    const s = requireRole(req, ['gov', 'admin']);
+    if ('status' in s) return s as ApiResponse;
+    const b = req.body ?? {};
+    if (!b.name) return err(400, 'Programme name is required.');
+    const p = store.addProgramme({ ...b, createdBy: s.email });
+    store.audit(s.email, s.role, 'create_programme', `Created programme ${p.name}`, p.id);
+    return ok({ programme: p }, 201);
+  }
+  if (root === 'gov' && id === 'programmes' && action && method === 'PATCH') {
+    const s = requireRole(req, ['gov', 'admin']);
+    if ('status' in s) return s as ApiResponse;
+    const p = store.updateProgramme(action, req.body ?? {});
+    if (!p) return err(404, 'Programme not found.');
+    store.audit(s.email, s.role, 'update_programme', `Updated programme ${p.name}`, p.id);
+    return ok({ programme: p });
+  }
+  if (root === 'gov' && id === 'programmes' && action && method === 'DELETE') {
+    const s = requireRole(req, ['gov', 'admin']);
+    if ('status' in s) return s as ApiResponse;
+    const okd = store.deleteProgramme(action);
+    if (!okd) return err(404, 'Programme not found.');
+    store.audit(s.email, s.role, 'delete_programme', `Deleted programme ${action}`, action);
+    return ok({ ok: true });
+  }
+  if (root === 'gov' && id === 'datasets' && method === 'GET') {
+    const s = requireRole(req, ['gov', 'admin']);
+    if ('status' in s) return s as ApiResponse;
+    return ok({ datasets: store.getDatasets() });
+  }
+  if (root === 'gov' && id === 'datasets' && action && method === 'PATCH') {
+    const s = requireRole(req, ['gov', 'admin']);
+    if ('status' in s) return s as ApiResponse;
+    const b = req.body ?? {};
+    const d = store.updateDataset(action, {
+      value: b.value != null ? String(b.value) : undefined,
+      dataPeriod: b.dataPeriod ? String(b.dataPeriod) : undefined,
+      status: b.status === 'official' ? 'official' : undefined,
+      notes: b.notes ? String(b.notes) : undefined,
+    });
+    if (!d) return err(404, 'Dataset not found.');
+    store.audit(s.email, s.role, 'update_dataset', `Updated dataset ${d.title}`, d.id);
+    return ok({ dataset: d });
   }
   if (root === 'gov' && id === 'approve' && method === 'POST') {
     const s = requireRole(req, ['gov', 'admin']);

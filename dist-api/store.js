@@ -123,6 +123,27 @@ function seed() {
         { id: 'TR-D3', bookingId: 'BK-DEMO04', operatorId: 'OP-001', ownerEmail: 'owner@demo.johor', amount: 15, method: 'QR', status: 'completed', createdAt: '2026-12-10' },
         { id: 'TR-D4', bookingId: 'BK-DEMO06', operatorId: 'OP-R01', ownerEmail: 'railcoffee@demo.johor', amount: 90, method: 'QR', status: 'completed', createdAt: '2026-12-12' },
     ];
+    const demoVerification = [
+        { id: 'VE-1', operatorId: 'OP-009', actor: 'railcoffee@demo.johor', actorRole: 'owner', action: 'submitted', fromStatus: null, toStatus: 'pending', note: 'Initial submission (demonstration record).', createdAt: now },
+        { id: 'VE-2', operatorId: 'OP-010', actor: 'maklong@example.demo', actorRole: 'owner', action: 'submitted', fromStatus: null, toStatus: 'pending', note: 'Initial submission (demonstration record).', createdAt: now },
+        { id: 'VE-3', operatorId: 'OP-R12', actor: 'ledang@demo.johor', actorRole: 'owner', action: 'submitted', fromStatus: null, toStatus: 'pending', note: 'Publicly-sourced profile awaiting council review.', createdAt: now },
+    ];
+    /* demonstration programmes — labelled; no fabricated official programmes */
+    const demoProgrammes = [
+        { id: 'PG-D1', name: 'Kluang Rail Coffee Heritage Trail Pilot', category: 'Heritage', agency: 'Jelajah Johor (demonstration programme)', district: 'Kluang', description: 'Pilot walking trail linking Kluang station-area food operators with the railway heritage story.', targetAudience: 'ETS day-trippers', startDate: '2026-11-01', endDate: '2027-02-28', venue: 'Kluang town centre', status: 'active', objectives: 'Test corridor-based itinerary bundling with verified operators.', expectedOutcomes: 'Increased dwell time at Kluang station area.', indicators: 'Bookings via platform (demonstration indicator)', dataSource: 'demo', createdBy: 'gov@demo.johor', createdAt: now },
+        { id: 'PG-D2', name: 'Pulau Kukup Mangrove Awareness Weekend', category: 'Nature', agency: 'Jelajah Johor (demonstration programme)', district: 'Pontian', description: 'Demonstration programme concept: guided boardwalk weekends with Pulau Kukup National Park.', targetAudience: 'Families, schools', startDate: '2027-01-15', endDate: '2027-01-16', venue: 'Taman Negara Johor Pulau Kukup', status: 'planned', objectives: 'Promote nature-based tourism in Pontian.', expectedOutcomes: 'Awareness of Ramsar wetland site.', indicators: 'Participation count (to be recorded)', dataSource: 'demo', createdBy: 'gov@demo.johor', createdAt: now },
+    ];
+    /* official tourism datasets — figures transcribed from published sources (researched 2026-12-13);
+     * each carries its source URL and period. Definitions differ between indicators and must not be summed. */
+    const officialDatasets = [
+        { id: 'DS-1', title: 'International visitor arrivals to Johor (Jan–Sep 2026)', organisation: 'Tourism Johor (announced by Menteri Besar, citing Tourism Malaysia)', sourceUrl: 'https://tourism.johor.gov.my/tahun-melawat-johor-2026-johor-rekod-19-7-juta-kemasukan-pelawat-antarabangsa/', referenceDate: '2026-12-13', dataPeriod: 'Jan–Sep 2026', lastUpdated: '2026-12-13', coverage: 'Johor state', status: 'official', value: '19.7 million international visitor arrivals (up from 16.5 million year-to-date 2025)', notes: 'Visitor-arrival definition (not overnight tourists). Also cited: 4.7 million staying tourists Jan–Jun 2026; Visit Johor 2026 target 12 million staying visitors, RM42 billion impact.' },
+        { id: 'DS-2', title: 'Johor domestic tourism (DOSM Domestic Tourism Survey, States)', organisation: 'Department of Statistics Malaysia (DOSM)', sourceUrl: 'https://www.dosm.gov.my/portal-main/release-content/domestic-tourism-survey-states-2025', referenceDate: '2026-12-13', dataPeriod: '2025 (released 24 Jun 2026); series 2019–2025', lastUpdated: '2026-12-13', coverage: 'Johor state', status: 'official', value: '18.20 million domestic visitors · 21.25 million trips · RM8.72 billion domestic receipts (2025) · avg stay 2.68 nights', notes: 'Domestic definition — must not be summed with international arrivals (different survey and definition). 2024: 17.14m visitors, RM7.81b receipts.' },
+        { id: 'DS-3', title: 'Foreign visitor arrivals to Malaysia + expenditure', organisation: 'Tourism Malaysia (Statistics in Brief 2024)', sourceUrl: 'https://data.tourism.gov.my/frontend/pdf/New_Final_Malaysia%20Tourism%20Statistics%20in%20Brief%202024.pdf', referenceDate: '2026-12-13', dataPeriod: '2023–2024', lastUpdated: '2026-12-13', coverage: 'Malaysia (national context)', status: 'official', value: '2024: 37,961,485 arrivals (+31.1% vs 28,964,308 in 2023) · RM106.8 billion expenditure', notes: 'National-level context; source: Strategic Planning Division, Tourism Malaysia with Immigration Department.' },
+        { id: 'DS-4', title: 'Hotels & rooms in Johor (MAH/MyBHA participating)', organisation: 'Tourism Malaysia / MOTAC / MAH / MyBHA', sourceUrl: 'https://data.tourism.gov.my/frontend/pdf/New_Final_Malaysia%20Tourism%20Statistics%20in%20Brief%202024.pdf', referenceDate: '2026-12-13', dataPeriod: '2024 (2023 comparison)', lastUpdated: '2026-12-13', coverage: 'Johor state', status: 'official', value: '552 hotels · 36,043 rooms (2023: 548 hotels · 35,208 rooms)', notes: 'Counts participating hotels reporting to MAH/MyBHA via MOTAC — NOT a licensing count of all premises.' },
+        { id: 'DS-5', title: 'District-level visitor statistics', organisation: '—', sourceUrl: '', referenceDate: '2026-12-13', dataPeriod: '—', lastUpdated: '2026-12-13', coverage: 'District', status: 'not-available', value: null, notes: 'Official district-level visitor statistics are not published as a systematic series (only one-off sets: Mersing admissions 2019–2021, Johor National Parks per-park counts 2020–2022). State-level data must not be redistributed to districts.' },
+        { id: 'DS-6', title: 'ETS rail services in Johor (KTM official)', organisation: 'Keretapi Tanah Melayu Berhad (KTMB)', sourceUrl: 'https://www.ktmb.com.my/traintime.html', referenceDate: '2026-12-13', dataPeriod: 'Timetable effective 1 Jun 2026', lastUpdated: '2026-12-13', coverage: 'JB Sentral–Gemas corridor', status: 'official', value: 'ETS serves JB Sentral with 7 northbound departures daily (07:35–16:20) via Kulai, Kluang, Labis, Segamat to Gemas; also Komuter Selatan and Intercity services', notes: 'Official KTM timetable "Jadual Tren ETS 1 Jun 2026". Platform station/ETA data elsewhere in this portal is demo data — this entry is the official reference.' },
+        { id: 'DS-7', title: 'Platform business registrations (Jelajah Johor)', organisation: 'Jelajah Johor platform', sourceUrl: '', referenceDate: '2026-12-13', dataPeriod: 'Live platform records', lastUpdated: '2026-12-13', coverage: '12 Johor districts', status: 'platform-generated', value: null, notes: 'Calculated from the live platform database — counts platform registrations only, NOT all tourism businesses in Johor.' },
+    ];
     return {
         stations, destinations, operators, users,
         bookings: demoBookings, reviews: demoReviews, collections: [], plans: [], sessions: {},
@@ -132,6 +153,9 @@ function seed() {
         ],
         transactions: demoTx,
         userStatus: {},
+        verificationEvents: demoVerification,
+        programmes: demoProgrammes,
+        datasets: officialDatasets,
         meta: { schema: 'jelajah_v3', label: 'DEMONSTRATION DATASET — seeded sample records, not official statistics' },
     };
 }
@@ -335,6 +359,139 @@ export class Store {
         this.save();
     }
     getAuditLogs() { return this.db.auditLogs; }
+    /* ---------- verification workflow ---------- */
+    wfStatus(o) {
+        return o.workflowStatus ?? o.status;
+    }
+    getVerificationEvents(operatorId) {
+        return operatorId ? this.db.verificationEvents.filter(v => v.operatorId === operatorId) : this.db.verificationEvents;
+    }
+    addVerificationEvent(e) {
+        const nu = {
+            ...e, id: `VE-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e4)}`,
+            createdAt: new Date().toISOString(),
+        };
+        this.db.verificationEvents.push(nu);
+        this.save();
+        return nu;
+    }
+    /** complete verification workflow transitions with history + notifications */
+    verificationAction(operatorId, action, actor, actorRole, note) {
+        const o = this.getOperator(operatorId);
+        if (!o)
+            return { error: 'not_found' };
+        const from = this.wfStatus(o);
+        const today = new Date().toISOString().slice(0, 10);
+        let to = null;
+        let evt = 'note_added';
+        switch (action) {
+            case 'review':
+                if (from !== 'pending' && from !== 'correction_required')
+                    return { error: 'invalid_transition' };
+                to = 'under_review';
+                evt = 'review_started';
+                o.status = 'pending';
+                o.workflowStatus = 'under_review';
+                break;
+            case 'approve':
+                if (from !== 'under_review' && from !== 'pending')
+                    return { error: 'invalid_transition' };
+                to = 'live';
+                evt = 'approved';
+                o.status = 'live';
+                o.workflowStatus = 'live';
+                o.councilVerified = true;
+                o.verifiedBy = actor;
+                o.verifiedAt = today;
+                o.rejectionReason = null;
+                break;
+            case 'reject':
+                if (from !== 'under_review' && from !== 'pending')
+                    return { error: 'invalid_transition' };
+                to = 'rejected';
+                evt = 'rejected';
+                o.status = 'rejected';
+                o.workflowStatus = 'rejected';
+                o.rejectionReason = note || 'Does not meet verification requirements.';
+                break;
+            case 'correction':
+                if (from !== 'under_review' && from !== 'pending')
+                    return { error: 'invalid_transition' };
+                to = 'correction_required';
+                evt = 'correction_requested';
+                o.status = 'pending';
+                o.workflowStatus = 'correction_required';
+                o.rejectionReason = note || 'Corrections requested.';
+                break;
+            case 'resubmit':
+                if (from !== 'correction_required' && from !== 'draft' && from !== 'rejected')
+                    return { error: 'invalid_transition' };
+                to = 'pending';
+                evt = 'resubmitted';
+                o.status = 'pending';
+                o.workflowStatus = 'pending';
+                break;
+            case 'note':
+                evt = 'note_added';
+                break;
+        }
+        this.addVerificationEvent({ operatorId, actor, actorRole, action: evt, fromStatus: from, toStatus: to, note: note || '', });
+        if (action !== 'approve')
+            this.save();
+        if (evt !== 'note_added') {
+            const title = evt === 'approved' ? 'Listing approved ✅'
+                : evt === 'rejected' ? 'Listing rejected ❌'
+                    : evt === 'correction_requested' ? 'Corrections requested ✏️'
+                        : evt === 'review_started' ? 'Application under review 🔍'
+                            : 'Application resubmitted 📤';
+            const msg = evt === 'approved' ? `${o.name} was verified by ${actor} and is now live.`
+                : evt === 'rejected' ? `${o.name} was rejected. Reason: ${o.rejectionReason}`
+                    : evt === 'correction_requested' ? `${o.name} requires corrections: ${o.rejectionReason}`
+                        : evt === 'review_started' ? `${o.name} is being reviewed by ${actor}.`
+                            : `${o.name} was resubmitted and awaits verification.`;
+            this.notify(o.ownerEmail, 'verification', title, msg, operatorId);
+        }
+        this.save();
+        return { operator: o };
+    }
+    /* ---------- tourism programmes ---------- */
+    getProgrammes() { return this.db.programmes; }
+    addProgramme(p) {
+        const nu = {
+            id: `PG-${Date.now().toString(36)}`, category: 'Other', agency: 'Jelajah Johor',
+            district: 'Johor Bahru', description: '', targetAudience: '', startDate: '', endDate: '',
+            venue: '', status: 'planned', objectives: '', expectedOutcomes: '', indicators: '',
+            dataSource: 'demo', createdAt: new Date().toISOString().slice(0, 10),
+            ...p,
+        };
+        this.db.programmes.push(nu);
+        this.save();
+        return nu;
+    }
+    updateProgramme(id, patch) {
+        const p = this.db.programmes.find(x => x.id === id);
+        if (!p)
+            return undefined;
+        Object.assign(p, patch);
+        this.save();
+        return p;
+    }
+    deleteProgramme(id) {
+        const before = this.db.programmes.length;
+        this.db.programmes = this.db.programmes.filter(x => x.id !== id);
+        this.save();
+        return this.db.programmes.length < before;
+    }
+    /* ---------- official tourism datasets ---------- */
+    getDatasets() { return this.db.datasets; }
+    updateDataset(id, patch) {
+        const d = this.db.datasets.find(x => x.id === id);
+        if (!d)
+            return undefined;
+        Object.assign(d, patch);
+        this.save();
+        return d;
+    }
     /* ---------- notifications ---------- */
     notify(targetEmail, type, title, message, recordId = null) {
         this.db.notifications.unshift({
@@ -358,6 +515,17 @@ export class Store {
             n.read = true;
             this.save();
         }
+    }
+    markAllNotificationsRead(email, role) {
+        let count = 0;
+        for (const n of this.db.notifications) {
+            if ((n.targetEmail === email || (role && n.targetEmail === 'role:' + role)) && !n.read) {
+                n.read = true;
+                count++;
+            }
+        }
+        this.save();
+        return count;
     }
     /* ---------- user management (admin) ---------- */
     getAllUsers() {

@@ -4,7 +4,7 @@
 import { api } from '../lib/api.js';
 import { hasRole, getUser } from '../lib/session.js';
 import { esc, toast } from './dom.js';
-import { renderOwnAnalytics, renderOwnProfile, renderGovDistricts, renderGovCorridor, renderGovProgrammes, renderGovProfile, renderAdmGovAccounts, renderAdmSettings, renderAdmAnalytics, renderAdmProfile } from './portal-pages.js';
+import { renderOwnAnalytics, renderOwnProfile, renderGovDistricts, renderGovCorridor, renderGovProgrammes, renderGovProfile, renderAdmGovAccounts, renderAdmSettings, renderAdmAnalytics, renderAdmProfile, renderGovIntel } from './portal-pages.js';
 
 const $ = (id: string): HTMLElement => {
   const n = document.getElementById(id);
@@ -57,14 +57,32 @@ export async function loadNotifications(): Promise<void> {
     const { notifications } = await (api as any).getNotifications();
     const list = [...document.querySelectorAll('#notifList')].find(el => el.closest('.dash-view')?.classList.contains('open')) ?? document.getElementById('notifList');
     if (!list) return;
-    list.innerHTML = notifications.length ? notifications.map((n: any) => `
-      <div class="notif ${n.read ? 'read' : 'unread'}" data-id="${n.id}">
+    const unread = notifications.filter((n: any) => !n.read).length;
+    list.innerHTML = `
+    <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap">
+      <select id="notifFilter" style="padding:8px 12px;border-radius:999px;border:1.5px solid var(--j-line);font-family:inherit;font-size:12.5px">
+        <option value="">All types</option><option value="booking">Bookings</option><option value="verification">Verification</option><option value="review">Reviews</option><option value="system">System</option>
+      </select>
+      <button class="btn-mini" id="notifReadAll">✓ Mark all read (${unread} unread)</button>
+    </div>
+    <div id="notifItems">${notifications.length ? notifications.map((n: any) => `
+      <div class="notif ${n.read ? 'read' : 'unread'}" data-id="${n.id}" data-type="${n.type}">
         <b>${esc(n.title)}</b><div>${esc(n.message)}</div>
         <small>${n.createdAt}</small>
-      </div>`).join('') : '<div style="color:var(--muted);font-size:13px">No notifications.</div>';
-    list.querySelectorAll<HTMLElement>('.notif').forEach((el, idx) => {
-      const n = notifications[idx];
-      if (n) el.dataset.type = n.type;
+      </div>`).join('') : '<div style="color:var(--muted);font-size:13px">No notifications.</div>'}</div>`;
+    const paint = (): void => {
+      const f = (list.querySelector('#notifFilter') as HTMLSelectElement)?.value ?? '';
+      list.querySelectorAll<HTMLElement>('.notif').forEach(el => {
+        el.style.display = (!f || el.dataset.type === f) ? '' : 'none';
+      });
+    };
+    list.querySelector('#notifFilter')?.addEventListener('change', paint);
+    list.querySelector('#notifReadAll')?.addEventListener('click', async () => {
+      await fetch('/api/notifications/read-all', { method: 'POST', headers: { Authorization: 'Bearer ' + (localStorage.getItem('jj_token') ?? '') } });
+      toast('✓ All notifications marked read.');
+      void loadNotifications();
+    });
+    list.querySelectorAll<HTMLElement>('.notif').forEach(el => {
       el.addEventListener('click', async () => {
         const id = el.dataset.id;
         if (id && el.classList.contains('unread')) {
@@ -107,12 +125,14 @@ export function buildPortalShell(role: 'owner' | 'gov' | 'admin'): void {
     ],
     gov: [
       ['govOverview', '📊 Overview', 'Platform-wide statistics'],
-      ['govVerify', '🛡 Verification', 'Approve or reject business applications'],
+      ['govVerify', '🛡 Verification', 'Approve, reject or request corrections'],
+      ['govHistory', '🕓 Verification History', 'Full audit trail of every application'],
       ['govBusinesses', '🏢 Businesses', 'All registered businesses with filters'],
+      ['govIntel', '🧭 Tourism Intelligence', 'Official indicators with sources'],
       ['govDistricts', '🗺 Districts', 'District management and performance'],
       ['govAnalytics', '📈 Analytics', 'District spending and category insights'],
       ['govCorridor', '🚆 ETS Monitoring', 'Corridor map and activity'],
-      ['govProgrammes', '🎯 Programmes', 'Programmes, targets and achievements'],
+      ['govProgrammes', '🎯 Programmes', 'Programme records and status tracking'],
       ['govReports', '📄 Reports', 'Downloadable CSV reports'],
       ['govProfile', '👤 Profile', 'Officer and agency information'],
       ['govNotif', '🔔 Notifications', 'Applications requiring attention'],
@@ -173,7 +193,9 @@ export function buildPortalShell(role: 'owner' | 'gov' | 'admin'): void {
         const renders: Record<string, () => void> = {
           ownAnalytics: renderOwnAnalytics, ownProfile: renderOwnProfile,
           govDistricts: renderGovDistricts, govCorridor: renderGovCorridor,
-          govProgrammes: renderGovProgrammes, govProfile: renderGovProfile,
+          govProgrammes: () => { void renderGovProgrammes(); }, govProfile: renderGovProfile,
+          govIntel: () => { void renderGovIntel(); },
+          govHistory: () => { void renderGovHistory(); },
           admGovAccounts: renderAdmGovAccounts, admSettings: renderAdmSettings,
           admAnalytics: renderAdmAnalytics, admProfile: renderAdmProfile,
         };
@@ -416,10 +438,16 @@ function kpiCard(value: any, cap: string, detailTarget: string): string {
 function statusBadge(status: string): string {
   const colors: Record<string, string> = {
     live: 'ok', confirmed: 'ok', completed: 'ok', active: 'ok', approved: 'ok',
-    pending: 'warn', rejected: 'danger', cancelled: 'danger', suspended: 'danger',
+    under_review: 'warn', correction_required: 'warn', resubmitted: 'warn', planned: 'warn',
+    pending: 'warn', rejected: 'danger', cancelled: 'danger', suspended: 'danger', archived: 'warn',
   };
-  return `<span class="badge ${colors[status] ?? 'warn'}">${status}</span>`;
+  const cls = colors[status] ?? 'warn';
+  const label = status === 'correction_required' ? 'correction required'
+    : status === 'under_review' ? 'under review' : status;
+  return `<span class="badge ${cls}">${esc(label)}</span>`;
 }
+(window as any).statusBadge = statusBadge;
+
 
 function bookingsTable(list: any[], withActions: boolean): string {
   return `<div class="data-table-wrap"><table class="data-table">
@@ -484,33 +512,74 @@ export async function loadGovPortal(): Promise<void> {
         b.addEventListener('click', () => districtDetails(b.dataset.district!)));
     }
 
-    // verification queue with view details
+    // verification queue with full workflow
     const q = document.getElementById('govVerify');
     if (q) {
+      const wfs = (o: any): string => o.workflowStatus ?? o.status;
       q.innerHTML = `
+      <p style="font-size:12.5px;color:var(--muted);margin:0 0 10px">Workflow: Draft → Pending → Under Review → Approved / Rejected / Requires Correction. Rejections and correction requests require a reason (recorded in history).</p>
       <div class="data-table-wrap"><table class="data-table">
-        <thead><tr><th>App ID</th><th>Business</th><th>Owner</th><th>District</th><th>SSM</th><th>Status</th><th>Actions</th></tr></thead>
+        <thead><tr><th>App ID</th><th>Business</th><th>Owner</th><th>District</th><th>Submitted</th><th>Status</th><th>Actions</th></tr></thead>
         <tbody>${pending.map((o: any) => `
           <tr><td>${o.id}</td><td>${esc(o.name)}</td><td>${esc(o.ownerEmail)}</td><td>${esc(o.district)}</td>
-          <td>${o.ssmVerified ? '✔ ' + (o.ssmNumber ?? '') : '⏳ not submitted'}</td><td>${statusBadge(o.status)}</td>
+          <td>${esc((o as any).sourceCheckedAt ?? '—')}</td><td>${statusBadge(wfs(o))}</td>
           <td><button class="btn-mini ok" data-view="${o.id}">View</button>
-          <button class="btn-mini ok" data-ok="${o.id}">Approve</button>
-          <button class="btn-mini danger" data-no="${o.id}">Reject</button></td></tr>`).join('')}
+          ${wfs(o) === 'pending' ? `<button class="btn-mini" data-review="${o.id}">Start review</button>` : ''}
+          ${['pending', 'under_review'].includes(wfs(o)) ? `<button class="btn-mini ok" data-ok="${o.id}">Approve</button>
+          <button class="btn-mini danger" data-no="${o.id}">Reject</button>
+          <button class="btn-mini" data-correction="${o.id}">Request correction</button>` : ''}</td></tr>`).join('')}
         </tbody></table></div>
         ${pending.length ? '' : '<div style="color:var(--j-sage-2);font-size:13px;padding:8px 0">🎉 Queue cleared.</div>'}`;
+      const wfAction = async (id: string, action: 'review' | 'approve' | 'reject' | 'correction'): Promise<void> => {
+        let note = '';
+        if (action === 'reject' || action === 'correction') {
+          note = prompt(action === 'reject' ? 'Reason for rejection (required):' : 'What corrections are required? (required):', '') ?? '';
+          if (!note.trim()) { toast('A reason is required.'); return; }
+        }
+        try {
+          await (api as any).verify(id, action, note);
+          toast('✅ ' + action + ' recorded — owner notified.');
+          void loadGovPortal();
+        } catch (e: any) { toast(e.message); }
+      };
+      q.querySelectorAll<HTMLElement>('[data-review]').forEach(b => b.addEventListener('click', () => wfAction(b.dataset.review!, 'review')));
+      q.querySelectorAll<HTMLElement>('[data-ok]').forEach(b => b.addEventListener('click', () => wfAction(b.dataset.ok!, 'approve')));
+      q.querySelectorAll<HTMLElement>('[data-no]').forEach(b => b.addEventListener('click', () => wfAction(b.dataset.no!, 'reject')));
+      q.querySelectorAll<HTMLElement>('[data-correction]').forEach(b => b.addEventListener('click', () => wfAction(b.dataset.correction!, 'correction')));
       q.querySelectorAll<HTMLElement>('[data-view]').forEach(b =>
-        b.addEventListener('click', () => {
+        b.addEventListener('click', async () => {
           const o = pending.find((x: any) => x.id === b.dataset.view);
-          if (o) showDetails('Application: ' + o.name, [
-            ['Application ID', o.id], ['Business', o.name], ['Owner', o.ownerEmail],
-            ['Category', o.category], ['District', o.district], ['Location', o.location ?? '—'],
-            ['Description', o.description ?? '—'], ['Price range', `RM ${o.priceMin}–${o.priceMax}`],
-            ['WhatsApp', o.whatsapp ?? '—'], ['SSM', o.ssmVerified ? '✔ Verified' : '⏳ Pending'],
-            ['Applied', o.verified_at ?? '—'],
-          ], '', `<button class="btn-mini ok" data-ok="${o.id}">Approve</button><button class="btn-mini danger" data-no="${o.id}">Reject</button>`);
+          if (!o) return;
+          const { events } = await (api as any).verificationHistory();
+          const hist = events.filter((e: any) => e.operatorId === o.id);
+          showDetails('Application: ' + o.name, [
+            ['Application ID', o.id], ['Business', o.name], ['Owner account', o.ownerEmail],
+            ['Category', o.category], ['District', o.district], ['Address', o.address ?? 'Not available'],
+            ['Phone (public)', o.phone || 'Not available'], ['Website', o.website ?? 'Not available'],
+            ['Description', o.description ?? '—'],
+            ['Operating days', o.operatingDays ?? 'Not available'],
+            ['Hours', o.openHours ? `${o.openHours}–${o.closeHours ?? '?'}` : 'Not available'],
+            ['Price range', o.priceMin || o.priceMax ? `RM ${o.priceMin}–${o.priceMax}` : 'On request'],
+            ['Info provenance', o.dataSource === 'public' ? 'Publicly sourced (not owner-confirmed)' : o.dataSource === 'owner' ? 'Owner-submitted' : 'Demonstration'],
+            ['Source URL', o.sourceUrl ? `<a href="${esc(o.sourceUrl)}" target="_blank" rel="noopener">${esc(o.sourceUrl)}</a>` : 'Not available'],
+            ['Missing info', [!o.phone && 'phone', !o.website && 'website', !o.ssmNumber && 'SSM number', !o.address && 'address'].filter(Boolean).join(', ') || 'None — profile complete'],
+          ],
+            `<div style="margin-top:14px"><b style="font-size:13px">Verification history</b>${hist.length ? hist.map((e: any) =>
+              `<div class="det-row"><b>${esc(e.createdAt.slice(0, 16).replace('T', ' '))}</b><span>${esc(e.actor)} (${esc(e.actorRole)}) — ${esc(e.action)}${e.note ? ' — ' + esc(e.note) : ''}</span></div>`).join('') : '<div style="color:var(--muted);font-size:12.5px;padding:6px 0">No events recorded.</div>'}</div>`,
+            `<button class="btn-mini ok" data-ok="${o.id}">Approve</button><button class="btn-mini danger" data-no="${o.id}">Reject</button><button class="btn-mini" data-correction="${o.id}">Request correction</button>`);
+          // rebind inside modal
+          const m = document.getElementById('detailsOvl');
+          m?.querySelectorAll<HTMLElement>('[data-ok]').forEach(x => x.addEventListener('click', () => { m.remove(); void wfAction(o.id, 'approve'); }));
+          m?.querySelectorAll<HTMLElement>('[data-no]').forEach(x => x.addEventListener('click', () => { m.remove(); void wfAction(o.id, 'reject'); }));
+          m?.querySelectorAll<HTMLElement>('[data-correction]').forEach(x => x.addEventListener('click', () => { m.remove(); void wfAction(o.id, 'correction'); }));
         }));
-      bindApprove(q, pending);
     }
+
+    // verification history data cache for the standalone renderer
+    try {
+      const { events } = await (api as any).verificationHistory();
+      (window as any).__govHistoryEvents = events;
+    } catch { /* history loads on demand */ }
 
     // businesses table with search/filter
     const bzs = document.getElementById('govBusinesses');
@@ -558,28 +627,59 @@ export async function loadGovPortal(): Promise<void> {
         b.addEventListener('click', () => districtDetails(b.dataset.district!)));
     }
 
-    // reports
+    // reports — generated from live database records
     const rp = document.getElementById('govReports');
     if (rp) {
-      const { operators: allOps } = await api.govBusinesses();
-      const reportRows = allOps.map((o: any) => ({
+      const reportRows = operators.map((o: any) => ({
         id: o.id, name: o.name, district: o.district, category: o.category,
-        status: o.status, ssm: o.ssmVerified ? 'yes' : 'no', price_min: o.priceMin, price_max: o.priceMax,
+        status: o.workflowStatus ?? o.status, council_verified: o.councilVerified ? 'yes' : 'no',
+        data_source: o.dataSource ?? 'demo', price_min: o.priceMin, price_max: o.priceMax,
+        source_url: o.sourceUrl ?? '', checked_at: o.sourceCheckedAt ?? '',
       }));
+      const catRows = Object.entries(operators.reduce((m: Record<string, number>, o: any) => { m[o.category] = (m[o.category] ?? 0) + 1; return m; }, {}))
+        .map(([category, count]) => ({ category, count }));
+      const gen = new Date().toISOString().slice(0, 16).replace('T', ' ');
+      const card = (title: string, desc: string, data: unknown, file: string): string => `
+        <div class="panel"><h4>${title}</h4><p style="font-size:12.5px;color:var(--muted)">${desc}</p>
+        <p style="font-size:11px;color:var(--muted);margin:0 0 8px">Generated ${gen} · from live platform records</p>
+        <button class="btn-primary" onclick="exportCSV('${file}', ${JSON.stringify(data).replace(/"/g, '&quot;')})">📥 CSV</button>
+        <button class="btn-mini" style="margin-left:6px" onclick="window.print()">🖨 Print</button></div>`;
       rp.innerHTML = `
+      <p style="font-size:12.5px;color:var(--muted);margin:0 0 12px">Reports are generated from the live platform database at generation time. Official statistics (arrivals, revenue) are not fabricated — they appear in Tourism Intelligence only when transcribed from published sources.</p>
       <div class="dash-grid cols-2">
-        <div class="panel"><h4>📄 Business Registration Report</h4>
-          <p style="font-size:13px;color:var(--muted)">All ${allOps.length} registered businesses with status and verification.</p>
-          <button class="btn-primary" onclick="exportCSV('business-registration-report.csv', ${JSON.stringify(reportRows).replace(/"/g, '&quot;')})">📥 Download CSV</button></div>
-        <div class="panel"><h4>📄 District Tourism Report</h4>
-          <p style="font-size:13px;color:var(--muted)">Operators per district with live/pending breakdown.</p>
-          <button class="btn-primary" onclick="exportCSV('district-report.csv', ${JSON.stringify(byDistrict).replace(/"/g, '&quot;')})">📥 Download CSV</button></div>
+        ${card('1 · Business Registration Report', `All ${operators.length} platform-registered businesses with verification state.`, reportRows, 'business-registration-report.csv')}
+        ${card('2 · Business Verification Report', 'Pending / under review / approved / rejected counts with provenance.', reportRows.filter((r: any) => r.status !== 'live'), 'verification-report.csv')}
+        ${card('3 · Distribution by District', 'Operators per district with live/pending breakdown.', byDistrict, 'district-distribution-report.csv')}
+        ${card('4 · Distribution by Category', 'Operators per category.', catRows, 'category-distribution-report.csv')}
+        ${card('5 · Data Quality & Completeness', 'Listings missing phone, website, address or SSM — data quality tracking.', operators.map((o: any) => ({ id: o.id, name: o.name, missing_phone: !o.phone, missing_website: !o.website, missing_address: !o.address, missing_ssm: !o.ssmNumber, has_source_url: !!o.sourceUrl })), 'data-quality-report.csv')}
+        ${card('6 · Tourism Attractions Directory', 'All live listings as a visitor-facing directory export.', operators.filter((o: any) => (o.workflowStatus ?? o.status) === 'live'), 'attractions-directory.csv')}
       </div>`;
     }
   } catch (e: any) { toast(e.message); }
 
   // notifications
   void loadNotifications();
+}
+
+/** Verification history page — full workflow audit trail. */
+export async function renderGovHistory(): Promise<void> {
+  const vh = document.getElementById('govHistory');
+  if (!vh) return;
+  vh.innerHTML = '<div class="panel">Loading history…</div>';
+  try {
+    const { events } = await (api as any).verificationHistory();
+    vh.innerHTML = `
+    <h4 style="font-family:var(--j-display);font-size:22px;color:var(--j-navy);margin-bottom:6px">🕓 Verification History</h4>
+    <p style="font-size:12.5px;color:var(--muted);margin:0 0 10px">Immutable audit trail of every verification workflow event — who acted, when, and the status transition. Records are appended, never edited.</p>
+    <button class="btn-line" style="margin-bottom:10px" onclick="exportCSV('verification-history.csv', ${JSON.stringify(events).replace(/"/g, '&quot;')})">📥 Export CSV</button>
+    <div class="data-table-wrap"><table class="data-table">
+      <thead><tr><th>When</th><th>Application</th><th>Actor</th><th>Role</th><th>Action</th><th>Transition</th><th>Note</th></tr></thead>
+      <tbody>${events.slice().reverse().map((e: any) => `
+        <tr><td>${esc(String(e.createdAt).slice(0, 16).replace('T', ' '))}</td><td>${esc(e.operatorId)}</td>
+        <td>${esc(e.actor)}</td><td>${esc(e.actorRole)}</td><td>${esc(e.action)}</td>
+        <td>${e.fromStatus ?? '—'} → ${e.toStatus ?? '—'}</td><td>${esc(e.note || '—')}</td></tr>`).join('')}
+      </tbody></table></div>`;
+  } catch { vh.innerHTML = '<div class="panel">⚠ History unavailable — API error.</div>'; }
 }
 
 function govBizRows(operators: any[]): string {

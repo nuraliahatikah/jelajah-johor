@@ -49,8 +49,10 @@ export interface Operator {
   priceMax: number;
   ownerEmail: string;
   whatsapp: string;
-  /** pending | live | rejected */
+  /** pending | live | rejected — legacy; use status (below) which includes workflow states */
   status: 'pending' | 'live' | 'rejected';
+  /** extended workflow status; falls back to `status` when absent */
+  workflowStatus?: ListingStatus;
   councilVerified: boolean;
   ssmVerified: boolean;
   ssmNumber: string | null;
@@ -203,4 +205,57 @@ export interface Transaction {
   method: string;
   status: 'completed' | 'pending';
   createdAt: string;
+}
+
+/* ---------- government portal ---------- */
+
+/** Verification workflow: draft → pending → under_review → live | rejected | correction_required */
+export type ListingStatus = 'draft' | 'pending' | 'under_review' | 'live' | 'rejected' | 'correction_required';
+
+export interface VerificationEvent {
+  id: string;
+  operatorId: string;
+  actor: string;        // email
+  actorRole: string;
+  action: 'submitted' | 'review_started' | 'approved' | 'rejected' | 'correction_requested' | 'resubmitted' | 'note_added';
+  fromStatus: ListingStatus | null;
+  toStatus: ListingStatus | null;
+  note: string;
+  createdAt: string;
+}
+
+export interface TourismProgramme {
+  id: string;
+  name: string;
+  category: string;
+  agency: string;
+  district: string;
+  description: string;
+  targetAudience: string;
+  startDate: string;
+  endDate: string;
+  venue: string;
+  status: 'planned' | 'active' | 'completed' | 'archived';
+  objectives: string;
+  expectedOutcomes: string;
+  indicators: string;
+  /** demo programmes are clearly labelled; real ones carry a source */
+  dataSource: 'demo' | 'official';
+  sourceUrl?: string;
+  createdBy: string;
+  createdAt: string;
+}
+
+export interface TourismDataset {
+  id: string;
+  title: string;
+  organisation: string;
+  sourceUrl: string;
+  referenceDate: string;
+  dataPeriod: string;
+  lastUpdated: string;
+  coverage: string;      // 'Johor state' | 'Malaysia' | district etc.
+  status: 'official' | 'platform-generated' | 'not-available';
+  value: string | null;
+  notes: string;
 }

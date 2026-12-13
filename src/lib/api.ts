@@ -84,6 +84,17 @@ export const api = {
   queue: () => request<{ pending: any[] }>('GET', '/gov/queue'),
   approve: (operatorId: string) => request<{ operator: any }>('POST', '/gov/approve', { operatorId }),
   reject: (operatorId: string, reason: string) => request<{ operator: any }>('POST', '/gov/reject', { operatorId, reason }),
+  verify: (operatorId: string, action: 'review' | 'approve' | 'reject' | 'correction' | 'note', note?: string) =>
+    request<{ operator: any }>('POST', `/gov/verify/${action}`, { operatorId, note }),
+  verificationHistory: () => request<{ events: any[] }>('GET', '/gov/history'),
+  programmes: () => request<{ programmes: any[] }>('GET', '/gov/programmes'),
+  addProgramme: (data: unknown) => request<{ programme: any }>('POST', '/gov/programmes', data),
+  updateProgramme: (id: string, patch: unknown) => request<{ programme: any }>('PATCH', `/gov/programmes/${id}`, patch),
+  deleteProgramme: (id: string) => request<{ ok: boolean }>('DELETE', `/gov/programmes/${id}`),
+  datasets: () => request<{ datasets: any[] }>('GET', '/gov/datasets'),
+  updateDataset: (id: string, patch: unknown) => request<{ dataset: any }>('PATCH', `/gov/datasets/${id}`, patch),
+  resubmit: (operatorId: string, patch?: Record<string, unknown>, note?: string) =>
+    request<{ operator: any }>('POST', '/owner/listings/resubmit', { operatorId, patch, note }),
   intel: () => request<{ stats: Record<string, any>; byDistrict: any[]; label: string }>('GET', '/gov/intel'),
   govIntel: () => request<{ stats: Record<string, any>; byDistrict: any[]; label: string }>('GET', '/gov/intel'),
 
