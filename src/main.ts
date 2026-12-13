@@ -18,6 +18,8 @@ const esc = (s: string): string =>
 function toast(msg: string): void {
   const t = document.createElement('div');
   t.className = 'jj-toast';
+  t.setAttribute('role', 'status');
+  t.setAttribute('aria-live', 'polite');
   t.textContent = msg;
   document.body.appendChild(t);
   setTimeout(() => t.remove(), 3400);
@@ -243,7 +245,7 @@ async function openDestination(id: string): Promise<void> {
     modal.className = 'ovl open';
     modal.id = 'destOvl';
     modal.innerHTML =
-      '<div class="opdetail"><button class="authx" onclick="document.getElementById(&apos;destOvl&apos;).remove()">✕</button>' +
+      '<div class="opdetail" role="dialog" aria-modal="true" aria-label="Destination details: ' + esc(destination.name) + '"><button class="authx" aria-label="Close dialog" onclick="document.getElementById(&apos;destOvl&apos;).remove()">✕</button>' +
       '<div class="jdest-detail-img" style="background-image:url(&quot;' + destination.image + '&quot;)"></div>' +
       '<div style="padding:22px 26px 26px">' +
       '<span class="jdest-badge" style="position:static;display:inline-block;margin-bottom:12px">' + esc(destination.badge) + '</span>' +
@@ -342,8 +344,8 @@ async function loadMarketplace(): Promise<void> {
   if (empty) empty.style.display = operators.length ? 'none' : 'block';
   grid.innerHTML = operators.map((o: any) =>
     '<div class="ocard" data-op="' + o.id + '">' +
-    '<div class="cat" style="color:var(--j-gold)">' + esc(o.category) + '</div>' +
-    '<div class="nm">' + esc(o.name) + '<span class="vb">✔ Verified</span>' + (o.ssmVerified ? '<span class="vb" style="color:var(--j-gold)">SSM</span>' : '') + '</div>' +
+    '<div class="cat" style="color:#8a6a2b">' + esc(o.category) + '</div>' +
+    '<div class="nm">' + esc(o.name) + '<span class="vb">✔ Verified</span>' + (o.ssmVerified ? '<span class="vb">✔ SSM</span>' : '') + '</div>' +
     '<div class="lc">📍 ' + esc(o.location) + (o.rating ? ' · ' + o.rating + '★ (' + o.reviewCount + ')' : '') + '</div>' +
     '<p class="pp">' + esc(o.description) + '</p>' +
     '<div class="ft"><span class="pr">RM ' + o.priceMin + '-' + o.priceMax + '</span>' +
@@ -386,7 +388,7 @@ async function openOperator(id: string): Promise<void> {
     modal.className = 'ovl open';
     modal.id = 'opOvl';
     modal.innerHTML =
-      '<div class="opdetail"><button class="authx" onclick="document.getElementById(&quot;opOvl&quot;).remove()">✕</button>' +
+      '<div class="opdetail" role="dialog" aria-modal="true" aria-label="Business details: ' + esc(o.name) + '"><button class="authx" aria-label="Close dialog" onclick="document.getElementById(&quot;opOvl&quot;).remove()">✕</button>' +
       '<div class="odhead"><div class="odthumb">🍽️</div><div><h3>' + esc(o.name) + '</h3>' +
       '<div class="odloc">📍 ' + esc(o.location) + (o.distanceKm != null ? ' · ' + o.distanceKm + ' km from station' : '') + '</div></div></div>' +
       '<div class="odstats">' +
@@ -427,7 +429,12 @@ async function openOperator(id: string): Promise<void> {
         : '<div style="font-size:12px;color:var(--muted);margin-top:10px">Sign in to leave a review or book.</div>') +
       '</div>';
     document.body.appendChild(modal);
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-label', 'Business profile: ' + o.name);
     modal.addEventListener('click', e => { if (e.target === modal) modal.remove(); });
+    const escH = (ev: KeyboardEvent): void => { if (ev.key === 'Escape') { modal.remove(); document.removeEventListener('keydown', escH); } };
+    document.addEventListener('keydown', escH);
     modal.querySelector('#rvPost')?.addEventListener('click', async () => {
       try {
         await api.addReview(id, Number((modal.querySelector('#rvRating') as HTMLSelectElement).value),
@@ -574,13 +581,20 @@ async function loadCorridor(): Promise<void> {
       const x = X0 + ((s.x - 6) / 89) * (X1 - X0);
       const eta = etaMap.get(s.id);
       const ops = operatorsByStation[s.id] ?? [];
-      return '<g class="cpin" data-st="' + s.id + '" role="button" tabindex="0" aria-label="' + esc(s.name) + ' station">' +
+      // accessible name must equal the element's raw textContent (Lighthouse label-content-name-mismatch);
+      // SVG textContent concatenates text nodes without separators, so each <text> carries a trailing space
+      const badgeTxt = ops.length ? String(ops.length) + ' ' : '';
+      const nameTxt = esc(s.name) + ' ';
+      const etaTxt = (eta && eta.mins > 0 ? fmtMins(eta.mins) + ' · RM ' + eta.fare : 'origin') + ' ';
+      const opsTxt = (ops.length ? ops.length + ' operator' + (ops.length > 1 ? 's' : '') : 'awaiting onboarding');
+      const visName = badgeTxt + nameTxt + etaTxt + opsTxt;
+      return '<g class="cpin" data-st="' + s.id + '" role="button" tabindex="0" aria-label="' + visName.replace(/"/g, '&quot;') + '">' +
         '<rect class="pinhit" x="' + (x - 45) + '" y="' + (Y - 60) + '" width="90" height="120" fill="transparent"/>' +
         '<circle cx="' + x + '" cy="' + Y + '" r="9" fill="#fff" stroke="' + (ops.length ? 'var(--j-gold)' : 'var(--j-blue)') + '" stroke-width="3" opacity="' + (ops.length ? 1 : 0.55) + '"/>' +
-        (ops.length ? '<circle cx="' + (x + 26) + '" cy="' + (Y - 44) + '" r="9" fill="var(--j-blue)"/><text x="' + (x + 26) + '" y="' + (Y - 40) + '" text-anchor="middle" fill="#fff" font-size="9.5" font-weight="800">' + ops.length + '</text>' : '') +
-        '<text x="' + x + '" y="' + (Y - 50) + '" text-anchor="middle" font-weight="800" font-size="12.5">' + esc(s.name) + '</text>' +
-        '<text class="sub" x="' + x + '" y="' + (Y - 30) + '" text-anchor="middle">' + (eta && eta.mins > 0 ? fmtMins(eta.mins) + ' · RM ' + eta.fare : 'origin') + '</text>' +
-        '<text class="sub" x="' + x + '" y="' + (Y + 34) + '" text-anchor="middle">' + (ops.length ? ops.length + ' operator' + (ops.length > 1 ? 's' : '') : 'awaiting onboarding') + '</text></g>';
+        (ops.length ? '<circle cx="' + (x + 26) + '" cy="' + (Y - 44) + '" r="9" fill="var(--j-blue)"/><text x="' + (x + 26) + '" y="' + (Y - 40) + '" text-anchor="middle" fill="#fff" font-size="9.5" font-weight="800">' + badgeTxt + '</text>' : '') +
+        '<text x="' + x + '" y="' + (Y - 50) + '" text-anchor="middle" font-weight="800" font-size="12.5">' + nameTxt + '</text>' +
+        '<text class="sub" x="' + x + '" y="' + (Y - 30) + '" text-anchor="middle">' + etaTxt + '</text>' +
+        '<text class="sub" x="' + x + '" y="' + (Y + 34) + '" text-anchor="middle">' + opsTxt + '</text></g>';
     }).join('');
   rail.querySelectorAll<HTMLElement>('.cpin').forEach(pin =>
     pin.addEventListener('click', () => { void openStationModal(pin.dataset.st!); }));

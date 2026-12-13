@@ -17,8 +17,11 @@ export function showDetails(title, rows, html, actions) {
     const modal = document.createElement('div');
     modal.className = 'ovl open';
     modal.id = 'detailsOvl';
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-label', title);
     modal.innerHTML = `<div class="opdetail">
-    <button class="authx" onclick="document.getElementById('detailsOvl').remove()">✕</button>
+    <button class="authx" aria-label="Close dialog" onclick="document.getElementById('detailsOvl').remove()">✕</button>
     <h3 style="font-family:var(--j-display);font-size:26px;color:var(--j-navy);margin:0 0 16px">${esc(title)}</h3>
     <div class="det-rows">
       ${rows.map(([k, v]) => `<div class="det-row"><b>${esc(k)}</b><span>${v}</span></div>`).join('')}
@@ -32,6 +35,11 @@ export function showDetails(title, rows, html, actions) {
     document.body.appendChild(modal);
     modal.addEventListener('click', e => { if (e.target === modal)
         modal.remove(); });
+    const escHandler = (ev) => { if (ev.key === 'Escape') {
+        modal.remove();
+        document.removeEventListener('keydown', escHandler);
+    } };
+    document.addEventListener('keydown', escHandler);
 }
 window.showDetails = showDetails;
 /* ---------- CSV export ---------- */
@@ -172,10 +180,12 @@ export function buildPortalShell(role) {
     if (!document.getElementById(role + 'Sidebar')) {
         const sidebar = document.createElement('aside');
         sidebar.className = 'portal-sidebar';
+        sidebar.setAttribute('role', 'navigation');
+        sidebar.setAttribute('aria-label', t.title + ' navigation');
         sidebar.id = role + 'Sidebar';
         sidebar.innerHTML = `
       <div class="portal-brand"><b>${esc(t.title)}</b><small>${esc(t.sub)}</small></div>
-      ${nav.map(([id, label, desc]) => `<button class="portal-nav-btn" data-view="${id}" title="${esc(desc)}">${label}</button>`).join('')}
+      ${nav.map(([id, label, desc]) => `<button class="portal-nav-btn" data-view="${id}" title="${esc(desc)}" aria-current="${nav[0][0] === id ? 'page' : 'false'}">${label}</button>`).join('')}
       <button class="portal-nav-btn" data-act="back">← Back to site</button>
       <button class="portal-nav-btn" data-act="logout">Sign out</button>`;
         // dashboard grid: sidebar is the left column, all portal views live in one main column
@@ -205,7 +215,10 @@ export function buildPortalShell(role) {
                 if (!view)
                     return;
                 document.querySelectorAll('.portal-view').forEach(v => v.classList.toggle('open', v.id === view));
-                document.querySelectorAll('.portal-nav-btn').forEach(b2 => b2.classList.toggle('active', b2.dataset.view === view));
+                document.querySelectorAll('.portal-nav-btn').forEach(b2 => {
+                    b2.classList.toggle('active', b2.dataset.view === view);
+                    b2.setAttribute('aria-current', b2.dataset.view === view ? 'page' : 'false');
+                });
                 const crumb = document.getElementById(role + 'Crumb');
                 if (crumb)
                     crumb.textContent = nav.find(n => n[0] === view)?.[1] ?? '';
@@ -239,9 +252,13 @@ export function buildPortalShell(role) {
         const toggle = document.createElement('button');
         toggle.className = 'portal-drawer-toggle';
         toggle.textContent = '☰ Menu';
+        toggle.setAttribute('aria-label', 'Open navigation menu');
+        toggle.setAttribute('aria-expanded', 'false');
+        toggle.setAttribute('aria-controls', role + 'Sidebar');
         toggle.addEventListener('click', () => {
             const open = host.classList.toggle('sidebar-open');
             scrim.classList.toggle('show', open);
+            toggle.setAttribute('aria-expanded', String(open));
         });
         const scrim = document.createElement('div');
         scrim.className = 'portal-scrim';

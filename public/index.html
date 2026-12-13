@@ -10,11 +10,12 @@
 <link rel="stylesheet" href="css/jelajah.css?v=4.1">
 </head>
 <body>
+<a href="#mainContent" class="skip-link">Skip to main content</a>
 <div class="progressbar" id="pbar"></div>
 <div class="aura"></div><div class="batik"></div>
 
 <!-- ================= NAV ================= -->
-<nav class="jnav">
+<nav class="jnav" aria-label="Main navigation">
   <div class="jnav-inner">
     <a class="jbrand" href="#top">
       <span class="jbrand-logo"><img src="/assets/logo-round.jpg" alt="Jelajah Johor logo"></span>
@@ -31,7 +32,7 @@
       <button class="jlink" data-page="adminDash" onclick="showPage('adminDash')">Admin</button>
     </div>
     <div class="jnav-tools">
-      <button class="lang" id="themeBtn" onclick="toggleTheme()" title="Dark / Light mode">🌙</button>
+      <button class="lang" id="themeBtn" onclick="toggleTheme()" aria-label="Toggle dark or light mode">🌙</button>
       <button class="lang jnav-cta" id="jjLoginBtn">Sign in</button>
       <button class="jburger" aria-label="Menu"><span></span><span></span><span></span></button>
     </div>
@@ -48,6 +49,8 @@
   </div>
 </nav>
 
+<!-- ================= MAIN CONTENT ================= -->
+<main id="mainContent">
 <!-- ================= HERO ================= -->
 <section class="jhero" id="top">
   <div class="jhero-img" style="background-image:url('/assets/logo-landscape.jpg')"></div>
@@ -79,17 +82,17 @@
     <div class="xq-scenarios" id="xqScenarios"></div>
     <div class="xq-form">
       <div class="xq-row">
-        <div class="xq-field"><label>Where are you?</label>
+        <div class="xq-field"><label for="xqLocation">Where are you?</label>
           <input type="text" id="xqLocation" placeholder="e.g. Hospital Sultanah Aminah, JB"></div>
-        <div class="xq-field"><label>Nearest ETS station</label>
+        <div class="xq-field"><label for="xqStation">Nearest ETS station</label>
           <select id="xqStation"></select></div>
-        <div class="xq-field"><label>Visitors</label>
+        <div class="xq-field"><label for="xqPax">Visitors</label>
           <input type="number" id="xqPax" min="1" max="20" value="2"></div>
       </div>
       <div class="xq-row">
-        <div class="xq-field"><label>Free time</label>
+        <div class="xq-field"><label for="xqDuration">Free time</label>
           <select id="xqDuration"></select></div>
-        <div class="xq-field"><label>Budget (RM, optional)</label>
+        <div class="xq-field"><label for="xqBudget">Budget (RM, optional)</label>
           <input type="number" id="xqBudget" min="0" placeholder="any" value="60"></div>
         <div class="xq-field"><label>Transport</label>
           <div class="xq-chiprow" id="xqChips">
@@ -153,9 +156,9 @@
     <span class="jkicker">Local Gems Marketplace</span>
     <h2 class="jsec-title">Small operators, big experiences</h2>
     <div class="searchbar">
-      <input type="text" id="mktSearch" placeholder="🔍 Search — e.g. coffee, durian, waterfall, batik…">
-      <select id="mktCat"><option value="">All categories</option><option>Food</option><option>Nature</option><option>Culture</option><option>Family</option></select>
-      <select id="mktDistrict"><option value="">All districts</option><option>Johor Bahru</option><option>Kulai</option><option>Kluang</option><option>Batu Pahat</option><option>Muar</option><option>Segamat</option></select>
+      <input type="text" id="mktSearch" aria-label="Search businesses" placeholder="🔍 Search — e.g. coffee, durian, waterfall, batik…">
+      <select id="mktCat" aria-label="Filter by category"><option value="">All categories</option><option>Food</option><option>Nature</option><option>Culture</option><option>Family</option></select>
+      <select id="mktDistrict" aria-label="Filter by district"><option value="">All districts</option><option>Johor Bahru</option><option>Kulai</option><option>Kluang</option><option>Batu Pahat</option><option>Muar</option><option>Segamat</option></select>
       <button class="btn-line" id="mktClear">Clear</button>
     </div>
   </div>
@@ -211,6 +214,8 @@
   <div class="jsec portal-view" id="admNotif"></div>
 </section>
 
+</main>
+
 <!-- ================= FOOTER ================= -->
 <footer class="jfooter">
   <div class="jfooter-inner">
@@ -224,13 +229,13 @@
         <a href="#" aria-label="Facebook">f</a><a href="#" aria-label="Instagram">◎</a><a href="#" aria-label="X">✕</a><a href="#" aria-label="YouTube">▶</a>
       </div>
     </div>
-    <div><h5>Explore</h5><div class="jfooter-links">
+    <div><p class="jfooter-h">Explore</p><div class="jfooter-links">
       <a href="#" onclick="showPage('explorer'); return false;">Smart Explorer</a><a href="#" onclick="showPage('destinations'); return false;">Destinations</a><a href="#" onclick="showPage('corridor'); return false;">ETS Corridor</a><a href="#" onclick="showPage('marketplace'); return false;">Local Gems</a>
     </div></div>
-    <div><h5>Portals</h5><div class="jfooter-links">
+    <div><p class="jfooter-h">Portals</p><div class="jfooter-links">
       <a href="#" onclick="showPage('home'); return false;">Visitor</a><a href="#" onclick="showPage('ownerDash'); return false;">Business Owner</a><a href="#" onclick="showPage('govDash'); return false;">Government</a><a href="#" onclick="showPage('adminDash'); return false;">Administrator</a>
     </div></div>
-    <div><h5>Tourism Info</h5><div class="jfooter-links">
+    <div><p class="jfooter-h">Tourism Info</p><div class="jfooter-links">
       <a href="#" onclick="return false;">Tourism Johor</a><a href="#" onclick="return false;">ETS Timetable (KTM)</a><a href="#" onclick="return false;">RTS Link Updates</a><a href="#" onclick="return false;">Travel Advisories</a>
     </div></div>
   </div>
@@ -244,22 +249,22 @@
 <div class="ovl" id="authOvl">
   <div class="opdetail" style="width:430px">
     <button class="authx" id="authClose">✕</button>
-    <div id="authLoginPane">
+    <div id="authLoginPane" role="dialog" aria-label="Sign in">
       <h3 style="font-family:var(--j-display);font-size:26px;color:var(--j-navy)">Sign in</h3>
       <p style="font-size:13px;color:var(--muted);margin:6px 0 16px">Owner, government and admin portals. Visitors can browse freely.</p>
       <div class="autherr" id="authErr"></div>
-      <div class="afield"><label>Email</label><input type="text" id="authEmail" placeholder="you@demo.johor"></div>
-      <div class="afield"><label>Password</label><input type="password" id="authPass" placeholder="••••••••"></div>
+      <div class="afield"><label for="authEmail">Email</label><input type="email" id="authEmail" placeholder="you@demo.johor"></div>
+      <div class="afield"><label for="authPass">Password</label><input type="password" id="authPass" autocomplete="current-password" placeholder="••••••••"></div>
       <button class="btn-primary" id="authLoginBtn">Sign in</button>
       <div class="authswap">New here? <a id="authSwapReg" style="color:var(--j-gold);cursor:pointer;font-weight:700">Create an account</a></div>
       <div class="authswap" style="font-size:11px;opacity:.7">Demo: owner@demo.johor · gov@demo.johor · admin@demo.johor (password: demo123)</div>
     </div>
-    <div id="authRegPane" style="display:none">
+    <div id="authRegPane" style="display:none" role="dialog" aria-label="Create account">
       <h3 style="font-family:var(--j-display);font-size:26px;color:var(--j-navy)">Create account</h3>
       <div class="autherr" id="authErr" style="display:none"></div>
-      <div class="afield"><label>Name</label><input type="text" id="regName" placeholder="Your name"></div>
-      <div class="afield"><label>Email</label><input type="text" id="regEmail" placeholder="you@example.com"></div>
-      <div class="afield"><label>Password (min 6 chars)</label><input type="password" id="regPass"></div>
+      <div class="afield"><label for="regName">Name</label><input type="text" id="regName" autocomplete="name" placeholder="Your name"></div>
+      <div class="afield"><label for="regEmail">Email</label><input type="email" id="regEmail" autocomplete="email" placeholder="you@example.com"></div>
+      <div class="afield"><label for="regPass">Password (min 6 chars)</label><input type="password" id="regPass" autocomplete="new-password" minlength="6" required></div>
       <button class="btn-primary" id="authRegBtn">Create account</button>
       <div class="authswap">Have an account? <a id="authSwapLogin" style="color:var(--j-gold);cursor:pointer;font-weight:700">Sign in</a></div>
     </div>

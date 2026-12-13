@@ -141,7 +141,8 @@ body.night .ic2 .big{color: var(--gold-bright);}
 .sharecard{background: linear-gradient(150deg, var(--navy) 0%, var(--navy-2) 60%, #24417f 100%); border: 2px solid var(--gold);}
 
 /* verbatim accents */
-.vb{color: var(--green); border-color: rgba(29,92,60,.4); background: rgba(29,92,60,.08);}
+.vb{color: #14523a; border-color: rgba(29,92,60,.4); background: rgba(29,92,60,.08);}
+body.night .vb{color: var(--green);}
 .vtag{color: var(--green); border-color: rgba(29,92,60,.4); background: rgba(29,92,60,.08);}
 .pillpend{color: var(--gold); background: rgba(184,134,11,.1); border-color: rgba(184,134,11,.4);}
 

@@ -493,6 +493,8 @@ See the full card on the **Explore Johor** page.`;
 export function initChatbot(): void {
   const btn = document.createElement('button');
   btn.className = 'jj-chat-fab';
+  btn.setAttribute('aria-label', 'Open Jelajah AI chat assistant');
+  btn.setAttribute('aria-expanded', 'false');
   btn.setAttribute('aria-label', 'Jelajah AI assistant');
   btn.innerHTML = '✦';
   btn.title = 'Jelajah AI — ask anything about Johor';

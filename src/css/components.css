@@ -205,12 +205,13 @@ body:not(.night) .ai-status{color:var(--green)}
   backdrop-filter:blur(12px); transition:.22s; position:relative;
 }
 .ocard:hover{transform:translateY(-5px); box-shadow:0 16px 40px rgba(0,0,0,.4); border-color:rgba(251,191,36,.4)}
-.ocard .cat{font-size:10.5px; letter-spacing:2px; text-transform:uppercase; font-weight:800}
+.ocard .cat{font-size:10.5px; letter-spacing:2px; text-transform:uppercase; font-weight:800; color:var(--ink, #17365D)}
 .ocard .nm{font-weight:800; font-size:16.5px; margin:5px 0 2px}
 .ocard .lc{font-size:12.5px; color:var(--muted)}
-.ocard .pp{font-size:13.5px; margin:10px 0 13px; color:#c9d5f2}
+.ocard .pp{font-size:13.5px; margin:10px 0 13px; color:var(--muted)}
 .ocard .ft{display:flex; justify-content:space-between; align-items:center}
-.ocard .pr{font-weight:800; color:var(--gold); font-size:14.5px}
+.ocard .pr{font-weight:800; color:#8a6a2b; font-size:14.5px}
+body.night .ocard .pr{color:var(--j-gold-2)}
 .btn-book{
   background:linear-gradient(120deg,#059669,#10b981); color:#04150e; border:none; border-radius:11px;
   padding:9px 16px; font-weight:800; font-size:13px; cursor:pointer; transition:.15s;
