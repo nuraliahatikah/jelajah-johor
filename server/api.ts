@@ -76,6 +76,7 @@ export async function handleApi(req: ApiRequest): Promise<ApiResponse | null> {
       return err(401, 'Wrong email or password.');
     }
     const token = store.createSession(user.email, user.role);
+    store.touchLastLogin(user.email);
     store.audit(user.email, user.role, 'login', `${user.name} signed in`, null);
     return ok({ token, user: { email: user.email, name: user.name, role: user.role } });
   }
@@ -524,7 +525,100 @@ export async function handleApi(req: ApiRequest): Promise<ApiResponse | null> {
   if (root === 'admin' && id === 'stats' && method === 'GET') {
     const s = requireRole(req, ['admin']);
     if ('status' in s) return s as ApiResponse;
-    return ok({ stats: store.stats(), label: 'Demo dataset — seeded sample records.' });
+    return ok({ stats: store.stats(), platform: store.getPlatformStats(), label: 'Demo dataset — seeded sample records.' });
+  }
+  /* destinations CMS */
+  if (root === 'admin' && id === 'destinations' && method === 'GET') {
+    const s = requireRole(req, ['admin']);
+    if ('status' in s) return s as ApiResponse;
+    return ok({ destinations: store.getDestinations() });
+  }
+  if (root === 'admin' && id === 'destinations' && method === 'POST') {
+    const s = requireRole(req, ['admin']);
+    if ('status' in s) return s as ApiResponse;
+    const b = req.body ?? {};
+    if (!b.name) return err(400, 'Destination name is required.');
+    const d = store.addDestination(b);
+    store.audit(s.email, s.role, 'create_destination', `Created destination ${d.name}`, d.id);
+    return ok({ destination: d }, 201);
+  }
+  if (root === 'admin' && id === 'destinations' && action && method === 'PATCH') {
+    const s = requireRole(req, ['admin']);
+    if ('status' in s) return s as ApiResponse;
+    const d = store.updateDestination(action, req.body ?? {});
+    if (!d) return err(404, 'Destination not found.');
+    store.audit(s.email, s.role, 'update_destination', `Updated destination ${d.name}`, d.id);
+    return ok({ destination: d });
+  }
+  if (root === 'admin' && id === 'destinations' && action && method === 'DELETE') {
+    const s = requireRole(req, ['admin']);
+    if ('status' in s) return s as ApiResponse;
+    const okd = store.deleteDestination(action);
+    if (!okd) return err(404, 'Destination not found.');
+    store.audit(s.email, s.role, 'delete_destination', `Deleted destination ${action}`, action);
+    return ok({ ok: true });
+  }
+  /* announcements */
+  if (root === 'admin' && id === 'announcements' && method === 'GET') {
+    const s = requireRole(req, ['admin']);
+    if ('status' in s) return s as ApiResponse;
+    return ok({ announcements: store.getAnnouncements(), notifications: store.getNotifications(s.email) });
+  }
+  if (root === 'admin' && id === 'announcements' && method === 'POST') {
+    const s = requireRole(req, ['admin']);
+    if ('status' in s) return s as ApiResponse;
+    const { title, message, audience } = req.body ?? {};
+    if (!title || !message) return err(400, 'Title and message are required.');
+    const a = store.addAnnouncement({ title: String(title), message: String(message), audience: (audience ?? 'all'), createdBy: s.email });
+    store.audit(s.email, s.role, 'send_announcement', `Announcement "${a.title}" to ${a.audience}`, a.id);
+    return ok({ announcement: a }, 201);
+  }
+  /* system settings */
+  if (root === 'admin' && id === 'settings' && method === 'GET') {
+    const s = requireRole(req, ['admin']);
+    if ('status' in s) return s as ApiResponse;
+    return ok({ settings: store.getSettings() });
+  }
+  if (root === 'admin' && id === 'settings' && method === 'PATCH') {
+    const s = requireRole(req, ['admin']);
+    if ('status' in s) return s as ApiResponse;
+    const b = req.body ?? {};
+    if (!b || typeof b !== 'object' || !Object.keys(b).length) return err(400, 'No settings supplied.');
+    const settings = store.updateSettings(b);
+    store.audit(s.email, s.role, 'update_settings', `Updated settings: ${Object.keys(b).join(', ')}`, null);
+    return ok({ settings });
+  }
+  /* user detail: linked businesses + activity (admin) */
+  if (root === 'admin' && id === 'user' && action && method === 'GET') {
+    const s = requireRole(req, ['admin']);
+    if ('status' in s) return s as ApiResponse;
+    const u = store.getAllUsers().find(x => x.email === action);
+    if (!u) return err(404, 'User not found.');
+    const businesses = store.getOperators().filter(o => o.ownerEmail === action)
+      .map(o => ({ id: o.id, name: o.name, status: o.workflowStatus ?? o.status, district: o.district, category: o.category }));
+    const activity = store.getAuditLogs().filter(l => l.userEmail === action).slice(-15).reverse();
+    const bookings = store.getBookingsForOwner(action);
+    return ok({ user: { ...u, passwordHash: undefined }, businesses, activity, bookings });
+  }
+  /* verification oversight: events + officer performance (read-only for admin) */
+  if (root === 'admin' && id === 'verification' && method === 'GET') {
+    const s = requireRole(req, ['admin']);
+    if ('status' in s) return s as ApiResponse;
+    const events = store.getVerificationEvents();
+    const byOfficer: Record<string, number> = {};
+    for (const e of events) if (e.actorRole === 'gov' || e.actorRole === 'admin') byOfficer[e.actor] = (byOfficer[e.actor] ?? 0) + 1;
+    return ok({ events, byOfficer, operators: store.getOperators().map(o => ({ id: o.id, name: o.name, status: o.workflowStatus ?? o.status, verifiedBy: o.verifiedBy, verifiedAt: o.verifiedAt, rejectionReason: o.rejectionReason, ownerEmail: o.ownerEmail })) });
+  }
+  /* role definitions (read-only RBAC reference) */
+  if (root === 'admin' && id === 'roles' && method === 'GET') {
+    const s = requireRole(req, ['admin']);
+    if ('status' in s) return s as ApiResponse;
+    return ok({ roles: [
+      { role: 'admin', access: 'All portals and modules; user, role, content, settings and audit management', enforced: 'Backend requireRole(admin) on every /api/admin route; cannot self-escalate beyond admin' },
+      { role: 'gov', access: 'Government portal: verification workflow, directory, district/corridor intelligence, programmes, reports', enforced: 'Backend requireRole(gov, admin) on /api/gov routes' },
+      { role: 'owner', access: 'Owner portal: own listings, bookings, revenue, reviews, profile only', enforced: 'Ownership checks on every listing/booking/revenue route (403 "Not your listing.")' },
+      { role: 'visitor', access: 'Public website: browse, save, book, review', enforced: 'Public routes; booking/review require any session' },
+    ]});
   }
   if (root === 'admin' && id === 'listings' && method === 'GET') {
     const s = requireRole(req, ['admin']);

@@ -548,32 +548,57 @@ export function renderAdmProfile() {
     const el = document.getElementById('admProfileBody');
     if (!el)
         return;
-    fetch('/api/auth/me', { headers: { Authorization: 'Bearer ' + (localStorage.getItem('jj_token') ?? '') } })
+    const hdr = { Authorization: 'Bearer ' + (localStorage.getItem('jj_token') ?? ''), 'Content-Type': 'application/json' };
+    fetch('/api/auth/me', { headers: hdr })
         .then(r => r.json())
-        .then(({ user }) => {
+        .then(({ user }) => fetch('/api/admin/user/' + encodeURIComponent(user.email), { headers: hdr }).then(r => r.json()))
+        .then(({ user, activity }) => {
         el.innerHTML = `
       <h4 style="font-family:var(--j-display);font-size:22px;color:var(--j-navy)">👤 Administrator Profile</h4>
-      <div class="det-rows" style="margin:14px 0">
-        <div class="det-row"><b>Name</b><span>${esc(user.name)}</span></div>
-        <div class="det-row"><b>Email</b><span>${esc(user.email)}</span></div>
-        <div class="det-row"><b>Role</b><span>Administrator</span></div>
-        <div class="det-row"><b>Permissions</b><span>Full system access</span></div>
+      <p style="font-size:12.5px;color:var(--muted);margin:4px 0 14px">Demonstration administrator account — not an actual government administrator identity. Password hashes, tokens and credentials are never displayed.</p>
+      <div class="panel" style="margin-bottom:14px"><h4>Account</h4>
+        <div style="display:flex;gap:10px;max-width:420px;align-items:end">
+          <div class="afield" style="flex:1"><label>Display name</label><input id="admName" value="${esc(user.name)}"></div>
+          <button class="btn-mini ok" id="admNameSave">Save</button>
+        </div>
+        <div class="det-rows" style="margin:12px 0 0">
+          <div class="det-row"><b>Email</b><span>${esc(user.email)}</span></div>
+          <div class="det-row"><b>Role</b><span>Administrator (demonstration)</span></div>
+          <div class="det-row"><b>Status</b><span>Active</span></div>
+        </div>
       </div>
-      <h4 style="font-weight:800;font-size:14px;margin-bottom:8px">🔒 Change password</h4>
-      <div style="display:flex;flex-direction:column;gap:10px;max-width:340px">
-        <input type="password" id="apwCur" placeholder="Current password" style="padding:11px;border-radius:10px;border:1.5px solid var(--j-line);font-family:inherit">
-        <input type="password" id="apwNew" placeholder="New password (min 6 chars)" style="padding:11px;border-radius:10px;border:1.5px solid var(--j-line);font-family:inherit">
-        <button class="btn-primary" id="apwSave">Update password</button>
+      <div class="panel"><h4>🔒 Change password (verified against current password)</h4>
+        <div style="display:flex;flex-direction:column;gap:10px;max-width:340px">
+          <input type="password" id="apwCur" placeholder="Current password" style="padding:11px;border-radius:10px;border:1.5px solid var(--j-line);font-family:inherit">
+          <input type="password" id="apwNew" placeholder="New password (min 6 chars)" style="padding:11px;border-radius:10px;border:1.5px solid var(--j-line);font-family:inherit">
+          <button class="btn-primary" id="apwSave">Update password</button>
+        </div>
+      </div>
+      <div class="panel" style="margin-top:14px"><h4>Recent account activity</h4>
+        ${activity?.length ? activity.map((a) => `<div class="det-row"><b>${esc(String(a.createdAt).slice(0, 16).replace('T', ' '))}</b><span>${esc(a.action)} — ${esc(a.description)}</span></div>`).join('') : '<div style="color:var(--muted);font-size:13px">No recorded activity yet.</div>'}
       </div>`;
-        el.querySelector('#apwSave')?.addEventListener('click', () => {
+        el.querySelector('#admNameSave')?.addEventListener('click', async () => {
+            const name = el.querySelector('#admName').value;
+            const r = await fetch('/api/auth/profile', { method: 'PATCH', headers: hdr, body: JSON.stringify({ name }) });
+            const j = await r.json().catch(() => ({}));
+            toast(r.ok ? '✅ Name updated.' : j.error ?? 'Update failed.');
+        });
+        el.querySelector('#apwSave')?.addEventListener('click', async () => {
+            const cur = el.querySelector('#apwCur').value;
             const nw = el.querySelector('#apwNew').value;
             if (nw.length < 6) {
                 toast('Password must be at least 6 characters.');
                 return;
             }
-            toast('🔒 Password updated (demo).');
-            el.querySelector('#apwCur').value = '';
-            el.querySelector('#apwNew').value = '';
+            const r = await fetch('/api/auth/password', { method: 'POST', headers: hdr, body: JSON.stringify({ currentPassword: cur, newPassword: nw }) });
+            const j = await r.json().catch(() => ({}));
+            if (r.ok) {
+                toast('🔒 Password updated.');
+                el.querySelector('#apwCur').value = '';
+                el.querySelector('#apwNew').value = '';
+            }
+            else
+                toast(j.error ?? 'Update failed.');
         });
     });
 }

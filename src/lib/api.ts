@@ -99,9 +99,20 @@ export const api = {
   govIntel: () => request<{ stats: Record<string, any>; byDistrict: any[]; label: string }>('GET', '/gov/intel'),
 
   /* admin */
-  adminStats: () => request<{ stats: Record<string, any>; label: string }>('GET', '/admin/stats'),
+  adminStats: () => request<{ stats: Record<string, any>; platform?: Record<string, number>; label: string }>('GET', '/admin/stats'),
   adminListings: () => request<{ operators: any[] }>('GET', '/admin/listings'),
   adminDelete: (id: string) => request<{ ok: boolean }>('DELETE', `/admin/listings/${id}`),
+  adminDestinations: () => request<{ destinations: any[] }>('GET', '/admin/destinations'),
+  adminAddDestination: (data: unknown) => request<{ destination: any }>('POST', '/admin/destinations', data),
+  adminUpdateDestination: (id: string, patch: unknown) => request<{ destination: any }>('PATCH', `/admin/destinations/${id}`, patch),
+  adminDeleteDestination: (id: string) => request<{ ok: boolean }>('DELETE', `/admin/destinations/${id}`),
+  adminAnnouncements: () => request<{ announcements: any[] }>('GET', '/admin/announcements'),
+  adminSendAnnouncement: (data: { title: string; message: string; audience?: string }) => request<{ announcement: any }>('POST', '/admin/announcements', data),
+  adminSettings: () => request<{ settings: Record<string, any> }>('GET', '/admin/settings'),
+  adminUpdateSettings: (patch: Record<string, unknown>) => request<{ settings: Record<string, any> }>('PATCH', '/admin/settings', patch),
+  adminUserDetail: (email: string) => request<any>('GET', `/admin/user/${encodeURIComponent(email)}`),
+  adminVerification: () => request<{ events: any[]; byOfficer: Record<string, number>; operators: any[] }>('GET', '/admin/verification'),
+  adminRoles: () => request<{ roles: any[] }>('GET', '/admin/roles'),
 };
 
 export function getToken(): string | null { return localStorage.getItem(TOKEN_KEY); }

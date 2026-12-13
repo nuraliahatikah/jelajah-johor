@@ -46,6 +46,8 @@ interface DB {
   verificationEvents: import('./types.js').VerificationEvent[];
   programmes: import('./types.js').TourismProgramme[];
   datasets: import('./types.js').TourismDataset[];
+  announcements: Array<{ id: string; title: string; message: string; audience: 'all' | 'owners' | 'gov' | 'visitors'; createdBy: string; createdAt: string; }>;
+  settings: Record<string, string | number | boolean>;
   meta: { schema: string; label: string };
 }
 
@@ -192,6 +194,16 @@ function seed(): DB {
     verificationEvents: demoVerification,
     programmes: demoProgrammes,
     datasets: officialDatasets,
+    announcements: [],
+    settings: {
+      platform_name: 'Jelajah Johor',
+      platform_tagline: 'Tourism · Heritage · Discovery',
+      contact_email: 'admin@demo.johor',
+      registration_open: true,
+      min_password_length: 6,
+      require_ssm_for_approval: false,
+      session_days: 7,
+    },
     meta: { schema: 'jelajah_v3', label: 'DEMONSTRATION DATASET — seeded sample records, not official statistics' },
   };
 }
@@ -482,6 +494,93 @@ export class Store {
     if (!d) return undefined;
     Object.assign(d, patch); this.save();
     return d;
+  }
+
+  /* ---------- destinations CMS (admin) ---------- */
+  addDestination(d: Partial<Destination> & { name: string }): Destination {
+    const nu = {
+      id: (d.id ?? d.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40) + '-' + Date.now().toString(36).slice(-4)),
+      name: d.name, district: d.district ?? 'Johor Bahru', category: d.category ?? 'Urban',
+      desc: d.desc ?? '', image: d.image ?? 'https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?auto=format&fit=crop&w=1200&q=80',
+      badge: d.badge ?? 'New', highlights: d.highlights ?? [], stationId: d.stationId ?? null,
+      access: d.access ?? 'Not available', entry: d.entry ?? 'Not available', hours: d.hours ?? 'Not available',
+      history: d.history ?? '',
+    } as Destination;
+    this.db.destinations.push(nu); this.save();
+    return nu;
+  }
+  updateDestination(id: string, patch: Partial<Destination>): Destination | undefined {
+    const d = this.getDestination(id);
+    if (!d) return undefined;
+    Object.assign(d, patch); this.save();
+    return d;
+  }
+  deleteDestination(id: string): boolean {
+    const before = this.db.destinations.length;
+    this.db.destinations = this.db.destinations.filter(x => x.id !== id);
+    this.save();
+    return this.db.destinations.length < before;
+  }
+
+  /* ---------- platform announcements ---------- */
+  getAnnouncements(): Array<{ id: string; title: string; message: string; audience: string; createdBy: string; createdAt: string }> {
+    return this.db.announcements;
+  }
+  addAnnouncement(a: { title: string; message: string; audience: 'all' | 'owners' | 'gov' | 'visitors'; createdBy: string }): { id: string; title: string; message: string; audience: string; createdBy: string; createdAt: string } {
+    const nu = { ...a, id: `AN-${Date.now().toString(36)}`, createdAt: new Date().toISOString() };
+    this.db.announcements.push(nu);
+    // deliver as notifications to the target audience
+    if (a.audience === 'all' || a.audience === 'gov') this.notifyRole('gov', 'system', '📢 ' + a.title, a.message, null);
+    if (a.audience === 'all' || a.audience === 'owners') {
+      for (const o of this.db.operators.map(x => x.ownerEmail)) this.notify(o, 'system', '📢 ' + a.title, a.message, null);
+    }
+    if (a.audience === 'all' || a.audience === 'visitors') {
+      for (const u of this.db.users.filter(x => x.role === 'visitor')) this.notify(u.email, 'system', '📢 ' + a.title, a.message, null);
+    }
+    this.save();
+    return nu;
+  }
+
+  /* ---------- system settings (persisted) ---------- */
+  getSettings(): Record<string, string | number | boolean> { return this.db.settings; }
+  updateSettings(patch: Record<string, string | number | boolean>): Record<string, string | number | boolean> {
+    Object.assign(this.db.settings, patch); this.save();
+    return this.getSettings();
+  }
+
+  /* ---------- last-login tracking ---------- */
+  touchLastLogin(email: string): void {
+    const u = this.db.users.find(x => x.email === email);
+    if (u) { (u as any).lastLogin = new Date().toISOString(); this.save(); }
+  }
+  getPlatformStats(): Record<string, number> {
+    const s = this.db.settings;
+    const users = this.db.users;
+    const ops = this.db.operators;
+    const wf = (o: typeof ops[number]) => o.workflowStatus ?? o.status;
+    return {
+      usersTotal: users.length,
+      usersOwner: users.filter(u => u.role === 'owner').length,
+      usersGov: users.filter(u => u.role === 'gov').length,
+      usersVisitor: users.filter(u => u.role === 'visitor').length,
+      usersAdmin: users.filter(u => u.role === 'admin').length,
+      usersSuspended: users.filter(u => this.db.userStatus[u.email] === 'suspended').length,
+      businessesTotal: ops.length,
+      businessesLive: ops.filter(o => wf(o) === 'live').length,
+      businessesPending: ops.filter(o => wf(o) === 'pending').length,
+      businessesUnderReview: ops.filter(o => wf(o) === 'under_review').length,
+      businessesRejected: ops.filter(o => wf(o) === 'rejected').length,
+      businessesCorrection: ops.filter(o => wf(o) === 'correction_required').length,
+      destinationsTotal: this.db.destinations.length,
+      stationsTotal: this.db.stations.length,
+      programmesTotal: this.db.programmes.length,
+      bookingsTotal: this.db.bookings.length,
+      reviewsTotal: this.db.reviews.length,
+      notificationsTotal: this.db.notifications.length,
+      auditTotal: this.db.auditLogs.length,
+      categoriesUsed: new Set(ops.map(o => o.category)).size,
+      districtsCovered: new Set(ops.map(o => o.district)).size,
+    };
   }
 
   /* ---------- notifications ---------- */

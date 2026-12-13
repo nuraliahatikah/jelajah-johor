@@ -3,7 +3,8 @@
 import { api } from '../lib/api.js';
 import { hasRole, getUser } from '../lib/session.js';
 import { esc, toast } from './dom.js';
-import { renderOwnAnalytics, renderOwnProfile, renderGovDistricts, renderGovCorridor, renderGovProgrammes, renderGovProfile, renderAdmGovAccounts, renderAdmSettings, renderAdmAnalytics, renderAdmProfile, renderGovIntel } from './portal-pages.js';
+import { renderOwnAnalytics, renderOwnProfile, renderGovDistricts, renderGovCorridor, renderGovProgrammes, renderGovProfile, renderAdmGovAccounts, renderAdmAnalytics, renderAdmProfile, renderGovIntel } from './portal-pages.js';
+import { renderAdmOverview, renderAdmRoles, renderAdmVerification, renderAdmContent, renderAdmDistricts, renderAdmCorridor, renderAdmProgrammes, renderAdmReports, renderAdmNotifications, renderAdmSettings, } from './admin-pages.js';
 const $ = (id) => {
     const n = document.getElementById(id);
     if (!n)
@@ -56,7 +57,9 @@ export async function loadNotifications() {
         return;
     try {
         const { notifications } = await api.getNotifications();
-        const list = [...document.querySelectorAll('#notifList')].find(el => el.closest('.dash-view')?.classList.contains('open')) ?? document.getElementById('notifList');
+        const list = [...document.querySelectorAll('#notifList')].find(el => el.closest('.dash-view')?.classList.contains('open'))
+            ?? [...document.querySelectorAll('.portal-view.open')].map(el => el.querySelector('#notifList')).find(Boolean)
+            ?? document.getElementById('notifList');
         if (!list)
             return;
         const unread = notifications.filter((n) => !n.read).length;
@@ -145,15 +148,22 @@ export function buildPortalShell(role) {
             ['govNotif', '🔔 Notifications', 'Applications requiring attention'],
         ],
         admin: [
-            ['admOverview', '📊 Overview', 'System-wide statistics'],
-            ['admUsers', '👥 Users', 'Create, suspend, assign roles'],
+            ['admOverview', '📊 Overview', 'Platform-wide statistics'],
+            ['admUsers', '👥 User Management', 'Create, suspend, assign roles'],
+            ['admRoles', '🛡 Roles & Permissions', 'RBAC reference and role assignment'],
             ['admGovAccounts', '🏛 Gov Accounts', 'Government account management'],
-            ['admListings', '🏢 Businesses', 'Manage all business records'],
-            ['admSettings', '⚙ System Settings', 'Categories, districts, configuration'],
+            ['admListings', '🏢 Business Management', 'Manage all business records'],
+            ['admVerification', '🔍 Verification Oversight', 'Monitor the verification workflow'],
+            ['admContent', '🏝 Tourism Content', 'Destinations CMS'],
+            ['admDistricts', '🗺 District Management', 'District profiles and distribution'],
+            ['admCorridor', '🚆 ETS Corridor', 'Stations and corridor coverage'],
+            ['admProgrammes', '🎯 Programmes', 'Tourism programme records'],
+            ['admReports', '📄 Reports & Analytics', 'Platform reports and exports'],
+            ['admSettings', '⚙ System Settings', 'Configuration, persisted'],
             ['admAnalytics', '📈 Analytics', 'Platform usage and trends'],
             ['admAudit', '📜 Audit Log', 'Immutable activity records'],
+            ['admNotif', '🔔 Notifications', 'Announcements and alerts'],
             ['admProfile', '👤 Profile', 'Administrator account settings'],
-            ['admNotif', '🔔 Notifications', 'System alerts'],
         ],
     };
     const t = titles[role];
@@ -208,8 +218,17 @@ export function buildPortalShell(role) {
                     govProgrammes: () => { void renderGovProgrammes(); }, govProfile: renderGovProfile,
                     govIntel: () => { void renderGovIntel(); },
                     govHistory: () => { void renderGovHistory(); },
-                    admGovAccounts: renderAdmGovAccounts, admSettings: renderAdmSettings,
-                    admAnalytics: renderAdmAnalytics, admProfile: renderAdmProfile,
+                    admGovAccounts: renderAdmGovAccounts, admAnalytics: renderAdmAnalytics, admProfile: renderAdmProfile,
+                    admOverview: () => { void renderAdmOverview(); },
+                    admRoles: () => { void renderAdmRoles(); },
+                    admVerification: () => { void renderAdmVerification(); },
+                    admContent: () => { void renderAdmContent(); },
+                    admDistricts: () => { void renderAdmDistricts(); },
+                    admCorridor: () => { void renderAdmCorridor(); },
+                    admProgrammes: () => { void renderAdmProgrammes(); },
+                    admReports: () => { void renderAdmReports(); },
+                    admSettings: () => { void renderAdmSettings(); },
+                    admNotif: () => { void renderAdmNotifications(); },
                 };
                 renders[view]?.();
                 host.classList.remove('sidebar-open');
@@ -816,14 +835,7 @@ export async function loadAdminPortal() {
         const { operators } = await api.adminListings();
         const ov = document.getElementById('admOverview');
         if (ov) {
-            ov.innerHTML = `
-      <div class="dash-grid cols-4">
-        ${kpiCard(users.length, 'Total users', 'admUsers')}
-        ${kpiCard(operators.length, 'Business listings', 'admListings')}
-        ${kpiCard(stats.pending, 'Pending applications', 'govVerify')}
-        ${kpiCard(stats.bookings, 'Bookings', 'admAudit')}
-      </div>
-      <div style="font-size:11.5px;color:var(--muted);margin-top:10px">${esc(label)}</div>`;
+            void renderAdmOverview();
         }
         const us = document.getElementById('admUsers');
         if (us) {
@@ -888,13 +900,29 @@ export async function loadAdminPortal() {
                     toast(e.message);
                 }
             }));
-            us.querySelectorAll('[data-viewu]').forEach(b => b.addEventListener('click', () => {
+            us.querySelectorAll('[data-viewu]').forEach(b => b.addEventListener('click', async () => {
                 const u = users.find((x) => x.email === b.dataset.viewu);
-                if (u)
+                if (!u)
+                    return;
+                try {
+                    const det = await api.adminUserDetail(u.email);
+                    const bizRows = (det.businesses ?? []).map((x) => `${esc(x.name)} (${esc(x.status)}, ${esc(x.district)})`).join(' · ') || 'None';
+                    const actRows = (det.activity ?? []).map((a) => `${esc(String(a.createdAt).slice(0, 16).replace('T', ' '))} — ${esc(a.action)}: ${esc(a.description)}`).join(' · ') || 'No recorded activity';
+                    showDetails('User: ' + u.name, [
+                        ['Email', u.email], ['Name', u.name], ['Role', u.role],
+                        ['Status', u.status], ['Registered', u.createdAt ?? '—'],
+                        ['Last login', u.lastLogin ? String(u.lastLogin).slice(0, 16).replace('T', ' ') : 'not tracked'],
+                        ['Linked businesses', bizRows],
+                        ['Bookings on their listings', String((det.bookings ?? []).length)],
+                        ['Recent activity', actRows],
+                    ], '', det.user.role === 'owner' || det.user.role === 'gov' ? '' : '');
+                }
+                catch (e) {
                     showDetails('User: ' + u.name, [
                         ['Email', u.email], ['Name', u.name], ['Role', u.role],
                         ['Status', u.status], ['Registered', u.createdAt ?? '—'],
                     ]);
+                }
             }));
         }
         const lst = document.getElementById('admListings');

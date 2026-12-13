@@ -83,6 +83,17 @@ export const api = {
     adminStats: () => request('GET', '/admin/stats'),
     adminListings: () => request('GET', '/admin/listings'),
     adminDelete: (id) => request('DELETE', `/admin/listings/${id}`),
+    adminDestinations: () => request('GET', '/admin/destinations'),
+    adminAddDestination: (data) => request('POST', '/admin/destinations', data),
+    adminUpdateDestination: (id, patch) => request('PATCH', `/admin/destinations/${id}`, patch),
+    adminDeleteDestination: (id) => request('DELETE', `/admin/destinations/${id}`),
+    adminAnnouncements: () => request('GET', '/admin/announcements'),
+    adminSendAnnouncement: (data) => request('POST', '/admin/announcements', data),
+    adminSettings: () => request('GET', '/admin/settings'),
+    adminUpdateSettings: (patch) => request('PATCH', '/admin/settings', patch),
+    adminUserDetail: (email) => request('GET', `/admin/user/${encodeURIComponent(email)}`),
+    adminVerification: () => request('GET', '/admin/verification'),
+    adminRoles: () => request('GET', '/admin/roles'),
 };
 export function getToken() { return localStorage.getItem(TOKEN_KEY); }
 export function setToken(token) { localStorage.setItem(TOKEN_KEY, token); }
