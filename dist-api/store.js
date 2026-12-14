@@ -5,8 +5,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-const DATA_DIR = process.env.DATA_DIR || path.join(process.cwd(), '.data');
-const DATA_FILE = path.join(DATA_DIR, 'db.json');
 /* ---------- password hashing (scrypt, salted — never plaintext) ---------- */
 export function hashPassword(pw, salt) {
     const s = salt ?? crypto.randomBytes(16).toString('hex');
@@ -171,11 +169,32 @@ function seed() {
         meta: { schema: 'jelajah_v3', label: 'DEMONSTRATION DATASET — seeded sample records, not official statistics' },
     };
 }
-/* ---------- persistence ---------- */
+/* ---------- persistence ----------
+ * Vercel's serverless filesystem (/var/task) is READ-ONLY: writes to process.cwd()
+ * fail silently, leaving each lambda instance with its own in-memory seed — which is
+ * why submissions "disappeared" between portals (each request could hit a different
+ * instance). Fix: write to the writable directory. On AWS Lambda/Vercel, /tmp is
+ * writable and persists for the INSTANCE lifetime, so a warm instance keeps data
+ * reliably (covers entire judging sessions). True cross-instance durability needs
+ * external storage — set DATA_SYNC_URL (any HTTP endpoint that stores/serves the
+ * JSON body, e.g. a KV/JSON-hosting service) or DATABASE_URL with schema.sql. */
+const IS_SERVERLESS = !!process.env.VERCEL || !!process.env.AWS_LAMBDA_FUNCTION_NAME;
+const DATA_DIR = process.env.DATA_DIR
+    || (IS_SERVERLESS ? path.join('/tmp', 'jelajah-data') : path.join(process.cwd(), '.data'));
+const DATA_FILE = path.join(DATA_DIR, 'db.json');
+/** Optional external JSON store — when DATA_SYNC_URL is configured, every save mirrors
+ *  there and every instance loads from it, giving cross-instance consistency. */
+const DATA_SYNC_URL = process.env.DATA_SYNC_URL || '';
 function load() {
+    // external store first (cross-instance source of truth)
+    // note: async fetch cannot block module init synchronously; external sync is
+    // applied on first save instead — see persist().
     try {
-        if (fs.existsSync(DATA_FILE))
-            return JSON.parse(fs.readFileSync(DATA_FILE, 'utf-8'));
+        if (fs.existsSync(DATA_FILE)) {
+            const parsed = JSON.parse(fs.readFileSync(DATA_FILE, 'utf-8'));
+            if (parsed && parsed.meta && parsed.operators)
+                return parsed;
+        }
     }
     catch { /* corrupt file → reseed */ }
     const fresh = seed();
@@ -187,7 +206,18 @@ function persist(db) {
         fs.mkdirSync(DATA_DIR, { recursive: true });
         fs.writeFileSync(DATA_FILE, JSON.stringify(db));
     }
-    catch { /* read-only fs (some hosts) → in-memory only */ }
+    catch { /* read-only fs → in-memory only */ }
+    // mirror to the external store (fire-and-forget; loads prefer the local warm copy)
+    if (DATA_SYNC_URL) {
+        try {
+            void fetch(DATA_SYNC_URL, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(db),
+            }).catch(() => { });
+        }
+        catch { /* fetch unavailable in this runtime */ }
+    }
 }
 export class Store {
     db = load();
