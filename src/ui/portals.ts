@@ -529,27 +529,81 @@ function bookingsTable(list: any[], withActions: boolean): string {
 }
 
 async function editListingFlow(opId: string): Promise<void> {
+  // remove any previous edit modal
+  document.getElementById('editListingOvl')?.remove();
   const { operator: o } = await api.operator(opId);
-  const name = prompt('Business name:', o.name);
-  if (name === null) return;
-  const desc = prompt('Description:', o.description);
-  if (desc === null) return;
-  const phone = prompt('Public phone (blank = not available):', o.phone ?? '');
-  if (phone === null) return;
-  const address = prompt('Address:', o.address ?? '');
-  if (address === null) return;
-  const website = prompt('Official website / Facebook URL:', o.website ?? '');
-  if (website === null) return;
-  const openHours = prompt('Opening time (e.g. 09:00):', o.openHours ?? '');
-  if (openHours === null) return;
-  const closeHours = prompt('Closing time (e.g. 17:00):', o.closeHours ?? '');
-  if (closeHours === null) return;
-  await (api as any).patchListing(opId, {
-    name, description: desc, phone, address, website, openHours, closeHours,
-    priceMin: Number(prompt('Price min (RM):', String(o.priceMin))),
-    priceMax: Number(prompt('Price max (RM):', String(o.priceMax))),
+  const modal = document.createElement('div');
+  modal.className = 'ovl open';
+  modal.id = 'editListingOvl';
+  modal.setAttribute('role', 'dialog');
+  modal.setAttribute('aria-modal', 'true');
+  modal.setAttribute('aria-label', 'Edit listing: ' + (o.name ?? ''));
+  const f = (v: any): string => esc(String(v ?? ''));
+  modal.innerHTML = `
+  <div class="opdetail" style="width:560px; max-width:calc(100vw - 32px)">
+    <button class="authx" aria-label="Close dialog" onclick="document.getElementById('editListingOvl').remove()">✕</button>
+    <h3 style="font-family:var(--j-display);font-size:22px;color:var(--j-navy)">✏️ Edit Listing</h3>
+    <div class="autherr" id="editListingErr" style="display:none"></div>
+    <form id="editListingForm">
+      <div class="afield"><label for="edName">Business name</label><input id="edName" required value="${f(o.name)}"></div>
+      <div class="afield"><label for="edDesc">Description</label><input id="edDesc" required value="${f(o.description)}"></div>
+      <div class="two">
+        <div class="afield"><label for="edPriceMin">Price min (RM)</label><input id="edPriceMin" type="number" min="0" value="${f(o.priceMin)}"></div>
+        <div class="afield"><label for="edPriceMax">Price max (RM)</label><input id="edPriceMax" type="number" min="0" value="${f(o.priceMax)}"></div>
+      </div>
+      <div class="two">
+        <div class="afield"><label for="edPhone">Public phone</label><input id="edPhone" value="${f(o.phone)}"></div>
+        <div class="afield"><label for="edWebsite">Official website / Facebook</label><input id="edWebsite" value="${f(o.website)}"></div>
+      </div>
+      <div class="afield"><label for="edAddress">Address</label><input id="edAddress" value="${f(o.address)}"></div>
+      <div class="two">
+        <div class="afield"><label for="edOpen">Opening time</label><input id="edOpen" placeholder="09:00" value="${f(o.openHours)}"></div>
+        <div class="afield"><label for="edClose">Closing time</label><input id="edClose" placeholder="17:00" value="${f(o.closeHours)}"></div>
+      </div>
+      <div class="afield"><label for="edOperatingDays">Operating days / holiday note</label><input id="edOperatingDays" value="${f(o.operatingDays)}"></div>
+      <div class="afield"><label for="edFacilities">Facilities (comma-separated)</label><input id="edFacilities" value="${f((o.facilities ?? []).join(', '))}"></div>
+      <div style="display:flex;gap:8px;margin-top:6px">
+        <button type="submit" class="btn-primary" id="edSave">💾 Save changes</button>
+        <button type="button" class="btn-line" id="edCancel">Cancel</button>
+      </div>
+    </form>
+  </div>`;
+  document.body.appendChild(modal);
+  modal.addEventListener('click', e => { if (e.target === modal) modal.remove(); });
+  const close = (): void => { document.removeEventListener('keydown', escH); modal.remove(); };
+  const escH = (ev: KeyboardEvent): void => { if (ev.key === 'Escape') close(); };
+  document.addEventListener('keydown', escH);
+  modal.querySelector('#edCancel')?.addEventListener('click', close);
+  const form = modal.querySelector('#editListingForm') as HTMLFormElement;
+  let saving = false; // prevent duplicate submissions from repeated clicks
+  form.addEventListener('submit', async ev => {
+    ev.preventDefault();
+    if (saving) return;
+    saving = true;
+    const errBox = modal.querySelector('#editListingErr') as HTMLElement;
+    const err = (m: string): void => { errBox.textContent = m; errBox.style.display = 'block'; saving = false; };
+    const val = (id: string): string => (modal.querySelector('#' + id) as HTMLInputElement).value.trim();
+    if (!val('edName') || !val('edDesc')) { err('Business name and description are required.'); return; }
+    const btn = modal.querySelector('#edSave') as HTMLButtonElement;
+    btn.disabled = true; btn.textContent = 'Saving…';
+    try {
+      await (api as any).patchListing(opId, {
+        name: val('edName'), description: val('edDesc'),
+        phone: val('edPhone'), address: val('edAddress'), website: val('edWebsite'),
+        openHours: val('edOpen'), closeHours: val('edClose'),
+        operatingDays: val('edOperatingDays'),
+        priceMin: Number(val('edPriceMin')) || 0,
+        priceMax: Number(val('edPriceMax')) || 0,
+        facilities: val('edFacilities').split(',').map(x => x.trim()).filter(Boolean),
+      });
+      close();
+      toast('✏️ Listing updated.');
+      await loadOwnerPortal();  // re-fetch from the database and re-render every section
+    } catch (e: any) {
+      btn.disabled = false; btn.textContent = '💾 Save changes';
+      err(e.message ?? 'Save failed.');
+    }
   });
-  toast('✏️ Listing updated.');
 }
 
 /* ---------- GOV PORTAL VIEWS ---------- */
