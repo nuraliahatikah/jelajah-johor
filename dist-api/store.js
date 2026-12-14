@@ -683,6 +683,11 @@ export class Store {
         }
     }
     /* ---------- SSM verification + publication ---------- */
+    /** Stable submission identifier = id of the latest submission/replacement event. */
+    getSsmSubmissionId(operatorId) {
+        const evs = (this.db.ssmEvents ?? []).filter(e => e.operatorId === operatorId && ['submitted', 'document_replaced', 'resubmitted'].includes(e.action));
+        return evs.length ? evs[evs.length - 1].id : null;
+    }
     getSsmEvents(operatorId) {
         return operatorId ? (this.db.ssmEvents ?? []).filter(e => e.operatorId === operatorId) : (this.db.ssmEvents ?? []);
     }

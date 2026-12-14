@@ -302,7 +302,7 @@ export async function handleApi(req) {
         if ('status' in sess)
             return sess;
         const pending = store.getOperators().filter(o => ['pending_review', 'under_review', 'resubmission_required', 'rejected', 'expired'].includes(o.ssmVerificationStatus ?? 'not_submitted'))
-            .map(o => ({ ...stripSsm(o) }));
+            .map(o => ({ ...stripSsm(o), ssmSubmissionId: store.getSsmSubmissionId(o.id) }));
         return ok({ queue: pending, events: store.getSsmEvents() });
     }
     /** Gov/Admin: SSM review actions. Backend-enforced (owner/visitor get 403 from requireRole). */
@@ -374,7 +374,7 @@ export async function handleApi(req) {
         const s = requireRole(req, ['owner', 'admin']);
         if ('status' in s)
             return s;
-        const mine = store.getOperators().map(stripSsm).filter((o) => o.ownerEmail === s.email);
+        const mine = store.getOperators().map(stripSsm).map((o) => ({ ...o, ssmSubmissionId: store.getSsmSubmissionId(o.id) })).filter((o) => o.ownerEmail === s.email);
         const bookings = mine.flatMap(op => store.getBookingsForOperator(op.id));
         return ok({ listings: mine, bookings, stats: { listings: mine.length, bookings: bookings.length } });
     }

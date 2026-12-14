@@ -62,6 +62,7 @@ export async function renderOwnSsm() {
   ${reason}
   <div class="dash-grid cols-2" style="margin-bottom:14px">
     <div class="panel"><h4>SSM verification status — ${esc(b.name)} <small style="color:var(--muted);font-weight:600">(${esc(b.id)})</small></h4><div style="font-size:20px;margin:8px 0">${ssmBadge}</div>
+      ${b.ssmSubmissionId ? `<div class="det-row"><b>Submission ID</b><span>${esc(b.ssmSubmissionId)}</span></div>` : ''}
       ${b.ssmReviewedBy ? `<div class="det-row"><b>Reviewed by</b><span>${esc(b.ssmReviewedBy)} · ${esc(String(b.ssmReviewedAt ?? '').slice(0, 10))}</span></div>` : ''}
       ${b.ssmSubmittedAt ? `<div class="det-row"><b>Submitted</b><span>${esc(String(b.ssmSubmittedAt).slice(0, 16).replace('T', ' '))}</span></div>` : ''}
     </div>

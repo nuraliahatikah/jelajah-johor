@@ -289,7 +289,7 @@ export async function handleApi(req: ApiRequest): Promise<ApiResponse | null> {
     if ('status' in sess) return sess as ApiResponse;
     const pending = store.getOperators().filter(o =>
       ['pending_review', 'under_review', 'resubmission_required', 'rejected', 'expired'].includes(o.ssmVerificationStatus ?? 'not_submitted'))
-      .map(o => ({ ...stripSsm(o) }));
+      .map(o => ({ ...stripSsm(o), ssmSubmissionId: store.getSsmSubmissionId(o.id) }));
     return ok({ queue: pending, events: store.getSsmEvents() });
   }
 
@@ -351,7 +351,7 @@ export async function handleApi(req: ApiRequest): Promise<ApiResponse | null> {
   if (root === 'owner' && id === 'listings' && method === 'GET') {
     const s = requireRole(req, ['owner', 'admin']);
     if ('status' in s) return s as ApiResponse;
-    const mine = store.getOperators().map(stripSsm).filter((o: any) => o.ownerEmail === s.email);
+    const mine = store.getOperators().map(stripSsm).map((o: any) => ({ ...o, ssmSubmissionId: store.getSsmSubmissionId(o.id) })).filter((o: any) => o.ownerEmail === s.email);
     const bookings = mine.flatMap(op => store.getBookingsForOperator(op.id));
     return ok({ listings: mine, bookings, stats: { listings: mine.length, bookings: bookings.length } });
   }

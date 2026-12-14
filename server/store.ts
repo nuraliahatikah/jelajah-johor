@@ -658,6 +658,11 @@ export class Store {
     if (u) { (u as any).lastLogin = new Date().toISOString(); this.save(); }
   }
   /* ---------- SSM verification + publication ---------- */
+  /** Stable submission identifier = id of the latest submission/replacement event. */
+  getSsmSubmissionId(operatorId: string): string | null {
+    const evs = (this.db.ssmEvents ?? []).filter(e => e.operatorId === operatorId && ['submitted', 'document_replaced', 'resubmitted'].includes(e.action));
+    return evs.length ? evs[evs.length - 1]!.id : null;
+  }
   getSsmEvents(operatorId?: string): import('./types.js').SsmEvent[] {
     return operatorId ? (this.db.ssmEvents ?? []).filter(e => e.operatorId === operatorId) : (this.db.ssmEvents ?? []);
   }
