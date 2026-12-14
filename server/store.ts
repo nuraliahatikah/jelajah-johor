@@ -225,27 +225,57 @@ const DATA_FILE = path.join(DATA_DIR, 'db.json');
 /** Optional external JSON store — when DATA_SYNC_URL is configured, every save mirrors
  *  there and every instance loads from it, giving cross-instance consistency. */
 const DATA_SYNC_URL = process.env.DATA_SYNC_URL || '';
+/** Monotonic write counter — lets readers detect when another instance advanced. */
+let lastKnownRev = 0;
 
 function load(): DB {
-  // external store first (cross-instance source of truth)
-  // note: async fetch cannot block module init synchronously; external sync is
-  // applied on first save instead — see persist().
   try {
     if (fs.existsSync(DATA_FILE)) {
       const parsed = JSON.parse(fs.readFileSync(DATA_FILE, 'utf-8')) as DB;
-      if (parsed && parsed.meta && parsed.operators) return parsed;
+      if (parsed && parsed.meta && parsed.operators) {
+        lastKnownRev = (parsed as any).rev ?? 0;
+        return parsed;
+      }
     }
   } catch { /* corrupt file → reseed */ }
   const fresh = seed();
   persist(fresh);
   return fresh;
 }
+
+/** Pull the shared state from the external store if it is NEWER than ours.
+ *  Called before reads/writes (fire-and-forget where async is impossible, awaited
+ *  in the API layer via syncFromRemote). Eliminates split-brain when DATA_SYNC_URL
+ *  is configured: every instance converges on the latest shared revision. */
+async function syncFromRemote(): Promise<void> {
+  if (!DATA_SYNC_URL) return;
+  try {
+    const res = await fetch(DATA_SYNC_URL + (DATA_SYNC_URL.includes('?') ? '&' : '?') + 't=' + Date.now(), { method: 'GET' });
+    if (!res.ok) return;
+    const remote = await res.json();
+    const remoteRev = (remote as any).rev ?? 0;
+    if (remoteRev > lastKnownRev) {
+      if (remote && remote.meta && remote.operators) {
+        (store as any).adoptRemote(remote as DB);
+        lastKnownRev = remoteRev;
+        try {
+          fs.mkdirSync(DATA_DIR, { recursive: true });
+          fs.writeFileSync(DATA_FILE, JSON.stringify(remote));
+        } catch { /* read-only fs */ }
+      }
+    }
+  } catch { /* remote optional */ }
+}
+
 function persist(db: DB): void {
+  // every write bumps the shared revision so peers know to pull
+  (db as any).rev = ((db as any).rev ?? 0) + 1;
+  lastKnownRev = (db as any).rev;
   try {
     fs.mkdirSync(DATA_DIR, { recursive: true });
     fs.writeFileSync(DATA_FILE, JSON.stringify(db));
   } catch { /* read-only fs → in-memory only */ }
-  // mirror to the external store (fire-and-forget; loads prefer the local warm copy)
+  // push to the external store — all instances converge on the latest revision
   if (DATA_SYNC_URL) {
     try {
       void fetch(DATA_SYNC_URL, {
@@ -678,6 +708,14 @@ export class Store {
     const u = this.db.users.find(x => x.email === email);
     if (u) { (u as any).lastLogin = new Date().toISOString(); this.save(); }
   }
+  /** Replace in-memory state with the newer shared revision (external sync). */
+  adoptRemote(db: DB): void {
+    this.db = db;
+    this.save();
+  }
+  /** Await convergence with the external store before serving a read/write. */
+  async ensureSynced(): Promise<void> { await syncFromRemote(); }
+
   /* ---------- SSM verification + publication ---------- */
   /** Stable submission identifier = id of the latest submission/replacement event. */
   getSsmSubmissionId(operatorId: string): string | null {

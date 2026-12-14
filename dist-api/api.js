@@ -24,6 +24,9 @@ function requireRole(req, roles) {
 }
 /** Main router — returns an ApiResponse or null if route not matched. */
 export async function handleApi(req) {
+    // converge with the shared store (no-op unless DATA_SYNC_URL is configured) so all
+    // instances serve the latest revision — eliminates cross-instance split-brain
+    await store.ensureSynced();
     const { method, path } = req;
     const seg = path.replace(/^\/api\//, '').split('/').filter(Boolean);
     const [root, id, action] = seg;
