@@ -208,7 +208,7 @@ async function blobPush(db) {
         return;
     const { put } = await blob();
     await put(BLOB_PATHNAME, JSON.stringify(db), {
-        access: 'public',
+        access: 'private',
         contentType: 'application/json',
         allowOverwrite: true,
         token: process.env.BLOB_READ_WRITE_TOKEN,

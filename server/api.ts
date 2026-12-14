@@ -328,7 +328,7 @@ async function handleApiInner(req: ApiRequest): Promise<ApiResponse | null> {
     try {
       const blobMod: any = await import('@vercel/blob');
       const res = await blobMod.put('ssm-state/write-test.txt', 'test ' + new Date().toISOString(), {
-        access: 'public', allowOverwrite: true, token: process.env.BLOB_READ_WRITE_TOKEN,
+        access: 'private', allowOverwrite: true, token: process.env.BLOB_READ_WRITE_TOKEN,
       });
       out.putUrl = res.url;
       out.putOk = true;
