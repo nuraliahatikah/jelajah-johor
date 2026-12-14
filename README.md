@@ -30,7 +30,9 @@ Verified small and medium operators across the corridor — food stalls, homesta
 ### 4. ✦ Jelajah AI Assistant
 A bilingual chat assistant (gold ✦ floating button, available on every page) that answers visitor questions **grounded in live platform data** — ETS ticket prices per station, departure patterns, verified operators by station/interest, destination history, entry fees, and booking guidance. Understands both **English and Bahasa Melayu** questions, with a BM/BI toggle in the chat header that switches the whole conversation. Falls back to helpful example questions instead of dead ends.
 
-### 5. 🏛️ Four Role Experiences (3 authenticated portals)
+### 5. 🏛️ Account Architecture & Four Role Experiences (3 authenticated portals)
+
+**Registration with mandatory account-type selection:** every new user chooses **🏪 Business Account** or **🧳 Public Account** before the form. Business Accounts provide full business details (SSM registration type/number, address, district, contacts) and receive a linked Business Profile atomically — role assignment is server-side (Government/Admin cannot self-select). Public Accounts can later upgrade via **"Register Your Business"**, keeping the same credentials and visitor history.
 - **Business Owner Studio** — dashboard computed from the database, rich business-profile editor (address, contacts, hours, facilities, source URL), listing CRUD with the full verification workflow (draft → pending → under review → approved / rejected / correction-required → resubmit), booking confirm/reject, revenue from recorded transactions, review replies, analytics, real password change, notifications
 - **Government Intelligence Portal** — full verification workflow with immutable history, business directory with search/filters, tourism intelligence with sourced official indicators (DOSM, Tourism Johor, KTMB — "Official data not yet available" rather than invented figures), district intelligence, ETS corridor monitoring, DB-backed tourism programmes, 10+ report exports, notification centre with announcements, officer profile
 - **Platform Administration** — 15 modules: expanded stats, user management with last-login and activity history, RBAC reference, verification oversight, destinations CMS (publish → live on the public site immediately), district & corridor management, programmes, reports, announcements, persisted system settings, audit logs
@@ -38,6 +40,21 @@ A bilingual chat assistant (gold ✦ floating button, available on every page) t
 - Dashboards are **auth-gated pages**; every API call re-enforces permissions server-side (401 vs 403 properly distinguished)
 
 Plus: destination explorer with real Johor places (history, entry fees, opening hours, access notes), ten-district guide, visitor collections & trip plans, day/night themes.
+
+---
+
+## 📄 SSM Verification & Business Publishing (v2 system)
+
+A first-class SSM module rebuilt around dedicated application records:
+
+- **Business Owners** submit SSM applications with versioned documents (PDF/JPG/PNG, magic-byte validated, 10 MB limit) — each submission gets a stable **Submission ID** linked to the Business ID and Owner User ID
+- **Document versions** are preserved permanently: resubmissions create v2, v3… while every prior version and decision remains in the timeline
+- **Government** reviews via the SSM Queue (search, district/registration-type/date filters, sort) — approve, reject with mandatory reason, request resubmission, add internal notes; every decision is recorded with officer identity + timestamp and audit-logged
+- **Admin oversight** shows the same records with status statistics and officer attribution
+- **Publication is separate from verification**: approval sets `ssmVerificationStatus = APPROVED` and `publicationStatus = PENDING PUBLICATION`; the owner clicks **Publish Business** (backend-validated: SSM approved + profile complete) to go `LIVE` — the approved SSM record and history remain permanently visible after publishing
+- **Statuses:** SSM = not submitted / pending review / under review / approved / rejected / resubmission required / expired · Publication = draft / pending SSM verification / pending publication / live / suspended / unpublished
+- Notifications for submission, review, decision and publication; document access is private (ownership/role-checked endpoint, audit-logged)
+- The same Submission ID is visible identically in Business Owner, Government and Administrator portals
 
 ---
 
@@ -63,13 +80,14 @@ Plus: destination explorer with real Johor places (history, entry fees, opening 
 │   ├── ui/chatbot.ts    # Jelajah AI bilingual assistant (BM/EN)
 │   └── css/             # design system (tokens + components + premium)
 ├── public/index.html    # frontend markup (deployed static root)
+├── public/manifest.json # web app manifest (icons, theme colour)
 ├── schema.sql           # production PostgreSQL migration path
 └── vercel.json          # build + output config
 ```
 
 **Auth:** scrypt-hashed passwords, stateless HMAC-signed session tokens (7-day expiry — they survive serverless cold starts, so valid users never see "Login required"), server-side revocation on logout, role-based access control enforced on every endpoint (visitor / owner / gov / admin). Logout invalidates the token and returns the user to the public homepage.
 
-**Data:** JSON-file persistence seeded with deterministic demo records — clearly labelled as demonstration data. `store.ts` methods map 1:1 to `schema.sql` tables for a straightforward production swap to PostgreSQL.
+**Data:** JSON-file persistence (writable `/tmp` on serverless) seeded with deterministic demo records — clearly labelled as demonstration data — mirrored to a durable **Vercel Blob store** on every write so state survives cold starts; optional `DATA_SYNC_URL` enables cross-instance convergence. `store.ts` methods map 1:1 to `schema.sql` tables for a straightforward production swap to PostgreSQL.
 
 ---
 
@@ -125,7 +143,7 @@ npx vercel --prod --yes --name jelajah-johor
 7. Sign in as **Government** → start review → approve (or request corrections with a reason) → the owner is notified and the approved listing appears on the public site immediately
 8. **Government Intelligence** → official indicators with source URLs, district distribution from real records
 9. Sign in as **Admin** → manage users/roles, publish a destination live, send an announcement, check the audit log
-8. Click the gold **✦ Jelajah AI** button → ask *"Berapa harga tiket ke Kluang?"* → answers RM 25 in BM
+10. Click the gold **✦ Jelajah AI** button → ask *"Berapa harga tiket ke Kluang?"* → answers RM 25 in BM
 
 ---
 
