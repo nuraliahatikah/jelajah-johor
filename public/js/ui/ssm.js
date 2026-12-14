@@ -280,7 +280,7 @@ export async function renderSsmQueue(elId) {
             if (sort === 'name')
                 return String(x.name).localeCompare(String(y.name));
             if (sort === 'status')
-                return String(x.ssmVerificationStatus ?? '').localeCompare(String(y.ssmVerificationStatus ?? ''));
+                return String(x.verificationStatus ?? x.ssmVerificationStatus ?? '').localeCompare(String(y.verificationStatus ?? y.ssmVerificationStatus ?? ''));
             const dx = Date.parse(x.ssmSubmittedAt ?? 0) || 0, dy = Date.parse(y.ssmSubmittedAt ?? 0) || 0;
             return sort === 'date-asc' ? dx - dy : dy - dx;
         });
@@ -304,15 +304,15 @@ export async function renderSsmQueue(elId) {
         </div>
         <div class="dash-grid cols-2" style="margin-top:10px">
           <div class="det-rows" style="margin:0">
-            <div class="det-row"><b>Registration no.</b><span>${esc(o.registrationNumber ?? '—')}</span></div>
-            <div class="det-row"><b>Entity / document type</b><span>${esc(o.registrationType ?? '—')}</span></div>
+            <div class="det-row"><b>Registration no.</b><span>${esc(o.registrationNumber ?? o.ssmNumber ?? '—')}</span></div>
+            <div class="det-row"><b>Entity / document type</b><span>${esc(o.registrationType ?? o.ssmEntityType ?? '—')}</span></div>
           </div>
           <div class="det-rows" style="margin:0">
-            <div class="det-row"><b>Submitted</b><span>${o.ssmSubmittedAt ? esc(String(o.ssmSubmittedAt).slice(0, 16).replace('T', ' ')) : '—'}</span></div>
+            <div class="det-row"><b>Submitted</b><span>${(o.submittedAt ?? o.ssmSubmittedAt) ? esc(String(o.submittedAt ?? o.ssmSubmittedAt).slice(0, 16).replace('T', ' ')) : '—'}</span></div>
             <div class="det-row"><b>Reviewer</b><span>${esc(o.reviewedBy ?? '—')}${o.ssmReviewedAt ? ' · ' + esc(String(o.ssmReviewedAt).slice(0, 10)) : ''}</span></div>
           </div>
         </div>
-        ${o.ssmRejectionReason ? `<div class="det-row" style="border:none"><b>Remarks</b><span>${esc(o.ssmRejectionReason)}</span></div>` : ''}
+        ${(o.decisionNotes ?? o.ssmRejectionReason) ? `<div class="det-row" style="border:none"><b>Remarks</b><span>${esc(o.decisionNotes ?? o.ssmRejectionReason)}</span></div>` : ''}
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
           <button class="btn-mini ok" data-ssmdoc="${o.id}">📄 View Document</button>
           ${['pending_review'].includes(st) ? `<button class="btn-mini" data-ssmact="review" data-op="${o.id}" data-reason="0">🔍 Start review</button>` : ''}
