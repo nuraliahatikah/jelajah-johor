@@ -247,6 +247,32 @@ function blobConfigured(): boolean {
 }
 /** Set when the Blob store rejects writes (e.g. suspended) — stops retry spam. */
 let blobDisabled = false;
+/** GitHub durable sync: state stored as a file in the repo via the Contents API.
+ *  Tokens come from environment variables - never embedded in code. */
+const GH_TOKEN = process.env.GITHUB_SYNC_TOKEN || '';
+const GH_REPO = process.env.GITHUB_SYNC_REPO || '';
+const GH_PATH = 'ssm-state/db.json';
+const ghConfigured = (): boolean => !!GH_TOKEN && !!GH_REPO;
+let ghSha: string | null = null;
+async function ghPull(): Promise<DB | null> {
+  try {
+    const headers = { Authorization: 'Bearer ' + GH_TOKEN, 'User-Agent': 'jelajah-sync', Accept: 'application/vnd.github+json' };
+    const res = await fetch('https://api.github.com/repos/' + GH_REPO + '/contents/' + GH_PATH, { headers: headers, cache: 'no-store' });
+    if (!res.ok) return null;
+    const j: any = await res.json();
+    ghSha = j.sha;
+    const decoded = JSON.parse(Buffer.from(j.content, 'base64').toString('utf-8'));
+    if (decoded && decoded.meta && decoded.operators) return decoded as DB;
+    return null;
+  } catch { return null; }
+}
+async function ghPush(db: DB): Promise<void> {
+  const headers = { Authorization: 'Bearer ' + GH_TOKEN, 'User-Agent': 'jelajah-sync', Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' };
+  const body: any = { message: 'SSM state sync ' + new Date().toISOString(), content: Buffer.from(JSON.stringify(db)).toString('base64'), branch: 'main' };
+  if (ghSha) body.sha = ghSha;
+  const res = await fetch('https://api.github.com/repos/' + GH_REPO + '/contents/' + GH_PATH, { method: 'PUT', headers: headers, body: JSON.stringify(body) });
+  if (res.ok) { const j: any = await res.json(); ghSha = j.content?.sha ?? ghSha; }
+}
 /** Push the full state to Blob (awaited so writes are durable before responding). */
 async function blobPush(db: DB): Promise<void> {
   if (!blobConfigured()) return;
@@ -304,6 +330,21 @@ function load(): DB {
  *  in the API layer via syncFromRemote). Eliminates split-brain when DATA_SYNC_URL
  *  is configured: every instance converges on the latest shared revision. */
 async function syncFromRemote(): Promise<void> {
+  // GitHub durable store (primary when Blob is suspended): authoritative shared state
+  if (ghConfigured()) {
+    const remote = await ghPull();
+    if (remote) {
+      const remoteRev = (remote as any).rev ?? 0;
+      // adopt whenever the shared revision differs from the last revision THIS
+      // instance adopted (per-instance counters are not comparable across instances)
+      if (remoteRev !== lastKnownRev) {
+        (store as any).adoptRemote(remote);
+        lastKnownRev = remoteRev;
+      }
+      return;
+    }
+    return; // nothing durable yet; local seed stands until first write
+  }
   // Vercel Blob is the durable cross-cold-start authority when connected
   if (blobConfigured()) {
     const remote = await blobPull();
@@ -348,8 +389,12 @@ function persist(db: DB): void {
     fs.mkdirSync(DATA_DIR, { recursive: true });
     fs.writeFileSync(DATA_FILE, JSON.stringify(db));
   } catch { /* read-only fs → in-memory only */ }
-  // durable copy to Vercel Blob — chained so the API layer can await the last push
-  if (blobConfigured()) {
+  // durable copy: GitHub Contents API (primary, Blob suspended) or Vercel Blob
+  if (ghConfigured()) {
+    pendingBlobPush = pendingBlobPush
+      .then(() => ghPush(db))
+      .catch(() => { /* retried on next write */ });
+  } else if (blobConfigured()) {
     pendingBlobPush = pendingBlobPush
       .then(() => blobPush(db))
       .catch(() => blobPush(db)) // one retry — a failing push must not be silently lost
