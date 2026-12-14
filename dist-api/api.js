@@ -22,12 +22,21 @@ function requireRole(req, roles) {
         return err(403, 'Insufficient permissions for this role.');
     return session;
 }
-/** Main router — returns an ApiResponse or null if route not matched. */
+/** Inner router — returns an ApiResponse or null if route not matched. */
+/** Public entry: runs the router, then flushes the durable push for mutations
+ *  so the data is in Blob BEFORE the HTTP response reaches the client. */
 export async function handleApi(req) {
     // NEW SSM SYSTEM: ensure first-class application tables are migrated, and converge
     // with the shared store (no-op unless DATA_SYNC_URL is configured)
     await store.ready;
     await store.ensureSynced();
+    const response = await handleApiInner(req);
+    if (req.method !== 'GET') {
+        await store.flushPending(); // durable write completes before the client is told "success"
+    }
+    return response;
+}
+async function handleApiInner(req) {
     const { method, path } = req;
     const seg = path.replace(/^\/api\//, '').split('/').filter(Boolean);
     const [root, id, action] = seg;

@@ -329,6 +329,7 @@ async function syncFromRemote(): Promise<void> {
   } catch { /* remote optional */ }
 }
 
+let pendingBlobPush: Promise<void> = Promise.resolve();
 function persist(db: DB): void {
   // every write bumps the shared revision so peers know to pull
   (db as any).rev = ((db as any).rev ?? 0) + 1;
@@ -337,9 +338,9 @@ function persist(db: DB): void {
     fs.mkdirSync(DATA_DIR, { recursive: true });
     fs.writeFileSync(DATA_FILE, JSON.stringify(db));
   } catch { /* read-only fs → in-memory only */ }
-  // durable durable copy to Vercel Blob — survives cold starts on ALL instances
+  // durable copy to Vercel Blob — chained so the API layer can await the last push
   if (blobConfigured()) {
-    void blobPush(db).catch(() => { /* best-effort; retried on next write */ });
+    pendingBlobPush = pendingBlobPush.then(() => blobPush(db)).catch(() => { /* retried on next write */ });
   }
   // optional generic HTTP mirror (DATA_SYNC_URL) for non-Blob hosts
   if (DATA_SYNC_URL) {
@@ -358,6 +359,8 @@ export class Store {
   private save = (): void => persist(this.db);
   /** Resolves once the new SSM tables are built from legacy data (idempotent). */
   ready: Promise<void> = Promise.resolve();
+  /** Resolves when the latest durable push to Blob completes (serverless safety). */
+  async flushPending(): Promise<void> { await pendingBlobPush; }
   private ssmMigrated = false;
 
   constructor() {
