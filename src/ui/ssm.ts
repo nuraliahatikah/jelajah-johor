@@ -199,6 +199,7 @@ export async function renderOwnSsm(): Promise<void> {
 export async function renderSsmQueue(elId: string): Promise<void> {
   const el = document.getElementById(elId);
   if (!el) return;
+  const qid = (id: string): string => `${id}_${elId}`; // unique element ids per portal instance
   let queue: any[] = [], events: any[] = [];
   try { ({ queue, events } = await (api as any).ssmQueue()); }
   catch (e: any) { el.innerHTML = `<div class="panel">⚠ ${esc(e.message)}</div>`; return; }
@@ -207,30 +208,30 @@ export async function renderSsmQueue(elId: string): Promise<void> {
   el.innerHTML = `
   <p style="font-size:12.5px;color:var(--muted);margin:0 0 10px"><b>${pendingCount} submission${pendingCount === 1 ? '' : 's'} awaiting decision.</b> Documents are private — only authorised reviewers can open them. Decisions are audited and owners are notified.</p>
   <div class="searchbar" style="margin-bottom:12px;flex-wrap:wrap">
-    <input id="ssmQSearch" placeholder="🔍 Search business, ID, owner or reg. no." aria-label="Search submissions" style="min-width:200px">
-    <select id="ssmQStatus" aria-label="Filter by SSM status">
+    <input id="${qid('ssmQSearch')}" placeholder="🔍 Search business, ID, owner or reg. no." aria-label="Search submissions" style="min-width:200px">
+    <select id="${qid('ssmQStatus')}" aria-label="Filter by SSM status">
       <option value="">All statuses</option>
       ${[...new Set(queue.map((o: any) => o.verificationStatus ?? 'not_submitted'))].map((st: any) => `<option value="${st}">${SSM_LABELS[st] ?? st}</option>`).join('')}
     </select>
-    <select id="ssmQDistrict" aria-label="Filter by district">
+    <select id="${qid('ssmQDistrict')}" aria-label="Filter by district">
       <option value="">All districts</option>
       ${[...new Set(queue.map((o: any) => o.district ?? o.businessDistrict ?? ''))].filter(Boolean).sort().map(d => `<option>${esc(String(d))}</option>`).join('')}
     </select>
-    <select id="ssmQRegType" aria-label="Filter by registration type">
+    <select id="${qid('ssmQRegType')}" aria-label="Filter by registration type">
       <option value="">All registration types</option>
       ${[...new Set(queue.map((o: any) => o.ssmEntityType ?? ''))].filter(Boolean).map(t => `<option>${esc(t)}</option>`).join('')}
     </select>
-    <input id="ssmQDateFrom" type="date" aria-label="Submitted from date" title="Submitted from">
-    <input id="ssmQDateTo" type="date" aria-label="Submitted to date" title="Submitted to">
-    <select id="ssmQSort" aria-label="Sort submissions">
+    <input id="${qid('ssmQDateFrom')}" type="date" aria-label="Submitted from date" title="Submitted from">
+    <input id="${qid('ssmQDateTo')}" type="date" aria-label="Submitted to date" title="Submitted to">
+    <select id="${qid('ssmQSort')}" aria-label="Sort submissions">
       <option value="date-desc">Newest first</option>
       <option value="date-asc">Oldest first</option>
       <option value="name">Business name (A–Z)</option>
       <option value="status">Status</option>
     </select>
-    <button class="btn-mini" id="ssmQReset">↺ Reset</button>
+    <button class="btn-mini" id="${qid('ssmQReset')}">↺ Reset</button>
   </div>
-  <div id="ssmQList"></div>
+  <div id="${qid('ssmQList')}"></div>
   <div class="panel" style="margin-top:14px"><h4>SSM verification history</h4>
     <div class="data-table-wrap"><table class="data-table">
       <thead><tr><th>When</th><th>Business</th><th>Actor</th><th>Action</th><th>Note</th></tr></thead>
@@ -240,13 +241,13 @@ export async function renderSsmQueue(elId: string): Promise<void> {
       </tbody></table></div></div>`;
 
   const paint = (): void => {
-    const q = (($id('ssmQSearch') as HTMLInputElement)?.value ?? '').toLowerCase();
-    const stF = ($id('ssmQStatus') as HTMLSelectElement)?.value ?? '';
-    const dF = ($id('ssmQDistrict') as HTMLSelectElement)?.value ?? '';
-    const rF = ($id('ssmQRegType') as HTMLSelectElement)?.value ?? '';
-    const from = ($id('ssmQDateFrom') as HTMLInputElement)?.value ?? '';
-    const to = ($id('ssmQDateTo') as HTMLInputElement)?.value ?? '';
-    const sort = ($id('ssmQSort') as HTMLSelectElement)?.value ?? 'date-desc';
+    const q = (($id(qid('ssmQSearch')) as HTMLInputElement)?.value ?? '').toLowerCase();
+    const stF = ($id(qid('ssmQStatus')) as HTMLSelectElement)?.value ?? '';
+    const dF = ($id(qid('ssmQDistrict')) as HTMLSelectElement)?.value ?? '';
+    const rF = ($id(qid('ssmQRegType')) as HTMLSelectElement)?.value ?? '';
+    const from = ($id(qid('ssmQDateFrom')) as HTMLInputElement)?.value ?? '';
+    const to = ($id(qid('ssmQDateTo')) as HTMLInputElement)?.value ?? '';
+    const sort = ($id(qid('ssmQSort')) as HTMLSelectElement)?.value ?? 'date-desc';
     let list = queue.filter((o: any) =>
       (!q || [o.name, o.id, o.ownerEmail, o.ssmNumber].some((f: any) => String(f ?? '').toLowerCase().includes(q))) &&
       (!stF || (o.verificationStatus ?? 'not_submitted') === stF) &&
@@ -260,7 +261,7 @@ export async function renderSsmQueue(elId: string): Promise<void> {
       const dx = Date.parse(x.ssmSubmittedAt ?? 0) || 0, dy = Date.parse(y.ssmSubmittedAt ?? 0) || 0;
       return sort === 'date-asc' ? dx - dy : dy - dx;
     });
-    const listBox = document.getElementById('ssmQList');
+    const listBox = document.getElementById(qid('ssmQList'));
     if (!listBox) return;
     listBox.innerHTML = list.length ? list.map((o: any) => {
       const st = o.verificationStatus ?? 'not_submitted';
@@ -304,7 +305,7 @@ export async function renderSsmQueue(elId: string): Promise<void> {
   };
 
   const bind = (): void => {
-    const listBox = document.getElementById('ssmQList');
+    const listBox = document.getElementById(qid('ssmQList'));
     if (!listBox) return;
     listBox.querySelectorAll<HTMLElement>('[data-ssmdoc]').forEach(b => b.addEventListener('click', async () => {
       try {
@@ -336,14 +337,14 @@ export async function renderSsmQueue(elId: string): Promise<void> {
     }));
   };
 
-  $id('ssmQSearch')?.addEventListener('input', paint);
-  $id('ssmQStatus')?.addEventListener('change', paint);
-  $id('ssmQDistrict')?.addEventListener('change', paint);
-  $id('ssmQRegType')?.addEventListener('change', paint);
-  $id('ssmQDateFrom')?.addEventListener('change', paint);
-  $id('ssmQDateTo')?.addEventListener('change', paint);
-  $id('ssmQSort')?.addEventListener('change', paint);
-  $id('ssmQReset')?.addEventListener('click', () => {
+  $id(qid('ssmQSearch'))?.addEventListener('input', paint);
+  $id(qid('ssmQStatus'))?.addEventListener('change', paint);
+  $id(qid('ssmQDistrict'))?.addEventListener('change', paint);
+  $id(qid('ssmQRegType'))?.addEventListener('change', paint);
+  $id(qid('ssmQDateFrom'))?.addEventListener('change', paint);
+  $id(qid('ssmQDateTo'))?.addEventListener('change', paint);
+  $id(qid('ssmQSort'))?.addEventListener('change', paint);
+  $id(qid('ssmQReset'))?.addEventListener('click', () => {
     const setv = (id: string, v: string): void => { const el = $id(id) as HTMLInputElement | HTMLSelectElement | null; if (el) el.value = v; };
     setv('ssmQSearch', ''); setv('ssmQStatus', ''); setv('ssmQDistrict', ''); setv('ssmQRegType', '');
     setv('ssmQDateFrom', ''); setv('ssmQDateTo', ''); setv('ssmQSort', 'date-desc');
