@@ -60,7 +60,7 @@ st, r = api("GET", "/ssm/queue", gov)
 q1 = [x for x in r["queue"] if x["id"] == B1]
 check("T2.3 exact submission in gov queue", len(q1) == 1)
 check("T2.4-5 correct business/owner info + document", q1 and q1[0]["ownerEmail"] == "owner@demo.johor"
-      and q1[0]["ssmNumber"] == "W1-001" and q1[0]["ssmSubmittedAt"] is not None)
+      and q1[0]["registrationNumber"] == "W1-001" and q1[0]["submittedAt"] is not None)
 st, r = api("GET", f"/owner/ssm/document?operatorId={B1}", gov)
 check("T2.5 document preview (gov)", st == 200 and r.get("mimeType") == "application/pdf")
 

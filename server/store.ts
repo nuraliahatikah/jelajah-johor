@@ -299,7 +299,10 @@ async function syncFromRemote(): Promise<void> {
     const remote = await blobPull();
     if (remote) {
       const remoteRev = (remote as any).rev ?? 0;
-      if (remoteRev > lastKnownRev) {
+      // Blob is the authoritative durable store: adopt whenever the shared revision
+      // differs from the last revision THIS instance adopted (per-instance counters
+      // are not comparable across instances).
+      if (remoteRev !== lastKnownRev) {
         (store as any).adoptRemote(remote);
         lastKnownRev = remoteRev;
       }
@@ -885,6 +888,14 @@ export class Store {
   private async migrateSsmTables(): Promise<void> {
     if (this.ssmMigrated) return;
     this.ssmMigrated = true;
+    // durable state wins: adopt the Blob copy if it holds applications (submitted
+    // on any instance); otherwise a fresh instance would overwrite live submissions
+    const durable = await blobPull();
+    if (durable && durable.ssmApplications && durable.ssmApplications.length) {
+      this.db = durable;
+      lastKnownRev = (durable as any).rev ?? 0;
+      return;
+    }
     if (this.db.ssmApplications && this.db.ssmApplications.length) return;
     const { migrateLegacySsm } = await import('./ssm-engine.js');
     const t = migrateLegacySsm(this.db.operators, this.db.users, this.db.ssmEvents ?? []);
