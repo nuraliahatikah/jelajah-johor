@@ -63,7 +63,8 @@ export async function renderOwnSsm() {
   <div class="dash-grid cols-2" style="margin-bottom:14px">
     <div class="panel"><h4>SSM verification status — ${esc(b.name)} <small style="color:var(--muted);font-weight:600">(${esc(b.id)})</small></h4><div style="font-size:20px;margin:8px 0">${ssmBadge}</div>
       ${b.ssmSubmissionId ? `<div class="det-row"><b>Submission ID</b><span>${esc(b.ssmSubmissionId)}</span></div>` : ''}
-      ${b.ssmReviewedBy ? `<div class="det-row"><b>Reviewed by</b><span>${esc(b.ssmReviewedBy)} · ${esc(String(b.ssmReviewedAt ?? '').slice(0, 10))}</span></div>` : ''}
+      ${b.ssmReviewedBy ? `<div class="det-row"><b>Reviewed by</b><span>${esc(b.ssmReviewedBy)} · ${esc(String(b.ssmReviewedAt ?? '').slice(0, 10))}</span></div>
+      ${b.ssmVerificationStatus === 'approved' ? `<div class="det-row"><b>Approval date</b><span>${esc(String(b.ssmReviewedAt ?? '').slice(0, 10))}</span></div>` : ''}` : ''}
       ${b.ssmSubmittedAt ? `<div class="det-row"><b>Submitted</b><span>${esc(String(b.ssmSubmittedAt).slice(0, 16).replace('T', ' '))}</span></div>` : ''}
     </div>
     <div class="panel"><h4>Publication status</h4><div style="font-size:20px;margin:8px 0">${pubBadge}</div>
@@ -257,6 +258,7 @@ export async function renderSsmQueue(elId) {
           <button class="btn-mini danger" data-ssmact="reject" data-op="${o.id}" data-reason="1">✖ Reject</button>
           <button class="btn-mini" data-ssmact="resubmission" data-op="${o.id}" data-reason="1">↩ Request resubmission</button>` : ''}
           ${st === 'approved' ? `<button class="btn-mini danger" data-ssmact="flag_expired" data-op="${o.id}" data-reason="0">⚠ Flag expired</button>` : ''}
+          ${st === 'approved' && o.publishedAt ? `<span style="font-size:11px;color:var(--muted);align-self:center">Published ${esc(String(o.publishedAt).slice(0, 10))}</span>` : ''}
         </div>
       </div>`;
         }).join('') : '<div class="panel">🎉 No SSM submissions match.</div>';

@@ -287,10 +287,12 @@ export async function handleApi(req: ApiRequest): Promise<ApiResponse | null> {
   if (root === 'ssm' && id === 'queue' && method === 'GET') {
     const sess = requireRole(req, ['gov', 'admin']);
     if ('status' in sess) return sess as ApiResponse;
-    const pending = store.getOperators().filter(o =>
-      ['pending_review', 'under_review', 'resubmission_required', 'rejected', 'expired'].includes(o.ssmVerificationStatus ?? 'not_submitted'))
+    // queue retains ALL reviewed applications — approved ones stay visible after approval
+    // (spec: approved SSM records must never disappear from the system)
+    const all = store.getOperators()
+      .filter(o => (o.ssmVerificationStatus ?? 'not_submitted') !== 'not_submitted')
       .map(o => ({ ...stripSsm(o), ssmSubmissionId: store.getSsmSubmissionId(o.id) }));
-    return ok({ queue: pending, events: store.getSsmEvents() });
+    return ok({ queue: all, events: store.getSsmEvents() });
   }
 
   /** Gov/Admin: SSM review actions. Backend-enforced (owner/visitor get 403 from requireRole). */
