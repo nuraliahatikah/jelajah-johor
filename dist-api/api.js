@@ -361,6 +361,14 @@ async function handleApiInner(req) {
             out.putOk = false;
             out.putError = String(e?.message ?? e).slice(0, 400);
         }
+        try {
+            const blobMod2 = await import('@vercel/blob');
+            const listing = await blobMod2.list({ prefix: 'ssm-state/', token: process.env.BLOB_READ_WRITE_TOKEN });
+            out.blobs = (listing.blobs ?? []).map((b) => ({ pathname: b.pathname, size: b.size, uploadedAt: b.uploadedAt }));
+        }
+        catch (e) {
+            out.listError = String(e?.message ?? e).slice(0, 200);
+        }
         return ok(out);
     }
     /** Temporary diagnostics for the durable store connection (admin only). */
