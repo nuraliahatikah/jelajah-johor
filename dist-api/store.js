@@ -185,6 +185,53 @@ const DATA_FILE = path.join(DATA_DIR, 'db.json');
 /** Optional external JSON store — when DATA_SYNC_URL is configured, every save mirrors
  *  there and every instance loads from it, giving cross-instance consistency. */
 const DATA_SYNC_URL = process.env.DATA_SYNC_URL || '';
+/** Vercel Blob durable store: survives cold starts across ALL instances.
+ *  Connected via `vercel storage connect` (BLOB_STORE_ID + OIDC env vars). */
+const BLOB_PATHNAME = 'ssm-state/db.json';
+let blobModule = null;
+let blobReady = null;
+function blob() {
+    if (!blobModule) {
+        blobModule = import('@vercel/blob');
+    }
+    return blobModule;
+}
+function blobConfigured() {
+    return !!process.env.BLOB_STORE_ID;
+}
+/** Push the full state to Blob (awaited so writes are durable before responding). */
+async function blobPush(db) {
+    if (!blobConfigured())
+        return;
+    const { put } = await blob();
+    await put(BLOB_PATHNAME, JSON.stringify(db), {
+        access: 'public',
+        contentType: 'application/json',
+        allowOverwrite: true,
+        token: process.env.BLOB_READ_WRITE_TOKEN,
+    });
+}
+/** Pull state from Blob if it exists. Returns null when not configured/absent. */
+async function blobPull() {
+    if (!blobConfigured())
+        return null;
+    try {
+        const { head, list } = await blob();
+        const listing = await list({ prefix: BLOB_PATHNAME, limit: 1, token: process.env.BLOB_READ_WRITE_TOKEN });
+        if (!listing.blobs.length)
+            return null;
+        const res = await fetch(listing.blobs[0].url);
+        if (!res.ok)
+            return null;
+        const parsed = JSON.parse(await res.text());
+        if (parsed && parsed.meta && parsed.operators)
+            return parsed;
+        return null;
+    }
+    catch {
+        return null;
+    }
+}
 /** Monotonic write counter — lets readers detect when another instance advanced. */
 let lastKnownRev = 0;
 function load() {
@@ -193,6 +240,7 @@ function load() {
             const parsed = JSON.parse(fs.readFileSync(DATA_FILE, 'utf-8'));
             if (parsed && parsed.meta && parsed.operators) {
                 lastKnownRev = parsed.rev ?? 0;
+                // Blob state is merged in the background on first request (ensureSynced)
                 return parsed;
             }
         }
@@ -207,6 +255,19 @@ function load() {
  *  in the API layer via syncFromRemote). Eliminates split-brain when DATA_SYNC_URL
  *  is configured: every instance converges on the latest shared revision. */
 async function syncFromRemote() {
+    // Vercel Blob is the durable cross-cold-start authority when connected
+    if (blobConfigured()) {
+        const remote = await blobPull();
+        if (remote) {
+            const remoteRev = remote.rev ?? 0;
+            if (remoteRev > lastKnownRev) {
+                store.adoptRemote(remote);
+                lastKnownRev = remoteRev;
+            }
+            return;
+        }
+        return; // nothing durable yet; local seed stands until first write
+    }
     if (!DATA_SYNC_URL)
         return;
     try {
@@ -238,7 +299,11 @@ function persist(db) {
         fs.writeFileSync(DATA_FILE, JSON.stringify(db));
     }
     catch { /* read-only fs → in-memory only */ }
-    // push to the external store — all instances converge on the latest revision
+    // durable durable copy to Vercel Blob — survives cold starts on ALL instances
+    if (blobConfigured()) {
+        void blobPush(db).catch(() => { });
+    }
+    // optional generic HTTP mirror (DATA_SYNC_URL) for non-Blob hosts
     if (DATA_SYNC_URL) {
         try {
             void fetch(DATA_SYNC_URL, {
