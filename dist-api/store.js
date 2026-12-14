@@ -902,8 +902,12 @@ export class Store {
     /** Await convergence with the external store before serving a read/write. */
     async ensureSynced() { await syncFromRemote(); }
     /* ---------- SSM verification + publication ---------- */
-    /** Stable submission identifier = id of the latest submission/replacement event. */
+    /** Stable submission identifier = id of the application record (new model),
+     *  falling back to the legacy timeline for pre-migration records. */
     getSsmSubmissionId(operatorId) {
+        const app = (this.db.ssmApplications ?? []).find(a => a.businessId === operatorId);
+        if (app)
+            return app.id;
         const evs = (this.db.ssmEvents ?? []).filter(e => e.operatorId === operatorId && ['submitted', 'document_replaced', 'resubmitted'].includes(e.action));
         return evs.length ? evs[evs.length - 1].id : null;
     }
