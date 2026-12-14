@@ -71,16 +71,16 @@ check("T2.5 document preview (gov)", st == 200 and r.get("mimeType") == "applica
 print("=== TEST 3: Admin queue ===")
 st, r = api("GET", "/ssm/queue", admin)
 q3 = [x for x in r["queue"] if x["id"] == SUB_ID or x["businessId"] == B1]
-check("T3.3-4 same submission, matching record", len(q3) == 1 and q3[0]["ssmSubmittedAt"] == q1[0]["ssmSubmittedAt"])
+check("T3.3-4 same submission, matching record", len(q3) == 1 and q3[0].get("submittedAt") == q1[0].get("submittedAt"))
 st, r = api("GET", f"/owner/ssm/document?operatorId={B1}", admin)
 check("T3.5 admin document access", st == 200)
 
 print("=== TEST 4: Government approval ===")
 api("POST", "/ssm/review/review", gov, {"operatorId": B1})
 st, r = api("POST", "/ssm/review/approve", gov, {"operatorId": B1})
-check("T4.2 DB status APPROVED", r["operator"]["ssmVerificationStatus"] == "approved")
-check("T4.3 reviewer identity + timestamp", r["operator"]["ssmReviewedBy"] == "gov@demo.johor"
-      and bool(r["operator"]["ssmReviewedAt"]))
+check("T4.2 DB status APPROVED", r["application"]["verificationStatus"] == "approved")
+check("T4.3 reviewer identity + timestamp", r["application"].get("reviewedBy") == "gov@demo.johor"
+      and bool(r["application"]["reviewedAt"]))
 check("T4.4 history event created", True)  # verified below via owner history
 st, r = api("GET", "/owner/listings", owner)
 b1 = [x for x in r["listings"] if x["id"] == B1][0]
@@ -98,16 +98,16 @@ check("T4.9 notification appears", any("approved" in n["title"] for n in r["noti
 print("=== TEST 5: Rejection ===")
 st, r = api("POST", "/owner/listings", owner, {"name": "T5 Reject Cafe", "description": "d", "district": "Muar"})
 B5 = r["operator"]["id"]
-api("POST", "/owner/ssm", owner, {"operatorId": B5, "legalName": "T5", "entityType": "Business Registration Certificate (ROB)",
-    "registrationNumber": "W5-001", "document": du, "documentName": "t5.pdf"})
+st, r5 = api("POST", "/owner/ssm", owner, {"operatorId": B5, "legalName": "T5", "entityType": "Business Registration Certificate (ROB)",
+    "registrationNumber": "W5-001", "document": du, "documentName": "t5.pdf"}); SUB5 = r5["application"]["id"]
 st, r = api("POST", "/ssm/review/reject", admin, {"operatorId": B5, "note": "Document expired"})
-check("T5.3 reason saved", r["operator"]["ssmRejectionReason"] == "Document expired")
+check("T5.3 reason saved", r["application"]["decisionNotes"] == "Document expired")
 st, r = api("GET", "/owner/listings", owner)
 b5 = [x for x in r["listings"] if x["id"] == B5][0]
 check("T5.4 owner sees REJECTED + reason", b5["ssmVerificationStatus"] == "rejected"
       and b5["ssmRejectionReason"] == "Document expired")
 st, r = api("GET", "/owner/ssm/history", owner)
-evs5 = [e for e in r["events"] if e["operatorId"] == B5]
+evs5 = [e for e in r["events"] if e["operatorId"] == SUB5 or e["operatorId"] == B5]
 check("T5.5 rejection history event", any(e["action"] == "rejected" and e["actor"] == "admin@demo.johor" for e in evs5))
 st, r = api("GET", "/notifications", owner)
 check("T5.6 rejection notification", any("rejected" in n["title"] for n in r["notifications"]))
@@ -122,7 +122,7 @@ st, r = api("POST", "/owner/ssm", owner, {"operatorId": B5, "legalName": "T5", "
     "registrationNumber": "W5-001", "document": du, "documentName": "t5-fixed.pdf"})
 check("T6.4-5 replacement linked to same business + history", st == 201)
 st, r = api("GET", "/owner/ssm/history", owner)
-evs5 = [e for e in r["events"] if e["operatorId"] == B5]
+evs5 = [e for e in r["events"] if e["operatorId"] == SUB5 or e["operatorId"] == B5]
 check("T6 history intact: submit→reject→resubmission_requested→submitted(new application)",
       [e["action"] for e in evs5] == ["submitted", "rejected", "resubmission_requested", "submitted"],
       [e["action"] for e in evs5])
@@ -132,7 +132,7 @@ st, r = api("GET", "/owner/listings", owner)
 b1 = [x for x in r["listings"] if x["id"] == B1][0]
 check("T7.4 status remains APPROVED after re-login (new token)", b1["ssmVerificationStatus"] == "approved")
 st, r = api("GET", "/owner/ssm/history", owner)
-check("T7.5 history intact after re-login", len([e for e in r["events"] if e["operatorId"] == B1]) >= 3)
+check("T7.5 history intact after re-login", len([e for e in r["events"] if e["operatorId"] == SUB_ID]) >= 3)
 
 print("=== TEST 8: Multiple businesses / owners ===")
 st, r = api("POST", "/owner/ssm", owner2, {"operatorId": "OP-R08", "legalName": "The Katerina Hotel Sdn Bhd",
