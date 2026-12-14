@@ -73,6 +73,8 @@ export interface Operator {
   ssmRegisteredAddress?: string | null;
   ssmOperatingAddress?: string | null;
   /** private — never returned by public endpoints */
+  ssmSubmissionId?: string;
+  createdAt?: string;
   ssmDocumentName?: string | null;
   ssmDocumentType?: string | null;
   ssmDocumentData?: string | null;   // base64 payload, private

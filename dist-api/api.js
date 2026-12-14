@@ -24,8 +24,9 @@ function requireRole(req, roles) {
 }
 /** Main router — returns an ApiResponse or null if route not matched. */
 export async function handleApi(req) {
-    // converge with the shared store (no-op unless DATA_SYNC_URL is configured) so all
-    // instances serve the latest revision — eliminates cross-instance split-brain
+    // NEW SSM SYSTEM: ensure first-class application tables are migrated, and converge
+    // with the shared store (no-op unless DATA_SYNC_URL is configured)
+    await store.ready;
     await store.ensureSynced();
     const { method, path } = req;
     const seg = path.replace(/^\/api\//, '').split('/').filter(Boolean);
@@ -242,7 +243,6 @@ export async function handleApi(req) {
         const sess = requireRole(req, ['owner', 'admin']);
         if ('status' in sess)
             return sess;
-        // account-type guard: only Business Accounts (or admin) may submit business SSM
         const sessUser = store.getUser(sess.email);
         if (sessUser && sessUser.accountType === 'public')
             return err(403, 'Public accounts cannot submit business SSM applications. Register your business first.');
@@ -256,7 +256,15 @@ export async function handleApi(req) {
         const v = validateSsmPayload(String(b.document));
         if (!v.ok)
             return err(400, v.error);
-        const res = store.submitSsm(String(operatorId), sess.email, {
+        // the submission must reference an owned business
+        const target = store.getOperator(String(operatorId));
+        if (!target)
+            return err(404, 'Listing not found.');
+        if (target.ownerEmail !== sess.email && sess.role !== 'admin')
+            return err(403, 'Not your listing.');
+        const res = store.submitSsmApplication({
+            operatorId: String(operatorId), ownerEmail: sess.email,
+            ownerUserId: sessUser?.id,
             legalName: String(legalName), entityType: String(entityType), registrationNumber: String(registrationNumber),
             registrationDate: b.registrationDate ?? null, registrationExpiryDate: b.registrationExpiryDate ?? null,
             registeredAddress: b.registeredAddress ?? null, operatingAddress: b.operatingAddress ?? null,
@@ -268,24 +276,38 @@ export async function handleApi(req) {
                 return err(404, 'Listing not found.');
             if (res.error === 'not_owner')
                 return err(403, 'Not your listing.');
-            if (res.error === 'under_review')
-                return err(409, 'Your document is already under review — wait for the decision.');
             return err(400, 'Submission failed.');
         }
-        store.audit(sess.email, sess.role, 'ssm_submit', `SSM document submitted for ${operatorId}`, operatorId);
-        return ok({ ok: true }, 201);
+        store.audit(sess.email, sess.role, 'ssm_submit', `SSM application ${res.application.id} submitted for ${target.name}`, res.application.id);
+        return ok({ ok: true, application: res.application }, 201);
     }
     /** Secure document access: owner of the record, gov, or admin only. Never public. */
     if (root === 'owner' && id === 'ssm' && action === 'document' && method === 'GET') {
         const sess = requireRole(req, ['owner', 'gov', 'admin']);
         if ('status' in sess)
             return sess;
-        const op = store.getOperator(String(req.query?.operatorId ?? ''));
+        const opId = String(req.query?.operatorId ?? '');
+        const op = store.getOperator(opId);
         if (!op)
             return err(404, 'Listing not found.');
         const allowed = sess.role === 'gov' || sess.role === 'admin' || op.ownerEmail === sess.email;
         if (!allowed)
             return err(403, 'Access denied — this document is private.');
+        // NEW: current document version from the application record
+        const app = store.listSsmApplications().find(a => a.businessId === opId);
+        if (app) {
+            const docs = store.listSsmDocuments(app.id);
+            const current = docs[docs.length - 1];
+            if (current) {
+                store.audit(sess.email, sess.role, 'ssm_document_access', `Viewed SSM document v${current.version} of ${op.name}`, op.id);
+                return ok({
+                    fileName: current.fileName, mimeType: current.mimeType, version: current.version,
+                    versions: docs.map(d => ({ version: d.version, fileName: d.fileName, uploadedAt: d.uploadedAt, uploadedBy: d.uploadedBy })),
+                    dataUrl: `data:${current.mimeType};base64,${current.dataBase64}`,
+                    size: current.size, uploadedAt: current.uploadedAt,
+                });
+            }
+        }
         if (!op.ssmDocumentData)
             return err(404, 'No SSM document on file.');
         store.audit(sess.email, sess.role, 'ssm_document_access', `Viewed SSM document of ${op.name}`, op.id);
@@ -308,35 +330,51 @@ export async function handleApi(req) {
         const sess = requireRole(req, ['gov', 'admin']);
         if ('status' in sess)
             return sess;
-        // queue retains ALL reviewed applications — approved ones stay visible after approval
-        // (spec: approved SSM records must never disappear from the system)
-        const all = store.getOperators()
-            .filter(o => (o.ssmVerificationStatus ?? 'not_submitted') !== 'not_submitted')
-            .map(o => ({ ...stripSsm(o), ssmSubmissionId: store.getSsmSubmissionId(o.id) }));
-        return ok({ queue: all, events: store.getSsmEvents() });
+        // NEW model: applications carry everything; document bytes excluded (fetched via the document endpoint)
+        const applications = store.listSsmApplications().map(a => ({ ...a, documents: undefined }));
+        return ok({
+            queue: applications,
+            documents: store.listSsmApplications().map(a => ({ applicationId: a.id,
+                versions: store.listSsmDocuments(a.id).map(d => ({ version: d.version, fileName: d.fileName, mimeType: d.mimeType, size: d.size, uploadedAt: d.uploadedAt, uploadedBy: d.uploadedBy })) })),
+            events: store.getSsmEvents(),
+        });
     }
     /** Gov/Admin: SSM review actions. Backend-enforced (owner/visitor get 403 from requireRole). */
     if (root === 'ssm' && id === 'review' && action && method === 'POST') {
         const sess = requireRole(req, ['gov', 'admin']);
         if ('status' in sess)
             return sess;
-        const operatorId = String(req.body?.operatorId ?? '');
+        const ref = String(req.body?.operatorId ?? req.body?.applicationId ?? '');
         const note = String(req.body?.note ?? '');
         const valid = ['review', 'approve', 'reject', 'resubmission', 'flag_expired', 'note'];
         if (!valid.includes(action))
             return err(400, 'Unknown review action.');
-        const res = store.reviewSsm(operatorId, action, sess.email, sess.role, note);
+        // action -> decision mapping (the decision engine expects past-tense decisions)
+        const decisionMap = {
+            review: 'review_started', approve: 'approved', reject: 'rejected',
+            resubmission: 'resubmission_requested', flag_expired: 'expired_flagged', note: 'note_added',
+        };
+        const decision = decisionMap[action];
+        // resolve: application id first, then legacy business id
+        let appId = ref;
+        if (!store.getSsmApplication(ref)) {
+            const byBiz = store.listSsmApplications().find(a => a.businessId === ref);
+            if (byBiz)
+                appId = byBiz.id;
+        }
+        const officer = { id: sess.email, role: sess.role, name: store.getUser(sess.email)?.name ?? sess.email };
+        const res = store.decideSsmApplication(appId, decision, officer, note);
         if (!res.ok) {
             if (res.error === 'not_found')
-                return err(404, 'Listing not found.');
+                return err(404, 'Application not found.');
             if (res.error === 'invalid_transition')
-                return err(400, 'That action is not valid for this submission\'s current status.');
+                return err(400, 'That action is not valid for this application\'s current status.');
             if (res.error === 'reason_required')
                 return err(400, 'A reason is required for rejection or resubmission requests.');
             return err(400, 'Review action failed.');
         }
-        store.audit(sess.email, sess.role, `ssm_${action}`, `SSM ${action} on ${res.operator.name}${note ? ': ' + note : ''}`, operatorId);
-        return ok({ operator: stripSsm(res.operator) });
+        store.audit(sess.email, sess.role, `ssm_${action}`, `SSM ${action} on application ${appId}${note ? ': ' + note : ''}`, appId);
+        return ok({ application: res.application });
     }
     /** Owner publishes after SSM approval — blocked with a clear message until eligible. */
     if (root === 'owner' && id === 'publish' && method === 'POST') {
@@ -651,6 +689,9 @@ export async function handleApi(req) {
         return ok({ pending: store.getOperators({ status: 'pending' }) });
     }
     /* unified verification workflow: review | approve | reject | correction | note */
+    /** Gov Verification page actions — routed through the NEW SSM decision engine so
+     *  there is exactly ONE decision path (the old dual-write was the root cause of
+     *  approval/status desynchronization between portals). */
     if (root === 'gov' && id === 'verify' && action && method === 'POST') {
         const s = requireRole(req, ['gov', 'admin']);
         if ('status' in s)
@@ -660,13 +701,49 @@ export async function handleApi(req) {
         if ((action === 'reject' || action === 'correction') && !note.trim()) {
             return err(400, 'A reason is required for rejection or correction requests.');
         }
-        const res = store.verificationAction(operatorId, action, s.email, s.role, note);
-        if (res.error === 'not_found')
-            return err(404, 'Listing not found.');
-        if (res.error)
-            return err(400, 'That action is not valid for this application\'s current status.');
-        store.audit(s.email, s.role, `verify_${action}`, `${action} on ${res.operator.name}${note ? ': ' + note : ''}`, operatorId);
-        return ok({ operator: res.operator });
+        // map legacy verification actions onto SSM decisions
+        const map = {
+            review: 'review_started', approve: 'approved', reject: 'rejected',
+            correction: 'resubmission_requested', note: 'note_added',
+        };
+        const decision = map[action];
+        if (!decision)
+            return err(400, 'Unknown verification action.');
+        // resolve the application: existing record for this business, else create on demand
+        const existing = store.listSsmApplications().find(a => a.businessId === operatorId);
+        let app = existing;
+        if (!app) {
+            const target = store.getOperator(operatorId);
+            if (!target)
+                return err(404, 'Listing not found.');
+            const submit = store.submitSsmApplication({
+                operatorId, ownerEmail: target.ownerEmail,
+                ownerUserId: store.getUser(target.ownerEmail)?.id,
+                legalName: target.ssmLegalName ?? target.name, entityType: target.ssmEntityType ?? 'Business Registration Certificate (ROB)',
+                registrationNumber: target.ssmNumber ?? 'NOT-PROVIDED',
+                registeredAddress: target.address ?? null, operatingAddress: target.address ?? null,
+                documentName: 'migrated-record', documentType: 'application/pdf',
+                documentData: '', documentSize: 0,
+            });
+            if (!submit.ok)
+                return err(400, 'Could not create the application record for this business.');
+            app = submit.application;
+        }
+        if (!app)
+            return err(500, 'Could not resolve the SSM application for this business.');
+        const officer = { id: s.email, role: s.role, name: store.getUser(s.email)?.name ?? s.email };
+        const res = store.decideSsmApplication(app.id, decision, officer, note);
+        if (!res.ok) {
+            if (res.error === 'not_found')
+                return err(404, 'Application not found.');
+            if (res.error === 'invalid_transition')
+                return err(400, 'That action is not valid for this application current status.');
+            if (res.error === 'reason_required')
+                return err(400, 'A reason is required for rejection or resubmission requests.');
+            return err(400, 'Verification action failed.');
+        }
+        store.audit(s.email, s.role, `verify_${action}`, `${action} on ${res.application.businessName}${note ? ': ' + note : ''}`, operatorId);
+        return ok({ operator: store.getOperator(operatorId), application: res.application });
     }
     if (root === 'gov' && id === 'history' && method === 'GET') {
         const s = requireRole(req, ['gov', 'admin']);

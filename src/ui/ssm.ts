@@ -91,6 +91,7 @@ export async function renderOwnSsm(): Promise<void> {
         <input id="ssmFile" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required style="padding:8px;font-family:inherit">
         <div id="ssmFileInfo" style="font-size:12px;color:var(--muted);margin-top:4px">${b.ssmDocumentName ? esc(b.ssmDocumentName) + ' on file' : 'No document uploaded yet'}</div>
         <div id="ssmPreview" style="margin-top:8px"></div>
+        <div id="ssmDocVersions"></div>
       </div>
       ${['approved'].includes(ssm) ? '<p style="font-size:12px;color:var(--muted);margin:6px 0">Your document is approved. Replacing it will unpublish the business until the replacement is re-reviewed.</p>' : ''}
       <button class="btn-primary" id="ssmSubmitBtn">${ssm === 'approved' ? 'Replace document (requires re-review)' : ssm === 'not_submitted' || ssm === 'rejected' || ssm === 'resubmission_required' || ssm === 'expired' ? 'Submit for verification' : 'Document submitted — update details'}</button>
@@ -147,6 +148,17 @@ export async function renderOwnSsm(): Promise<void> {
     } catch (e: any) { toast(e.message); }
   });
 
+  // fetch document versions (new model) and show them
+  fetch(`/api/owner/ssm/document?operatorId=${b.id}`, { headers: { Authorization: 'Bearer ' + (localStorage.getItem('jj_token') ?? '') } })
+    .then(r => r.json())
+    .then(doc => {
+      const box = document.getElementById('ssmDocVersions');
+      if (box && doc.versions?.length) {
+        box.innerHTML = `<div class="det-rows" style="margin:8px 0 0">${doc.versions.map((v: any) =>
+          `<div class="det-row"><b>Document v${v.version}</b><span>${esc(v.fileName)} · uploaded ${esc(String(v.uploadedAt).slice(0, 16).replace('T', ' '))} by ${esc(v.uploadedBy)}</span></div>`).join('')}</div>`;
+      }
+    }).catch(() => { /* versions unavailable */ });
+
   // client-side document preview before submission
   document.getElementById('ssmFile')?.addEventListener('change', (ev) => {
     const input = ev.target as HTMLInputElement;
@@ -191,14 +203,14 @@ export async function renderSsmQueue(elId: string): Promise<void> {
   try { ({ queue, events } = await (api as any).ssmQueue()); }
   catch (e: any) { el.innerHTML = `<div class="panel">⚠ ${esc(e.message)}</div>`; return; }
 
-  const pendingCount = queue.filter((o: any) => ['pending_review', 'under_review'].includes(o.ssmVerificationStatus ?? '')).length;
+  const pendingCount = queue.filter((o: any) => ['pending_review', 'under_review'].includes(o.verificationStatus ?? '')).length;
   el.innerHTML = `
   <p style="font-size:12.5px;color:var(--muted);margin:0 0 10px"><b>${pendingCount} submission${pendingCount === 1 ? '' : 's'} awaiting decision.</b> Documents are private — only authorised reviewers can open them. Decisions are audited and owners are notified.</p>
   <div class="searchbar" style="margin-bottom:12px;flex-wrap:wrap">
     <input id="ssmQSearch" placeholder="🔍 Search business, ID, owner or reg. no." aria-label="Search submissions" style="min-width:200px">
     <select id="ssmQStatus" aria-label="Filter by SSM status">
       <option value="">All statuses</option>
-      ${[...new Set(queue.map((o: any) => o.ssmVerificationStatus ?? 'not_submitted'))].map((st: any) => `<option value="${st}">${SSM_LABELS[st] ?? st}</option>`).join('')}
+      ${[...new Set(queue.map((o: any) => o.verificationStatus ?? 'not_submitted'))].map((st: any) => `<option value="${st}">${SSM_LABELS[st] ?? st}</option>`).join('')}
     </select>
     <select id="ssmQDistrict" aria-label="Filter by district">
       <option value="">All districts</option>
@@ -237,7 +249,7 @@ export async function renderSsmQueue(elId: string): Promise<void> {
     const sort = ($id('ssmQSort') as HTMLSelectElement)?.value ?? 'date-desc';
     let list = queue.filter((o: any) =>
       (!q || [o.name, o.id, o.ownerEmail, o.ssmNumber].some((f: any) => String(f ?? '').toLowerCase().includes(q))) &&
-      (!stF || (o.ssmVerificationStatus ?? 'not_submitted') === stF) &&
+      (!stF || (o.verificationStatus ?? 'not_submitted') === stF) &&
       (!dF || o.district === dF) &&
       (!rF || (o.ssmEntityType ?? '') === rF) &&
       (!from || (o.ssmSubmittedAt ?? '') >= from) &&
@@ -251,14 +263,14 @@ export async function renderSsmQueue(elId: string): Promise<void> {
     const listBox = document.getElementById('ssmQList');
     if (!listBox) return;
     listBox.innerHTML = list.length ? list.map((o: any) => {
-      const st = o.ssmVerificationStatus ?? 'not_submitted';
+      const st = o.verificationStatus ?? 'not_submitted';
       const decidable = ['pending_review', 'under_review', 'resubmission_required'].includes(st);
       return `
       <div class="panel" style="margin-bottom:12px">
         <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start">
           <div>
             <b style="font-size:15px">${esc(o.name)}</b>
-            <div style="font-size:12px;color:var(--muted)">Business ID ${esc(o.id)} · Owner: ${esc(o.ownerEmail)}</div>
+            <div style="font-size:12px;color:var(--muted)">Application ${esc(o.id)} · Business ID ${esc(o.businessId)} · Owner: ${esc(o.ownerEmail)}</div>
           </div>
           <div style="text-align:right">
             ${statusBadge(SSM_LABELS[st] ?? st)}
@@ -267,12 +279,12 @@ export async function renderSsmQueue(elId: string): Promise<void> {
         </div>
         <div class="dash-grid cols-2" style="margin-top:10px">
           <div class="det-rows" style="margin:0">
-            <div class="det-row"><b>Registration no.</b><span>${esc(o.ssmNumber ?? '—')}</span></div>
-            <div class="det-row"><b>Entity / document type</b><span>${esc(o.ssmEntityType ?? '—')}</span></div>
+            <div class="det-row"><b>Registration no.</b><span>${esc(o.registrationNumber ?? '—')}</span></div>
+            <div class="det-row"><b>Entity / document type</b><span>${esc(o.registrationType ?? '—')}</span></div>
           </div>
           <div class="det-rows" style="margin:0">
             <div class="det-row"><b>Submitted</b><span>${o.ssmSubmittedAt ? esc(String(o.ssmSubmittedAt).slice(0, 16).replace('T', ' ')) : '—'}</span></div>
-            <div class="det-row"><b>Reviewer</b><span>${esc(o.ssmReviewedBy ?? '—')}${o.ssmReviewedAt ? ' · ' + esc(String(o.ssmReviewedAt).slice(0, 10)) : ''}</span></div>
+            <div class="det-row"><b>Reviewer</b><span>${esc(o.reviewedBy ?? '—')}${o.ssmReviewedAt ? ' · ' + esc(String(o.ssmReviewedAt).slice(0, 10)) : ''}</span></div>
           </div>
         </div>
         ${o.ssmRejectionReason ? `<div class="det-row" style="border:none"><b>Remarks</b><span>${esc(o.ssmRejectionReason)}</span></div>` : ''}
