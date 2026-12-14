@@ -349,6 +349,18 @@ export class Store {
                 migrated = true;
             }
         }
+        // account classification backfill: owners own businesses -> business; visitors -> public
+        for (const u of this.db.users) {
+            if (u.accountType === undefined) {
+                if (u.role === 'owner')
+                    u.accountType = 'business';
+                else if (u.role === 'visitor')
+                    u.accountType = 'public';
+                else
+                    u.accountType = null; // gov/admin
+                migrated = true;
+            }
+        }
         // pre-existing SSM application: The Katerina Hotel submitted before this fix and
         // must remain pending in the queue (a valid submission is preserved, not recreated)
         const katerina = this.db.operators.find(o => o.id === 'OP-R08');
@@ -442,6 +454,62 @@ export class Store {
         this.db.users.push(nu);
         this.save();
         return nu;
+    }
+    /** Canonical registration: creates the user AND (for business accounts) the linked
+     *  business profile atomically — no partial records. Returns the user + business. */
+    registerAccount(data) {
+        const email = data.email.toLowerCase();
+        if (this.getUser(email))
+            return { ok: false, error: 'email_exists' };
+        const role = data.accountType === 'business' ? 'owner' : 'visitor';
+        const nu = {
+            id: `U-${Date.now().toString(36)}`, email, name: data.name, phone: data.phone ?? undefined,
+            accountType: data.accountType, role, passwordHash: hashPassword(data.password),
+            createdAt: new Date().toISOString().slice(0, 10), updatedAt: new Date().toISOString(),
+        };
+        let business;
+        if (data.accountType === 'business') {
+            if (!data.business || !data.business.name || !data.business.category || !data.business.district) {
+                return { ok: false, error: 'business_fields_required' };
+            }
+            business = this.addOperator({
+                name: data.business.name, category: data.business.category ?? 'Food',
+                district: data.business.district, stationId: 'KLG', distanceKm: null,
+                location: data.business.address ?? data.business.district,
+                description: data.business.description ?? `${data.business.name} — registered business in ${data.business.district}.`,
+                priceMin: 0, priceMax: 0, ownerEmail: email, ownerUserId: nu.id,
+                address: data.business.address, phone: data.business.contactNumber,
+                ssmVerificationStatus: 'not_submitted', publicationStatus: 'draft', workflowStatus: 'draft',
+            });
+        }
+        this.db.users.push(nu);
+        this.save();
+        return { ok: true, user: nu, business };
+    }
+    /** Public user upgrades to a Business Owner: same account/credentials, new linked business. */
+    upgradeToBusiness(email, business) {
+        const u = this.getUser(email);
+        if (!u)
+            return { ok: false, error: 'no_user' };
+        if (u.accountType === 'business' && this.getOperators().some(x => x.ownerEmail === email)) {
+            return { ok: false, error: 'already_business' };
+        }
+        if (!business.name || !business.category || !business.district)
+            return { ok: false, error: 'business_fields_required' };
+        const biz = this.addOperator({
+            name: business.name, category: business.category ?? 'Food',
+            district: business.district, stationId: 'KLG', distanceKm: null,
+            location: business.address ?? business.district,
+            description: business.description ?? `${business.name} — registered business in ${business.district}.`,
+            priceMin: 0, priceMax: 0, ownerEmail: email, ownerUserId: u.id,
+            address: business.address, phone: business.contactNumber,
+            ssmVerificationStatus: 'not_submitted', publicationStatus: 'draft', workflowStatus: 'draft',
+        });
+        u.accountType = 'business';
+        u.role = 'owner';
+        u.updatedAt = new Date().toISOString();
+        this.save();
+        return { ok: true, business: biz };
     }
     /* ---------- auth: stateless signed tokens (HMAC) ----------
      * Server-side session rows live in the ephemeral JSON store, which is wiped

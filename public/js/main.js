@@ -1,6 +1,6 @@
 /** Jelajah Johor v3 - frontend application entry. Every section is API-driven. */
-import { api, clearToken } from './lib/api.js';
-import { initSession, login, register, logout, getUser, hasRole } from './lib/session.js';
+import { api, getToken, setToken, clearToken } from './lib/api.js';
+import { initSession, login, logout, getUser, hasRole } from './lib/session.js';
 import { runExplorer } from './lib/explorer-client.js';
 import { openStationModal } from './ui/station-modal.js';
 import { buildPortalShell, loadOwnerPortal, loadGovPortal, loadAdminPortal } from './ui/portals.js';
@@ -24,7 +24,8 @@ function toast(msg) {
 }
 const fmtMins = (m) => m < 60 ? m + 'm' : Math.floor(m / 60) + 'h' + (m % 60 ? ' ' + (m % 60) + 'm' : '');
 /* ---------- session chrome ---------- */
-function paintSession() {
+let paintSession = () => { paintSessionBody(); };
+function paintSessionBody() {
     const u = getUser();
     const btn = document.getElementById('jjLoginBtn');
     if (!btn)
@@ -203,15 +204,78 @@ function bindAuth() {
             }
         }
     });
+    // account-type selection: business or public (mandatory first step)
+    let chosenAccountType = null;
+    const showRegStep = (step) => {
+        document.getElementById('regTypeStep').style.display = step === 'type' ? '' : 'none';
+        document.getElementById('regFormStep').style.display = step === 'form' ? '' : 'none';
+    };
+    const chooseType = (type) => {
+        chosenAccountType = type;
+        document.getElementById('regTypeBadge').innerHTML = type === 'business'
+            ? '🏪 <span style="color:var(--j-blue)">Business Account</span> <a id="changeType" style="color:var(--j-gold);cursor:pointer;font-size:12px">(change)</a>'
+            : '🧳 <span style="color:var(--j-sage-2)">Public Account</span> <a id="changeType" style="color:var(--j-gold);cursor:pointer;font-size:12px">(change)</a>';
+        document.getElementById('regBizFields').style.display = type === 'business' ? '' : 'none';
+        showRegStep('form');
+        document.getElementById('changeType')?.addEventListener('click', () => showRegStep('type'));
+    };
+    document.getElementById('pickBusiness')?.addEventListener('click', () => chooseType('business'));
+    document.getElementById('pickPublic')?.addEventListener('click', () => chooseType('public'));
+    // when the register pane opens, always start at the type step
+    document.getElementById('authSwapReg')?.addEventListener('click', () => { chosenAccountType = null; showRegStep('type'); }, { once: true });
     document.getElementById('authRegBtn')?.addEventListener('click', async () => {
+        const err = document.getElementById('authErr');
         try {
-            const u = await register(document.getElementById('regEmail').value, document.getElementById('regName').value, document.getElementById('regPass').value, 'visitor');
+            const val = (id) => document.getElementById(id).value.trim();
+            const name = val('regName'), email = val('regEmail'), pass = val('regPass'), pass2 = val('regPass2'), phone = val('regPhone');
+            if (!chosenAccountType) {
+                if (err) {
+                    err.textContent = 'Please choose an account type first.';
+                    err.style.display = 'block';
+                }
+                return;
+            }
+            if (pass !== pass2) {
+                if (err) {
+                    err.textContent = 'Passwords do not match.';
+                    err.style.display = 'block';
+                }
+                return;
+            }
+            const body = { email, name, phone: phone || undefined, password: pass, accountType: chosenAccountType };
+            if (chosenAccountType === 'business') {
+                body.business = {
+                    name: val('bizName'), category: document.getElementById('bizCategory').value,
+                    registrationType: document.getElementById('bizRegType').value,
+                    registrationNumber: val('bizRegNo') || undefined, address: val('bizAddress') || undefined,
+                    district: document.getElementById('bizDistrict').value,
+                    contactNumber: val('bizContact') || undefined, email: val('bizEmail2') || undefined,
+                    description: val('bizDesc') || undefined,
+                };
+            }
+            const res = await fetch('/api/auth/register-account', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+            });
+            const j = await res.json();
+            if (!res.ok)
+                throw new Error(j.error ?? 'Registration failed.');
+            setToken(j.token);
+            const jUser = j.user;
+            await initSession();
             document.getElementById('authOvl')?.classList.remove('open');
-            toast('Account created - welcome, ' + u.name + '!');
             paintSession();
+            if (chosenAccountType === 'business' && j.business) {
+                toast('🏪 Welcome, ' + jUser.name + '! Business "' + j.business.name + '" created (ID: ' + j.business.id + '). Next: submit your SSM document in the Business Owner Portal.');
+                paintSession();
+                rerole('owner');
+            }
+            else {
+                toast('🧳 Welcome, ' + jUser.name + '! Your Public Account is ready — explore Johor!');
+                paintSession();
+                showPage('home');
+            }
         }
         catch (e) {
-            const err = document.getElementById('authErr');
             if (err) {
                 err.textContent = e.message;
                 err.style.display = 'block';
@@ -219,6 +283,63 @@ function bindAuth() {
         }
     });
 }
+// Business upgrade flow (Public Account -> Business Account, same credentials)
+const paintUpgradeLink = () => {
+    const u = getUser();
+    const link = document.getElementById('upgradeLink');
+    const linkBox = link?.closest('.jfooter-links');
+    if (link && linkBox)
+        linkBox.style.display = (u && u.accountType === 'public') ? '' : 'none';
+};
+const basePaintSession = paintSession;
+paintSession = () => { basePaintSession(); paintUpgradeLink(); };
+document.getElementById('upgradeLink')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    const u = getUser();
+    if (!u) {
+        openAuth('login');
+        return;
+    }
+    if (u.accountType !== 'public') {
+        toast('This account is already a Business Account.');
+        return;
+    }
+    document.getElementById('upgradeOvl')?.classList.add('open');
+});
+document.getElementById('upgradeClose')?.addEventListener('click', () => document.getElementById('upgradeOvl')?.classList.remove('open'));
+document.getElementById('upgradeBtn')?.addEventListener('click', async () => {
+    const err = document.getElementById('upgradeErr');
+    const val = (id) => document.getElementById(id).value.trim();
+    const body = {
+        business: {
+            name: val('upBizName'), category: document.getElementById('upBizCategory').value,
+            district: document.getElementById('upBizDistrict').value,
+            registrationType: document.getElementById('upBizRegType').value,
+            registrationNumber: val('upBizRegNo') || undefined, address: val('upBizAddress') || undefined,
+            contactNumber: val('upBizContact') || undefined, description: val('upBizDesc') || undefined,
+        },
+    };
+    try {
+        const res = await fetch('/api/auth/upgrade-business', {
+            method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (getToken() ?? '') },
+            body: JSON.stringify(body),
+        });
+        const j = await res.json();
+        if (!res.ok)
+            throw new Error(j.error ?? 'Upgrade failed.');
+        await initSession();
+        document.getElementById('upgradeOvl')?.classList.remove('open');
+        toast('🏪 Business "' + j.business.name + '" created (ID: ' + j.business.id + '). Welcome to the Business Owner Portal — next: submit your SSM document.');
+        paintSession();
+        rerole('owner');
+    }
+    catch (e) {
+        if (err) {
+            err.textContent = e.message;
+            err.style.display = 'block';
+        }
+    }
+});
 // inline HTML onclick handlers need showPage on window
 window.showPage = showPage;
 window.loadOwnerPortal = loadOwnerPortal;

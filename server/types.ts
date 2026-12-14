@@ -1,6 +1,11 @@
 /** Shared domain types (server + client). */
 
 export type Role = 'visitor' | 'owner' | 'gov' | 'admin';
+/** Canonical account roles (new registration flow). Legacy roles map 1:1:
+ *  visitor -> public_user, owner -> business_owner. Both are accepted and
+ *  treated as equivalent everywhere for backward compatibility. */
+export type CanonicalRole = 'business_owner' | 'public_user' | 'government' | 'admin';
+export type AccountType = 'business' | 'public';
 export type Category = 'Food' | 'Nature' | 'Culture' | 'Family';
 export type StationId = 'JBW' | 'KUI' | 'KLG' | 'BPS' | 'MUR' | 'SGM' | 'GMS';
 
@@ -48,6 +53,8 @@ export interface Operator {
   priceMin: number;
   priceMax: number;
   ownerEmail: string;
+  /** direct user relationship (new architecture); falls back to ownerEmail lookup */
+  ownerUserId?: string;
   whatsapp: string;
   /** pending | live | rejected — legacy; use status (below) which includes workflow states */
   status: 'pending' | 'live' | 'rejected';
@@ -134,9 +141,13 @@ export interface UserRecord {
   id: string;
   email: string;
   name: string;
+  phone?: string;
+  /** business | public — set at registration; government/admin have no accountType */
+  accountType?: AccountType | null;
   role: Role;
   passwordHash: string;
   createdAt: string;
+  updatedAt?: string;
 }
 
 export interface Booking {

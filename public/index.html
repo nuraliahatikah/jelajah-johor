@@ -238,6 +238,8 @@
     </div></div>
     <div><p class="jfooter-h">Portals</p><div class="jfooter-links">
       <a href="#" onclick="showPage('home'); return false;">Visitor</a><a href="#" onclick="showPage('ownerDash'); return false;">Business Owner</a><a href="#" onclick="showPage('govDash'); return false;">Government</a><a href="#" onclick="showPage('adminDash'); return false;">Administrator</a>
+      </div>
+      <div class="jfooter-links" style="margin-top:8px"><a href="#" id="upgradeLink" style="color:var(--j-gold-2)">🏪 Register Your Business</a><div>
     </div></div>
     <div><p class="jfooter-h">Tourism Info</p><div class="jfooter-links">
       <a href="#" onclick="return false;">Tourism Johor</a><a href="#" onclick="return false;">ETS Timetable (KTM)</a><a href="#" onclick="return false;">RTS Link Updates</a><a href="#" onclick="return false;">Travel Advisories</a>
@@ -266,12 +268,78 @@
     <div id="authRegPane" style="display:none" role="dialog" aria-label="Create account">
       <h3 style="font-family:var(--j-display);font-size:26px;color:var(--j-navy)">Create account</h3>
       <div class="autherr" id="authErr" style="display:none"></div>
-      <div class="afield"><label for="regName">Name</label><input type="text" id="regName" autocomplete="name" placeholder="Your name"></div>
-      <div class="afield"><label for="regEmail">Email</label><input type="email" id="regEmail" autocomplete="email" placeholder="you@example.com"></div>
-      <div class="afield"><label for="regPass">Password (min 6 chars)</label><input type="password" id="regPass" autocomplete="new-password" minlength="6" required></div>
-      <button class="btn-primary" id="authRegBtn">Create account</button>
-      <div class="authswap">Have an account? <a id="authSwapLogin" style="color:var(--j-gold);cursor:pointer;font-weight:700">Sign in</a></div>
+
+      <!-- STEP 1: mandatory account type selection -->
+      <div id="regTypeStep">
+        <p style="font-size:13px;color:var(--muted);margin:4px 0 12px">Choose your account type — this determines your portal and permissions.</p>
+        <div style="display:grid;gap:10px;margin-bottom:14px">
+          <button type="button" class="regtype" id="pickBusiness" style="text-align:left;padding:14px 16px;border-radius:14px;border:2px solid var(--j-line);background:var(--card2);cursor:pointer;font-family:inherit">
+            <b style="font-size:14.5px">🏪 Business Account</b>
+            <div style="font-size:12px;color:var(--muted);margin-top:4px;line-height:1.5">For registered businesses, tourism operators, hotels, restaurants, attractions, hospitality providers and other businesses operating in Johor. Includes the SSM verification and publishing workflow.</div>
+          </button>
+          <button type="button" class="regtype" id="pickPublic" style="text-align:left;padding:14px 16px;border-radius:14px;border:2px solid var(--j-line);background:var(--card2);cursor:pointer;font-family:inherit">
+            <b style="font-size:14.5px">🧳 Public Account</b>
+            <div style="font-size:12px;color:var(--muted);margin-top:4px;line-height:1.5">For tourists, visitors and individuals who want to explore Johor, discover destinations and plan their trips.</div>
+          </button>
+        </div>
+        <div class="authswap">Have an account? <a id="authSwapLogin2" style="color:var(--j-gold);cursor:pointer;font-weight:700">Sign in</a></div>
+      </div>
+
+      <!-- STEP 2: shared fields (both types) -->
+      <div id="regFormStep" style="display:none">
+        <div id="regTypeBadge" style="font-size:12.5px;font-weight:800;margin-bottom:10px"></div>
+        <div class="afield"><label for="regName">Full name of account owner</label><input type="text" id="regName" autocomplete="name" placeholder="Your name"></div>
+        <div class="afield"><label for="regEmail">Email address</label><input type="email" id="regEmail" autocomplete="email" placeholder="you@example.com"></div>
+        <div class="afield"><label for="regPhone">Phone number</label><input type="tel" id="regPhone" autocomplete="tel" placeholder="+60 12-345 6789"></div>
+        <div class="afield"><label for="regPass">Password (min 6 chars)</label><input type="password" id="regPass" autocomplete="new-password" minlength="6" required></div>
+        <div class="afield"><label for="regPass2">Confirm password</label><input type="password" id="regPass2" autocomplete="new-password" minlength="6" required></div>
+
+        <!-- business-only section -->
+        <div id="regBizFields" style="display:none">
+          <h4 style="font-weight:800;font-size:13px;margin:14px 0 8px">🏪 Business information</h4>
+          <div class="afield"><label for="bizName">Business name</label><input type="text" id="bizName" placeholder="Your registered business name"></div>
+          <div class="two">
+            <div class="afield"><label for="bizCategory">Business category</label><select id="bizCategory"><option>Food</option><option>Nature</option><option>Culture</option><option>Family</option></select></div>
+            <div class="afield"><label for="bizDistrict">District in Johor</label><select id="bizDistrict"><option>Johor Bahru</option><option>Iskandar Puteri</option><option>Kulai</option><option>Kota Tinggi</option><option>Mersing</option><option>Batu Pahat</option><option>Muar</option><option>Kluang</option><option>Pontian</option><option>Segamat</option><option>Tangkak</option></select></div>
+          </div>
+          <div class="two">
+            <div class="afield"><label for="bizRegType">Registration type (SSM)</label><select id="bizRegType"><option>Business Registration Certificate (ROB)</option><option>Business Profile (ROB)</option><option>Company Profile (ROC)</option><option>Certificate of Incorporation (ROC)</option><option>LLP Registration/Notification (SSM)</option></select></div>
+            <div class="afield"><label for="bizRegNo">Registration number (if available)</label><input type="text" id="bizRegNo" placeholder="e.g. 123456-A"></div>
+          </div>
+          <div class="afield"><label for="bizAddress">Business address</label><input type="text" id="bizAddress" placeholder="Street, postcode, town"></div>
+          <div class="two">
+            <div class="afield"><label for="bizContact">Business contact number</label><input type="tel" id="bizContact" placeholder="+60 7-xxx xxxx"></div>
+            <div class="afield"><label for="bizEmail2">Business email</label><input type="email" id="bizEmail2" placeholder="business@example.com"></div>
+          </div>
+          <div class="afield"><label for="bizDesc">Business description</label><input type="text" id="bizDesc" placeholder="What does your business offer visitors?"></div>
+        </div>
+        <button class="btn-primary" id="authRegBtn">Create account</button>
+        <div class="authswap">Have an account? <a id="authSwapLogin" style="color:var(--j-gold);cursor:pointer;font-weight:700">Sign in</a></div>
+      </div>
     </div>
+  </div>
+</div>
+
+<!-- ================= BUSINESS UPGRADE MODAL ================= -->
+<div class="ovl" id="upgradeOvl">
+  <div class="opdetail" style="width:470px">
+    <button class="authx" id="upgradeClose">✕</button>
+    <h3 style="font-family:var(--j-display);font-size:24px;color:var(--j-navy)">🏪 Register Your Business</h3>
+    <p style="font-size:12.5px;color:var(--muted);margin:6px 0 14px">Upgrade your Public Account to a Business Account. Your login, saved places and visitor history remain — a linked Business Profile is added to this account. Afterwards you can complete SSM verification and publish your business.</p>
+    <div class="autherr" id="upgradeErr" style="display:none"></div>
+    <div class="afield"><label for="upBizName">Business name</label><input type="text" id="upBizName"></div>
+    <div class="two">
+      <div class="afield"><label for="upBizCategory">Category</label><select id="upBizCategory"><option>Food</option><option>Nature</option><option>Culture</option><option>Family</option></select></div>
+      <div class="afield"><label for="upBizDistrict">District</label><select id="upBizDistrict"><option>Johor Bahru</option><option>Iskandar Puteri</option><option>Kulai</option><option>Kota Tinggi</option><option>Mersing</option><option>Batu Pahat</option><option>Muar</option><option>Kluang</option><option>Pontian</option><option>Segamat</option><option>Tangkak</option></select></div>
+    </div>
+    <div class="two">
+      <div class="afield"><label for="upBizRegType">Registration type (SSM)</label><select id="upBizRegType"><option>Business Registration Certificate (ROB)</option><option>Business Profile (ROB)</option><option>Company Profile (ROC)</option><option>Certificate of Incorporation (ROC)</option><option>LLP Registration/Notification (SSM)</option></select></div>
+      <div class="afield"><label for="upBizRegNo">Registration number</label><input type="text" id="upBizRegNo"></div>
+    </div>
+    <div class="afield"><label for="upBizAddress">Business address</label><input type="text" id="upBizAddress"></div>
+    <div class="afield"><label for="upBizContact">Business contact number</label><input type="tel" id="upBizContact"></div>
+    <div class="afield"><label for="upBizDesc">Business description</label><input type="text" id="upBizDesc"></div>
+    <button class="btn-primary" id="upgradeBtn">Create Business Profile</button>
   </div>
 </div>
 
