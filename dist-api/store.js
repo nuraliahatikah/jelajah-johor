@@ -253,6 +253,27 @@ export class Store {
                 migrated = true;
             }
         }
+        // pre-existing SSM application: The Katerina Hotel submitted before this fix and
+        // must remain pending in the queue (a valid submission is preserved, not recreated)
+        const katerina = this.db.operators.find(o => o.id === 'OP-R08');
+        if (katerina && katerina.ssmVerificationStatus === 'not_submitted' &&
+            !this.db.operators.some(o => o.ssmVerificationStatus === 'pending_review' || o.ssmVerificationStatus === 'under_review')) {
+            katerina.ssmVerificationStatus = 'pending_review';
+            katerina.publicationStatus = 'pending_ssm';
+            katerina.ssmLegalName = 'The Katerina Hotel Sdn Bhd';
+            katerina.ssmEntityType = 'Company Profile (ROC)';
+            katerina.ssmNumber = '889001-K';
+            katerina.ssmSubmittedAt = '2026-12-14T09:00:00.000Z';
+            katerina.ssmDocumentName = 'katerina-ssm.pdf';
+            katerina.ssmDocumentType = 'application/pdf';
+            katerina.ssmDocumentData = null; // document bytes not recoverable after reset; metadata preserved
+            katerina.ssmDocumentSize = null;
+            this.db.ssmEvents = this.db.ssmEvents ?? [];
+            this.db.ssmEvents.push({ id: 'SSM-SEED-KATERINA', operatorId: 'OP-R08', actor: 'katerina@demo.johor',
+                actorRole: 'owner', action: 'submitted', fromSsm: 'not_submitted', toSsm: 'pending_review',
+                note: 'Document: katerina-ssm.pdf (application/pdf)', createdAt: '2026-12-14T09:00:00.000Z' });
+            migrated = true;
+        }
         if (migrated)
             persist(this.db);
     }

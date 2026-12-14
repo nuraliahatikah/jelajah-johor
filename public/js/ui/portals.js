@@ -296,12 +296,14 @@ export async function loadOwnerPortal() {
             const selBiz = listings.find((x) => x.id === selId) ?? listings[0];
             const ssmStatus = selBiz?.ssmVerificationStatus ?? 'not_submitted';
             const pubStatus = selBiz?.publicationStatus ?? 'draft';
+            // aggregate: does the owner have ANY pending/under-review submission? (multi-business owners)
+            const pendingBiz = listings.find((x) => ['pending_review', 'under_review'].includes(x.ssmVerificationStatus ?? ''));
             const ssmLabel = { not_submitted: 'NOT SUBMITTED — upload your SSM document', pending_review: 'PENDING REVIEW — your document is awaiting review', under_review: 'UNDER REVIEW — your document is being reviewed', approved: 'APPROVED — your SSM document has been approved', rejected: 'REJECTED — view the rejection reason and resubmit', resubmission_required: 'RESUBMISSION REQUIRED — correct and resubmit', expired: 'EXPIRED — renew your registration document' };
             const pubLabel = { draft: 'Draft', pending_ssm: 'Pending SSM verification', pending_publication: 'Pending publication', live: 'LIVE — publicly visible', rejected: 'Rejected', suspended: 'Suspended', unpublished: 'Unpublished' };
             ov.innerHTML = `
       <div class="panel" style="border-left:3px solid ${ssmStatus === 'approved' ? 'var(--j-sage-2)' : 'var(--j-gold)'};margin-bottom:14px;cursor:pointer" onclick="(window as any).gotoSsmPage?.()">
         <b style="font-size:13px">📄 SSM Verification (${esc(selBiz?.name ?? '')}): ${ssmLabel[ssmStatus] ?? ssmStatus}</b>
-        <p style="font-size:12.5px;color:var(--muted);margin:4px 0 0">Publication status: ${pubLabel[pubStatus] ?? pubStatus}${pubStatus !== 'live' && ssmStatus !== 'approved' ? ' — publishing is locked until SSM approval' : ''} · open SSM Verification →</p>
+        <p style="font-size:12.5px;color:var(--muted);margin:4px 0 0">Publication status: ${pubLabel[pubStatus] ?? pubStatus}${pubStatus !== 'live' && ssmStatus !== 'approved' ? ' — publishing is locked until SSM approval' : ''}${pendingBiz && pendingBiz.id !== selBiz?.id ? ` · note: "${esc(pendingBiz.name)}" has a submission awaiting review` : ''} · open SSM Verification →</p>
       </div>
       <div class="panel" style="border-left:3px solid var(--j-gold);margin-bottom:14px">
         <b style="font-size:13px">🧪 Demonstration owner account</b>
