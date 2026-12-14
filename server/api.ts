@@ -321,6 +321,24 @@ async function handleApiInner(req: ApiRequest): Promise<ApiResponse | null> {
   }
 
   /** Temporary diagnostics for the durable store connection (admin only). */
+  if (root === 'ssm' && id === 'blobtest' && method === 'POST') {
+    const sess = requireRole(req, ['admin']);
+    if ('status' in sess) return sess as ApiResponse;
+    const out: any = { configured: !!process.env.BLOB_STORE_ID, rw: !!process.env.BLOB_READ_WRITE_TOKEN };
+    try {
+      const blobMod: any = await import('@vercel/blob');
+      const res = await blobMod.put('ssm-state/write-test.txt', 'test ' + new Date().toISOString(), {
+        access: 'public', allowOverwrite: true, token: process.env.BLOB_READ_WRITE_TOKEN,
+      });
+      out.putUrl = res.url;
+      out.putOk = true;
+    } catch (e: any) {
+      out.putOk = false;
+      out.putError = String(e?.message ?? e).slice(0, 400);
+    }
+    return ok(out);
+  }
+  /** Temporary diagnostics for the durable store connection (admin only). */
   if (root === 'ssm' && id === 'diagnostics' && method === 'GET') {
     const sess = requireRole(req, ['admin']);
     if ('status' in sess) return sess as ApiResponse;
@@ -329,6 +347,7 @@ async function handleApiInner(req: ApiRequest): Promise<ApiResponse | null> {
       try {
         const blobMod: any = await import('@vercel/blob');
         const listing = await blobMod.list({ prefix: 'ssm-state/', token: process.env.BLOB_READ_WRITE_TOKEN });
+        blobResult.tokenUsed = true;
         blobResult.blobs = (listing.blobs ?? []).map((b: any) => ({ pathname: b.pathname, size: b.size, uploadedAt: b.uploadedAt }));
       } catch (e: any) {
         blobResult.error = String(e?.message ?? e).slice(0, 300);

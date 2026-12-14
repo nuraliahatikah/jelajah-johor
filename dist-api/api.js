@@ -335,6 +335,26 @@ async function handleApiInner(req) {
         return ok({ events: store.getSsmEvents().filter(e => mine.includes(e.operatorId)) });
     }
     /** Temporary diagnostics for the durable store connection (admin only). */
+    if (root === 'ssm' && id === 'blobtest' && method === 'POST') {
+        const sess = requireRole(req, ['admin']);
+        if ('status' in sess)
+            return sess;
+        const out = { configured: !!process.env.BLOB_STORE_ID, rw: !!process.env.BLOB_READ_WRITE_TOKEN };
+        try {
+            const blobMod = await import('@vercel/blob');
+            const res = await blobMod.put('ssm-state/write-test.txt', 'test ' + new Date().toISOString(), {
+                access: 'public', allowOverwrite: true, token: process.env.BLOB_READ_WRITE_TOKEN,
+            });
+            out.putUrl = res.url;
+            out.putOk = true;
+        }
+        catch (e) {
+            out.putOk = false;
+            out.putError = String(e?.message ?? e).slice(0, 400);
+        }
+        return ok(out);
+    }
+    /** Temporary diagnostics for the durable store connection (admin only). */
     if (root === 'ssm' && id === 'diagnostics' && method === 'GET') {
         const sess = requireRole(req, ['admin']);
         if ('status' in sess)
@@ -344,6 +364,7 @@ async function handleApiInner(req) {
             try {
                 const blobMod = await import('@vercel/blob');
                 const listing = await blobMod.list({ prefix: 'ssm-state/', token: process.env.BLOB_READ_WRITE_TOKEN });
+                blobResult.tokenUsed = true;
                 blobResult.blobs = (listing.blobs ?? []).map((b) => ({ pathname: b.pathname, size: b.size, uploadedAt: b.uploadedAt }));
             }
             catch (e) {
