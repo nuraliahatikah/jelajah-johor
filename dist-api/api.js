@@ -161,7 +161,7 @@ export async function handleApi(req) {
             return ok({ booking: b }, 201);
         }
     }
-    if (root === 'reviews' && method === 'POST') {
+    if (root === 'reviews' && id === undefined && method === 'POST') {
         const session = auth(req);
         if (!session)
             return err(401, 'Login required to review.');

@@ -623,7 +623,7 @@ body.light ::-webkit-scrollbar-thumb{background:#d3c39a; border-radius:8px}
 .sim-out span{font-size:10.5px; color:var(--muted)}
 
 /* ---------- OPERATOR DETAIL MODAL ---------- */
-.opdetail{width:540px; max-width:100%; max-height:84vh; overflow-y:auto; background:var(--bg2);
+.opdetail{width:540px; max-width:calc(100vw - 36px); max-height:84vh; overflow-y:auto; background:var(--bg2);
   border:1px solid var(--line); border-radius:24px; padding:26px; box-shadow:0 30px 90px rgba(0,0,0,.55); animation:rise .3s ease both}
 .opdetail .odhead{display:flex; gap:14px; align-items:center; margin-bottom:12px}
 .opdetail .odthumb{width:62px; height:62px; border-radius:16px; display:flex; align-items:center; justify-content:center;
@@ -894,7 +894,26 @@ body.light .cpin text.sub{fill:#5b6a8c}
 .newopform.show{display:block}
 
 .divider{height:1px; background:linear-gradient(90deg,transparent,var(--line),transparent); margin:52px 0 0}
-@media(max-width:640px){ .railline{height:200px} .stn{width:88px} .stn .op{display:none} .stn .railcats{display:none} }
+/* ---- ETS corridor phone layout (<=640px): readable map with touch panning ---- */
+@media(max-width:640px){
+  .rail{ padding:22px 10px 90px; }
+  .railline{
+    height:auto;
+    overflow-x:auto; overflow-y:hidden;
+    -webkit-overflow-scrolling:touch;
+    scroll-snap-type:x proximity;
+  }
+  .railline svg{
+    width:760px;            /* keep the map at a readable size, pan horizontally */
+    min-width:760px;
+    height:auto;
+    scroll-snap-align:center;
+  }
+  .rail-hint{
+    display:block !important; font-size:11px; color:var(--muted); text-align:center; margin:6px 0 0;
+  }
+  .rail::after{ content:''; }
+}
 
 /* ===== STATION POPUP (rail map click) ===== */
 .stp-more { margin-top: 10px; width: 100%; }
@@ -1627,7 +1646,19 @@ body.night .jd-name{ color:var(--ink); }
 #stModal .dest{ flex:1; }
 /* modal scrolls from top: cap height and center */
 /* station modal: size the CARD, never the overlay */
-#stModal .opdetail{ max-height:86vh; overflow-y:auto; width:540px; scroll-behavior:smooth; }
+#stModal .opdetail{ max-height:86vh; overflow-y:auto; width:540px; max-width:calc(100vw - 36px); scroll-behavior:smooth; }
+/* phone: modal content must fit the viewport */
+@media(max-width:480px){
+  .ovl{ padding:12px !important; }
+  .opdetail, #stModal .opdetail{ width:100% !important; max-width:calc(100vw - 24px) !important; padding:18px 16px !important; }
+  .det-row b{ min-width:110px !important; font-size:12px; }
+  .det-row span{ font-size:12px; word-break:break-word; }
+  .odstats{ gap:5px !important; }
+  .odstat{ padding:7px 4px !important; }
+  .odstat b{ font-size:12.5px !important; }
+  .odstat span{ font-size:8.5px !important; letter-spacing:0 !important; }
+  .opdetail h3{ font-size:16.5px !important; }
+}
 .ovl{ padding: 24px 18px; }
 /* departure rows: consistent borders */
 #stModal .deprow{ border-bottom:1px solid var(--j-line); padding:10px 0; }

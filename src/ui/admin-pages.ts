@@ -4,6 +4,9 @@
 
 import { api } from '../lib/api.js';
 import { esc, toast } from './dom.js';
+declare const svgBarChart: (data: Array<{ label: string; value: number; color?: string }>, title: string) => string;
+declare const svgDonut: (data: Array<{ label: string; value: number; color?: string }>, title: string) => string;
+declare const countBy: (items: Array<Record<string, any>>, key: string) => Array<{ label: string; value: number }>;
 const showDetails = (...args: unknown[]): void => (window as any).showDetails?.(...(args as []));
 const statusBadge = (s: string): string => (window as any).statusBadge?.(s) ?? `<span class="badge warn">${esc(s)}</span>`;
 

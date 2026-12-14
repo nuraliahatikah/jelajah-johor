@@ -545,7 +545,19 @@ body.night .jd-name{ color:var(--ink); }
 #stModal .dest{ flex:1; }
 /* modal scrolls from top: cap height and center */
 /* station modal: size the CARD, never the overlay */
-#stModal .opdetail{ max-height:86vh; overflow-y:auto; width:540px; scroll-behavior:smooth; }
+#stModal .opdetail{ max-height:86vh; overflow-y:auto; width:540px; max-width:calc(100vw - 36px); scroll-behavior:smooth; }
+/* phone: modal content must fit the viewport */
+@media(max-width:480px){
+  .ovl{ padding:12px !important; }
+  .opdetail, #stModal .opdetail{ width:100% !important; max-width:calc(100vw - 24px) !important; padding:18px 16px !important; }
+  .det-row b{ min-width:110px !important; font-size:12px; }
+  .det-row span{ font-size:12px; word-break:break-word; }
+  .odstats{ gap:5px !important; }
+  .odstat{ padding:7px 4px !important; }
+  .odstat b{ font-size:12.5px !important; }
+  .odstat span{ font-size:8.5px !important; letter-spacing:0 !important; }
+  .opdetail h3{ font-size:16.5px !important; }
+}
 .ovl{ padding: 24px 18px; }
 /* departure rows: consistent borders */
 #stModal .deprow{ border-bottom:1px solid var(--j-line); padding:10px 0; }

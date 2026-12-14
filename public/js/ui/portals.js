@@ -5,6 +5,7 @@ import { hasRole, getUser } from '../lib/session.js';
 import { esc, toast } from './dom.js';
 import { renderOwnAnalytics, renderOwnProfile, renderGovDistricts, renderGovCorridor, renderGovProgrammes, renderGovProfile, renderAdmGovAccounts, renderAdmAnalytics, renderAdmProfile, renderGovIntel } from './portal-pages.js';
 import { renderOwnSsm, renderSsmQueue } from './ssm.js';
+import { svgBarChart, svgDonut, countBy } from './portal-pages.js';
 import { renderAdmOverview, renderAdmRoles, renderAdmVerification, renderAdmContent, renderAdmDistricts, renderAdmCorridor, renderAdmProgrammes, renderAdmReports, renderAdmNotifications, renderAdmSettings, } from './admin-pages.js';
 const $ = (id) => {
     const n = document.getElementById(id);
@@ -717,17 +718,16 @@ export async function loadGovPortal() {
         // analytics
         const an = document.getElementById('govAnalytics');
         if (an) {
+            const byCat = countBy(operators, 'category');
+            const byStatus = countBy(operators.map((o) => ({ status: o.workflowStatus ?? o.status })), 'status');
             an.innerHTML = `
-      <div class="panel"><h4>📊 Business distribution — click Details for district breakdown</h4>
-      <div id="govAnRows"></div></div>`;
-            const rows = document.getElementById('govAnRows');
-            if (rows)
-                rows.innerHTML = byDistrict.map((m) => `
-        <div class="trow"><span class="dn">${esc(m.district)}</span>
-        <span class="db"><i style="width:${Math.min(100, m.count * 12)}%;background:linear-gradient(90deg,var(--j-blue),var(--j-gold))"></i></span>
-        <span class="dv">${m.count}</span>
-        <button class="btn-mini ok" data-district="${esc(m.district)}">Details</button></div>`).join('');
-            rows?.querySelectorAll('[data-district]').forEach(b => b.addEventListener('click', () => districtDetails(b.dataset.district)));
+      <div class="dash-grid cols-2">
+        <div class="panel"><h4>🗺 Businesses by district</h4>${svgBarChart(byDistrict.map((m) => ({ label: m.district, value: m.count })), 'Businesses by district')}</div>
+        <div class="panel"><h4>📂 Businesses by category</h4>${svgDonut(byCat, 'Businesses by category')}</div>
+        <div class="panel"><h4>🛡 Verification status</h4>${svgDonut(byStatus, 'Verification status')}</div>
+        <div class="panel"><h4>📄 SSM verification pipeline</h4>${svgBarChart(countBy(operators.map((o) => ({ ssm: (o.ssmVerificationStatus ?? 'not_submitted').replace(/_/g, ' ') })), 'ssm'), 'SSM verification pipeline')}</div>
+      </div>
+      <p style="font-size:11.5px;color:var(--muted);margin-top:10px">Charts are rendered from the live platform database — platform registration counts only, not official statistics.</p>`;
         }
         // reports — generated from live database records
         const rp = document.getElementById('govReports');

@@ -9,33 +9,93 @@ const CHART_BARS = (data) => data.map(d => `
     <div class="trow"><span class="dn" style="min-width:110px">${esc(d.label)}</span>
     <span class="db"><i style="width:${Math.max(4, Math.round(d.value / Math.max(d.max, 1) * 100))}%;background:linear-gradient(90deg,var(--j-blue),var(--j-gold))"></i></span>
     <span class="dv" style="min-width:70px">${esc(String(d.value))}</span></div>`).join('');
+const PALETTE = ['var(--j-blue)', 'var(--j-gold)', 'var(--j-sage-2)', '#8a6a2b', '#7a5205', '#3d5a80'];
+/** Horizontal bar chart (SVG, responsive via viewBox, text alternative via aria-label). */
+export function svgBarChart(data, title) {
+    if (!data.length)
+        return '<div style="color:var(--muted);font-size:13px">No data available yet.</div>';
+    const max = Math.max(...data.map(d => d.value), 1);
+    const rowH = 30, w = 560, left = 150;
+    const h = data.length * rowH + 10;
+    const rows = data.map((d, i) => {
+        const bw = Math.max(4, Math.round(d.value / max * (w - left - 70)));
+        const y = 8 + i * rowH;
+        const color = d.color ?? PALETTE[i % PALETTE.length];
+        return `<text x="${left - 8}" y="${y + 15}" text-anchor="end" font-size="12" fill="currentColor">${esc(d.label)}</text>
+      <rect x="${left}" y="${y}" width="${bw}" height="18" rx="5" fill="${color}"><title>${esc(d.label)}: ${d.value}</title></rect>
+      <text x="${left + bw + 6}" y="${y + 14}" font-size="12" font-weight="700" fill="currentColor">${d.value}</text>`;
+    }).join('');
+    return `<svg viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="${esc(title)}: ${data.map(d => `${d.label} ${d.value}`).join(', ')}" style="color:var(--ink)">${rows}</svg>`;
+}
+/** Donut chart with legend. */
+export function svgDonut(data, title) {
+    const total = data.reduce((t, d) => t + d.value, 0);
+    if (!total)
+        return '<div style="color:var(--muted);font-size:13px">No data available yet.</div>';
+    const R = 60, C = 2 * Math.PI * R;
+    let offset = 0;
+    const segs = data.map((d, i) => {
+        const frac = d.value / total;
+        const seg = `<circle r="${R}" cx="80" cy="80" fill="transparent" stroke="${d.color ?? PALETTE[i % PALETTE.length]}"
+      stroke-width="26" stroke-dasharray="${(frac * C).toFixed(1)} ${C.toFixed(1)}" stroke-dashoffset="${(-offset * C).toFixed(1)}"
+      transform="rotate(-90 80 80)"><title>${esc(d.label)}: ${d.value} (${Math.round(frac * 100)}%)</title></circle>`;
+        offset += frac;
+        return seg;
+    }).join('');
+    const legend = data.map((d, i) => `<div style="display:flex;align-items:center;gap:6px;font-size:12.5px">
+    <span style="width:12px;height:12px;border-radius:3px;background:${d.color ?? PALETTE[i % PALETTE.length]};display:inline-block"></span>
+    ${esc(d.label)}: <b>${d.value}</b> (${Math.round(d.value / total * 100)}%)</div>`).join('');
+    return `<div style="display:flex;gap:22px;align-items:center;flex-wrap:wrap">
+    <svg viewBox="0 0 160 160" width="150" height="150" role="img" aria-label="${esc(title)}: ${data.map(d => `${d.label} ${d.value}`).join(', ')}">${segs}
+    <text x="80" y="85" text-anchor="middle" font-size="20" font-weight="800" fill="currentColor">${total}</text></svg>
+    <div style="display:flex;flex-direction:column;gap:5px">${legend}</div></div>`;
+}
+export function countBy(items, key) {
+    const m = new Map();
+    for (const it of items) {
+        const k = String(it[key] ?? '—');
+        m.set(k, (m.get(k) ?? 0) + 1);
+    }
+    return [...m.entries()].map(([label, value]) => ({ label, value }));
+}
+/* ---------- OWNER: analytics + profile ---------- */
 /* ---------- OWNER: analytics + profile ---------- */
 export function renderOwnAnalytics() {
     const el = document.getElementById('ownAnalyticsBody');
     if (!el)
         return;
-    fetch('/api/owner/bookings', { headers: { Authorization: 'Bearer ' + (localStorage.getItem('jj_token') ?? '') } })
-        .then(r => r.json())
-        .then(({ bookings }) => {
+    el.innerHTML = '<div class="panel">Loading analytics from live records…</div>';
+    Promise.all([
+        fetch('/api/owner/bookings', { headers: { Authorization: 'Bearer ' + (localStorage.getItem('jj_token') ?? '') } }).then(r => r.json()),
+        fetch('/api/owner/reviews', { headers: { Authorization: 'Bearer ' + (localStorage.getItem('jj_token') ?? '') } }).then(r => r.json()),
+    ]).then(([{ bookings }, { reviews }]) => {
         const months = new Map();
         for (const b of bookings) {
             const m = (b.date ?? '').slice(0, 7);
             if (m)
                 months.set(m, (months.get(m) ?? 0) + 1);
         }
-        const entries = [...months.entries()].map(([label, value]) => ({ label, value, max: Math.max(...months.values(), 1) }));
-        const byStatus = ['completed', 'confirmed', 'pending', 'cancelled'].map(st => ({
-            label: st, value: bookings.filter((b) => b.status === st).length,
-            max: Math.max(bookings.length, 1),
-        }));
+        const byMonth = [...months.entries()].sort().map(([label, value]) => ({ label, value }));
+        const byStatus = countBy(bookings, 'status');
+        const byRating = countBy(reviews, 'rating').map((d) => ({ label: d.label + '★', value: d.value }));
+        const replied = reviews.filter((r) => r.reply).length;
         el.innerHTML = `
-      <h4 style="font-family:var(--j-display);font-size:22px;color:var(--j-navy);margin-bottom:6px">📈 Business Analytics</h4>
-      <p style="font-size:13px;color:var(--muted);margin-bottom:16px">Derived from your actual bookings on the platform.</p>
-      <div class="panel" style="margin-bottom:14px"><h4>📅 Bookings by month</h4>${CHART_BARS(entries) || '<div style="color:var(--muted);font-size:13px">No bookings yet.</div>'}</div>
-      <div class="panel"><h4>📊 Bookings by status</h4>${CHART_BARS(byStatus)}</div>
-      <button class="btn-line" style="margin-top:12px" onclick="exportCSV('analytics-bookings.csv', ${JSON.stringify(bookings).replace(/"/g, '&quot;')})">📥 Export bookings CSV</button>`;
-    })
-        .catch(() => { el.innerHTML = '<div class="panel">⚠ Could not load analytics.</div>'; });
+    <h4 style="font-family:var(--j-display);font-size:22px;color:var(--j-navy);margin-bottom:6px">📈 Business Analytics</h4>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:14px">Rendered from your actual bookings and reviews stored in the platform database${bookings.length || reviews.length ? '' : ' — no records yet, charts will fill as activity happens'}.</p>
+    <div class="dash-grid cols-2">
+      <div class="panel"><h4>📅 Bookings by month</h4>${svgBarChart(byMonth, 'Bookings by month')}</div>
+      <div class="panel"><h4>📊 Bookings by status</h4>${svgDonut(byStatus, 'Bookings by status')}</div>
+      <div class="panel"><h4>⭐ Reviews by rating</h4>${svgBarChart(byRating, 'Reviews by rating')}</div>
+      <div class="panel"><h4>💬 Review engagement</h4>
+        <div class="det-rows" style="margin:0">
+          <div class="det-row"><b>Total reviews</b><span>${reviews.length}</span></div>
+          <div class="det-row"><b>Replied by you</b><span>${replied}</span></div>
+          <div class="det-row"><b>Awaiting reply</b><span>${reviews.length - replied}</span></div>
+          <div class="det-row"><b>Average rating</b><span>${reviews.length ? (reviews.reduce((t, r) => t + (r.rating ?? 0), 0) / reviews.length).toFixed(1) + '★' : '—'}</span></div>
+        </div></div>
+    </div>
+    <button class="btn-line" style="margin-top:12px" onclick="exportCSV('analytics-bookings.csv', ${JSON.stringify(bookings).replace(/"/g, '&quot;')})">📥 Export bookings CSV</button>`;
+    }).catch((e) => { el.innerHTML = `<div class="panel">⚠ Could not load analytics: ${esc(e.message)}</div>`; });
 }
 export function renderOwnProfile() {
     const el = document.getElementById('ownProfileBody');
@@ -529,20 +589,44 @@ export function renderAdmSettings() {
         toast('📢 Announcement saved (demo).');
     });
 }
-export function renderAdmAnalytics() {
+export async function renderAdmAnalytics() {
     const el = document.getElementById('admAnalyticsBody');
     if (!el)
         return;
-    const data = [
-        { label: 'User registrations', value: 4, max: 4 },
-        { label: 'Business registrations', value: 10, max: 10 },
-        { label: 'Bookings', value: 5, max: 5 },
-        { label: 'Reviews', value: 2, max: 5 },
-    ];
-    el.innerHTML = `
-  <h4 style="font-family:var(--j-display);font-size:22px;color:var(--j-navy);margin-bottom:6px">📈 Platform Analytics</h4>
-  <p style="font-size:13px;color:var(--muted);margin-bottom:14px">Derived from actual platform records (demo dataset).</p>
-  <div class="panel">${CHART_BARS(data)}</div>`;
+    el.innerHTML = '<div class="panel">Loading platform analytics…</div>';
+    try {
+        const [{ platform }, { operators }, { users }] = await Promise.all([
+            api.adminStats(), api.adminListings(), api.adminUsers(),
+        ]);
+        const p = platform ?? {};
+        const byRole = countBy(users, 'role');
+        const byStatus = countBy(operators.map((o) => ({ status: o.workflowStatus ?? o.status })), 'status');
+        const bySsm = countBy(operators.map((o) => ({ ssm: (o.ssmVerificationStatus ?? 'not_submitted').replace(/_/g, ' ') })), 'ssm');
+        const byDistrict = countBy(operators, 'district');
+        const byCategory = countBy(operators, 'category');
+        el.innerHTML = `
+    <h4 style="font-family:var(--j-display);font-size:22px;color:var(--j-navy);margin-bottom:6px">📈 Platform Analytics</h4>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:14px">All charts rendered from live platform database records — no invented statistics.</p>
+    <div class="dash-grid cols-2">
+      <div class="panel"><h4>👥 Users by role</h4>${svgDonut(byRole, 'Users by role')}</div>
+      <div class="panel"><h4>🛡 Listing verification status</h4>${svgDonut(byStatus, 'Listing verification status')}</div>
+      <div class="panel"><h4>📄 SSM verification pipeline</h4>${svgBarChart(bySsm, 'SSM verification pipeline')}</div>
+      <div class="panel"><h4>🗺 Listings by district</h4>${svgBarChart(byDistrict, 'Listings by district')}</div>
+      <div class="panel"><h4>📂 Listings by category</h4>${svgDonut(byCategory, 'Listings by category')}</div>
+      <div class="panel"><h4>📋 Platform totals</h4>
+        <div class="det-rows" style="margin:0">
+          <div class="det-row"><b>Destinations</b><span>${p.destinationsTotal ?? '—'}</span></div>
+          <div class="det-row"><b>Corridor stations</b><span>${p.stationsTotal ?? '—'}</span></div>
+          <div class="det-row"><b>Programmes</b><span>${p.programmesTotal ?? '—'}</span></div>
+          <div class="det-row"><b>Bookings (demo)</b><span>${p.bookingsTotal ?? '—'}</span></div>
+          <div class="det-row"><b>Reviews</b><span>${p.reviewsTotal ?? '—'}</span></div>
+          <div class="det-row"><b>Audit log entries</b><span>${p.auditTotal ?? '—'}</span></div>
+        </div></div>
+    </div>`;
+    }
+    catch (e) {
+        el.innerHTML = `<div class="panel">⚠ ${esc(e.message)}</div>`;
+    }
 }
 export function renderAdmProfile() {
     const el = document.getElementById('admProfileBody');
