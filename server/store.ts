@@ -403,6 +403,26 @@ export class Store {
         note: 'Document: katerina-ssm.pdf (application/pdf)', createdAt: '2026-12-14T09:00:00.000Z' });
       migrated = true;
     }
+    // owner-relationship repair: legacy businesses reference owner emails that have no
+    // user account — create those accounts (business classification) so every business
+    // has a valid Owner User ID and the SSM workflow is complete for all records.
+    const legacyOwners = ['michael@example.demo', 'rosnah@example.demo', 'zul@example.demo',
+      'ahmad@example.demo', 'youth@example.demo', 'roslan@example.demo',
+      'imran@example.demo', 'maklong@example.demo'];
+    const names: Record<string, string> = {
+      'michael@example.demo': 'Michael (Zenxin Organic Park)', 'rosnah@example.demo': 'Rosnah (Ulu Endau Homestay)',
+      'zul@example.demo': 'Zul (Segamat Durian Orchard)', 'ahmad@example.demo': 'Ahmad (Gunung Pulai Fruit Farm)',
+      'youth@example.demo': 'Muar Youth Collective', 'roslan@example.demo': 'Roslan (Firefly Cruise Co-op)',
+      'imran@example.demo': 'Imran (River Cruise)', 'maklong@example.demo': 'Mak Long (Kuih Traditional)',
+    };
+    for (const email of legacyOwners) {
+      if (!this.db.users.some(u => u.email === email)) {
+        this.db.users.push({ id: `U-${email.split('@')[0]}`, email, name: names[email] ?? email,
+          accountType: 'business', role: 'owner', passwordHash: hashPassword('demo123'),
+          createdAt: '2026-12-01', updatedAt: new Date().toISOString() });
+        migrated = true;
+      }
+    }
     if (migrated) persist(this.db);
   }
 
