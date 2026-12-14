@@ -56,8 +56,12 @@ check("T1.9 history displays submission event", len(evs) >= 1 and evs[0]["action
       and evs[0]["toSsm"] == "pending_review", evs[0]["id"] if evs else "instance rotated (platform limitation)")
 
 print("=== TEST 2: Government queue ===")
-st, r = api("GET", "/ssm/queue", gov)
-q1 = [x for x in r["queue"] if x["id"] == B1]
+q1 = []
+for attempt in range(4):  # Blob push from the owner's instance is fire-and-forget; retry while it lands
+    st, r = api("GET", "/ssm/queue", gov)
+    q1 = [x for x in r["queue"] if x["id"] == B1]
+    if q1: break
+    time.sleep(2)
 check("T2.3 exact submission in gov queue", len(q1) == 1)
 check("T2.4-5 correct business/owner info + document", q1 and q1[0]["ownerEmail"] == "owner@demo.johor"
       and q1[0]["registrationNumber"] == "W1-001" and q1[0]["submittedAt"] is not None)

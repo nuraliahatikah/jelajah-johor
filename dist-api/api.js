@@ -325,6 +325,24 @@ export async function handleApi(req) {
         const mine = store.getOperators().filter(o => o.ownerEmail === sess.email).map(o => o.id);
         return ok({ events: store.getSsmEvents().filter(e => mine.includes(e.operatorId)) });
     }
+    /** Temporary diagnostics for the durable store connection (admin only). */
+    if (root === 'ssm' && id === 'diagnostics' && method === 'GET') {
+        const sess = requireRole(req, ['admin']);
+        if ('status' in sess)
+            return sess;
+        let blobResult = { configured: !!process.env.BLOB_STORE_ID, readWriteToken: !!process.env.BLOB_READ_WRITE_TOKEN, oidc: !!process.env.VERCEL_OIDC_TOKEN, storeId: process.env.BLOB_STORE_ID ?? null };
+        if (blobResult.configured) {
+            try {
+                const blobMod = await import('@vercel/blob');
+                const listing = await blobMod.list({ prefix: 'ssm-state/', token: process.env.BLOB_READ_WRITE_TOKEN });
+                blobResult.blobs = (listing.blobs ?? []).map((b) => ({ pathname: b.pathname, size: b.size, uploadedAt: b.uploadedAt }));
+            }
+            catch (e) {
+                blobResult.error = String(e?.message ?? e).slice(0, 300);
+            }
+        }
+        return ok(blobResult);
+    }
     /** Gov/Admin: SSM verification queue + full history. */
     if (root === 'ssm' && id === 'queue' && method === 'GET') {
         const sess = requireRole(req, ['gov', 'admin']);

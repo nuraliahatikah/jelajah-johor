@@ -310,6 +310,22 @@ export async function handleApi(req: ApiRequest): Promise<ApiResponse | null> {
     return ok({ events: store.getSsmEvents().filter(e => mine.includes(e.operatorId)) });
   }
 
+  /** Temporary diagnostics for the durable store connection (admin only). */
+  if (root === 'ssm' && id === 'diagnostics' && method === 'GET') {
+    const sess = requireRole(req, ['admin']);
+    if ('status' in sess) return sess as ApiResponse;
+    let blobResult: any = { configured: !!process.env.BLOB_STORE_ID, readWriteToken: !!process.env.BLOB_READ_WRITE_TOKEN, oidc: !!process.env.VERCEL_OIDC_TOKEN, storeId: process.env.BLOB_STORE_ID ?? null };
+    if (blobResult.configured) {
+      try {
+        const blobMod: any = await import('@vercel/blob');
+        const listing = await blobMod.list({ prefix: 'ssm-state/', token: process.env.BLOB_READ_WRITE_TOKEN });
+        blobResult.blobs = (listing.blobs ?? []).map((b: any) => ({ pathname: b.pathname, size: b.size, uploadedAt: b.uploadedAt }));
+      } catch (e: any) {
+        blobResult.error = String(e?.message ?? e).slice(0, 300);
+      }
+    }
+    return ok(blobResult);
+  }
   /** Gov/Admin: SSM verification queue + full history. */
   if (root === 'ssm' && id === 'queue' && method === 'GET') {
     const sess = requireRole(req, ['gov', 'admin']);
