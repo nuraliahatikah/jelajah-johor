@@ -243,18 +243,28 @@ function blob(): Promise<any> {
   return blobModule;
 }
 function blobConfigured(): boolean {
-  return !!process.env.BLOB_STORE_ID;
+  return !!process.env.BLOB_STORE_ID && !!process.env.BLOB_READ_WRITE_TOKEN && !blobDisabled;
 }
+/** Set when the Blob store rejects writes (e.g. suspended) — stops retry spam. */
+let blobDisabled = false;
 /** Push the full state to Blob (awaited so writes are durable before responding). */
 async function blobPush(db: DB): Promise<void> {
   if (!blobConfigured()) return;
   const { put } = await blob();
-  await put(BLOB_PATHNAME, JSON.stringify(db), {
-    access: 'private',
-    contentType: 'application/json',
-    allowOverwrite: true,
-    token: process.env.BLOB_READ_WRITE_TOKEN,
-  } as any);
+  try {
+    await put(BLOB_PATHNAME, JSON.stringify(db), {
+      access: 'private',
+      contentType: 'application/json',
+      allowOverwrite: true,
+      token: process.env.BLOB_READ_WRITE_TOKEN,
+    } as any);
+  } catch (e: any) {
+    const msg = String(e?.message ?? e);
+    if (msg.includes('suspended') || msg.includes('not allowed') || msg.includes('limits')) {
+      blobDisabled = true; // store unavailable — stop pushing, rely on /tmp + sync URL
+    }
+    throw e;
+  }
 }
 /** Pull state from Blob if it exists. Returns null when not configured/absent. */
 async function blobPull(): Promise<DB | null> {
@@ -896,11 +906,13 @@ export class Store {
     this.ssmMigrated = true;
     // durable state wins: adopt the Blob copy if it holds applications (submitted
     // on any instance); otherwise a fresh instance would overwrite live submissions
-    const durable = await blobPull();
-    if (durable && durable.ssmApplications && durable.ssmApplications.length) {
-      this.db = durable;
-      lastKnownRev = (durable as any).rev ?? 0;
-      return;
+    if (!blobDisabled) {
+      const durable = await blobPull();
+      if (durable && durable.ssmApplications && durable.ssmApplications.length) {
+        this.db = durable;
+        lastKnownRev = (durable as any).rev ?? 0;
+        return;
+      }
     }
     if (this.db.ssmApplications && this.db.ssmApplications.length) return;
     const { migrateLegacySsm } = await import('./ssm-engine.js');
