@@ -53,6 +53,8 @@ export interface SsmApplication {
   decisionNotes: string | null;      // latest decision notes (reject/resubmission/approve)
   currentDocumentVersion: number | null;
   publishedAt: string | null;
+  /** business publication status (separate from SSM verification) */
+  publicationStatus?: PublicationStatus;
   createdAt: string;
 }
 
