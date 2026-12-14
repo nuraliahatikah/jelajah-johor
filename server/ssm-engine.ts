@@ -34,6 +34,7 @@ export function migrateLegacySsm(operators: Operator[], users: Array<{ id: strin
       ownerUserId: o.ownerUserId ?? user?.id ?? o.ownerEmail,
       ownerEmail: o.ownerEmail,
       businessName: o.name,
+      name: o.name,
       district: o.district,
       registrationNumber: o.ssmNumber ?? '',
       registrationType: o.ssmEntityType ?? 'Business Registration Certificate (ROB)',

@@ -953,7 +953,7 @@ export class Store {
         id: `SSM-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e4)}`,
         businessId: o.id,
         ownerUserId: app.ownerUserId ?? (this.db.users.find(u => u.email === app.ownerEmail)?.id ?? o.ownerEmail),
-        ownerEmail: o.ownerEmail, businessName: o.name, district: o.district,
+        ownerEmail: o.ownerEmail, businessName: o.name, name: o.name, district: o.district,
         registrationNumber: app.registrationNumber, registrationType: app.entityType,
         legalName: app.legalName, registrationDate: app.registrationDate ?? null,
         registrationExpiryDate: app.registrationExpiryDate ?? null,
@@ -1061,6 +1061,7 @@ export class Store {
     // mirror into legacy fields during transition
     const o = this.getOperator(application.businessId);
     if (o) {
+      application.name = o.name; application.businessName = o.name;
       o.ssmVerificationStatus = to;
       if (decision === 'approved') { o.ssmReviewedBy = officer.id; o.ssmReviewedAt = now; o.ssmVerified = true; o.ssmRejectionReason = null; o.ssmSubmissionId = application.id; }
       if (decision === 'rejected') o.ssmRejectionReason = notes;

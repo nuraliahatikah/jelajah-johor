@@ -37,6 +37,8 @@ export interface SsmApplication {
   ownerUserId: string;               // UserRecord.id
   ownerEmail: string;
   businessName: string;
+  /** display name (mirrors businessName) */
+  name?: string;
   district?: string;
   registrationNumber: string;
   registrationType: string;
