@@ -7,6 +7,7 @@ const PORT = process.env.PORT || 3001;
 const MIME = {
     '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript',
     '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml',
+    '.ico': 'image/x-icon', '.json': 'application/json',
 };
 http.createServer(async (req, res) => {
     res.setHeader('Access-Control-Allow-Origin', '*');

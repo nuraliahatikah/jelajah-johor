@@ -1,0 +1,13 @@
+{
+  "name": "Jelajah Johor",
+  "short_name": "Jelajah",
+  "description": "Discover leisure and educational experiences across Johor's ETS corridor",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F8F6F0",
+  "theme_color": "#17365D",
+  "icons": [
+    { "src": "/assets/favicon-192x192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/assets/favicon-512x512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
