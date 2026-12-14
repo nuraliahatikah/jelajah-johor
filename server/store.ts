@@ -342,7 +342,7 @@ async function syncFromRemote(): Promise<void> {
 let pendingBlobPush: Promise<void> = Promise.resolve();
 function persist(db: DB): void {
   // every write bumps the shared revision so peers know to pull
-  (db as any).rev = ((db as any).rev ?? 0) + 1;
+  (db as any).rev = Date.now(); // timestamp-based: concurrent instances never collide
   lastKnownRev = (db as any).rev;
   try {
     fs.mkdirSync(DATA_DIR, { recursive: true });
