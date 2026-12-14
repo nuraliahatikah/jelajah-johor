@@ -1191,6 +1191,9 @@ export class Store {
     o.publicationStatus = 'live';
     o.councilVerified = true;
     o.publishedAt = new Date().toISOString();
+    // keep the NEW SSM application record in sync with publication
+    const appRec = (this.db.ssmApplications ?? []).find(a => a.businessId === operatorId);
+    if (appRec) { appRec.publicationStatus = 'live'; appRec.publishedAt = o.publishedAt; appRec.updatedAt = o.publishedAt; }
     this.addSsmEvent({ operatorId, actor: ownerEmail, actorRole: 'owner', action: 'published',
       fromSsm: 'approved', toSsm: 'approved', note: 'Business published live.' });
     this.notify(ownerEmail, 'verification', 'Business published 🎉', `${o.name} is now live on the public website.`, operatorId);
@@ -1204,6 +1207,8 @@ export class Store {
     if (o.ownerEmail !== ownerEmail && actorRole !== 'admin') return { ok: false, error: 'not_owner' };
     if (o.publicationStatus !== 'live') return { ok: false, error: 'not_live' };
     o.status = 'pending'; o.publicationStatus = 'unpublished'; o.councilVerified = false;
+    const appRec2 = (this.db.ssmApplications ?? []).find(a => a.businessId === operatorId);
+    if (appRec2) { appRec2.publicationStatus = 'unpublished'; appRec2.updatedAt = new Date().toISOString(); }
     this.addSsmEvent({ operatorId, actor: ownerEmail, actorRole, action: 'unpublished', fromSsm: o.ssmVerificationStatus ?? null, toSsm: o.ssmVerificationStatus ?? null, note: 'Business unpublished.' });
     this.notify(o.ownerEmail, 'verification', 'Business unpublished', `${o.name} is no longer publicly visible.`, operatorId);
     this.save();
