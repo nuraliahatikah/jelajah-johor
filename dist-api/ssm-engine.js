@@ -22,6 +22,7 @@ export function migrateLegacySsm(operators, users, legacyEvents) {
             ownerUserId: o.ownerUserId ?? user?.id ?? o.ownerEmail,
             ownerEmail: o.ownerEmail,
             businessName: o.name,
+            district: o.district,
             registrationNumber: o.ssmNumber ?? '',
             registrationType: o.ssmEntityType ?? 'Business Registration Certificate (ROB)',
             legalName: o.ssmLegalName ?? o.name,

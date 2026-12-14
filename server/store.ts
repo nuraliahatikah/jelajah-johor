@@ -953,7 +953,7 @@ export class Store {
         id: `SSM-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e4)}`,
         businessId: o.id,
         ownerUserId: app.ownerUserId ?? (this.db.users.find(u => u.email === app.ownerEmail)?.id ?? o.ownerEmail),
-        ownerEmail: o.ownerEmail, businessName: o.name,
+        ownerEmail: o.ownerEmail, businessName: o.name, district: o.district,
         registrationNumber: app.registrationNumber, registrationType: app.entityType,
         legalName: app.legalName, registrationDate: app.registrationDate ?? null,
         registrationExpiryDate: app.registrationExpiryDate ?? null,

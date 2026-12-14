@@ -214,7 +214,7 @@ export async function renderSsmQueue(elId: string): Promise<void> {
     </select>
     <select id="ssmQDistrict" aria-label="Filter by district">
       <option value="">All districts</option>
-      ${[...new Set(queue.map((o: any) => o.district))].sort().map(d => `<option>${esc(d)}</option>`).join('')}
+      ${[...new Set(queue.map((o: any) => o.district ?? o.businessDistrict ?? ''))].filter(Boolean).sort().map(d => `<option>${esc(String(d))}</option>`).join('')}
     </select>
     <select id="ssmQRegType" aria-label="Filter by registration type">
       <option value="">All registration types</option>
@@ -250,7 +250,7 @@ export async function renderSsmQueue(elId: string): Promise<void> {
     let list = queue.filter((o: any) =>
       (!q || [o.name, o.id, o.ownerEmail, o.ssmNumber].some((f: any) => String(f ?? '').toLowerCase().includes(q))) &&
       (!stF || (o.verificationStatus ?? 'not_submitted') === stF) &&
-      (!dF || o.district === dF) &&
+      (!dF || (o.district ?? '') === dF) &&
       (!rF || (o.ssmEntityType ?? '') === rF) &&
       (!from || (o.ssmSubmittedAt ?? '') >= from) &&
       (!to || (o.ssmSubmittedAt ?? '').slice(0, 10) <= to));
