@@ -971,7 +971,7 @@ async function handleApiInner(req: ApiRequest): Promise<ApiResponse | null> {
     const events = store.getVerificationEvents();
     const byOfficer: Record<string, number> = {};
     for (const e of events) if (e.actorRole === 'gov' || e.actorRole === 'admin') byOfficer[e.actor] = (byOfficer[e.actor] ?? 0) + 1;
-    return ok({ events, byOfficer, operators: store.getOperators().map(o => ({ id: o.id, name: o.name, status: o.workflowStatus ?? o.status, verifiedBy: o.verifiedBy, verifiedAt: o.verifiedAt, rejectionReason: o.rejectionReason, ownerEmail: o.ownerEmail, ssmVerificationStatus: o.ssmVerificationStatus ?? 'not_submitted', publicationStatus: o.publicationStatus ?? 'draft', ssmReviewedBy: o.ssmReviewedBy, ssmReviewedAt: o.ssmReviewedAt, ssmRejectionReason: o.ssmRejectionReason })) });
+    return ok({ events, byOfficer, operators: store.getOperators().map(o => ({ id: o.id, name: o.name, status: o.workflowStatus ?? o.status, verifiedBy: o.verifiedBy, verifiedAt: o.verifiedAt, rejectionReason: o.rejectionReason, ownerEmail: o.ownerEmail, ssmVerificationStatus: o.ssmVerificationStatus ?? 'not_submitted', publicationStatus: o.publicationStatus ?? 'draft', ssmReviewedBy: o.ssmReviewedBy, ssmReviewedAt: o.ssmReviewedAt, ssmRejectionReason: o.ssmRejectionReason, publishedAt: o.publishedAt ?? null })) });
   }
   /* role definitions (read-only RBAC reference) */
   if (root === 'admin' && id === 'roles' && method === 'GET') {
