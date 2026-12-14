@@ -81,6 +81,8 @@ export interface Operator {
   ssmReviewedBy?: string | null;
   ssmReviewedAt?: string | null;
   ssmRejectionReason?: string | null;
+  /** officer remarks saved with the approval decision */
+  ssmApprovalNotes?: string | null;
   publishedAt?: string | null;
   councilVerified: boolean;
   ssmVerified: boolean;
@@ -130,7 +132,7 @@ export interface SsmEvent {
   operatorId: string;
   actor: string;
   actorRole: string;
-  action: 'submitted' | 'review_started' | 'approved' | 'rejected' | 'resubmission_requested' | 'resubmitted' | 'document_replaced' | 'published' | 'unpublished' | 'suspended' | 'expired_flagged';
+  action: 'submitted' | 'review_started' | 'approved' | 'rejected' | 'resubmission_requested' | 'resubmitted' | 'document_replaced' | 'published' | 'unpublished' | 'suspended' | 'expired_flagged' | 'note_added';
   fromSsm: SsmStatus | null;
   toSsm: SsmStatus | null;
   note: string;

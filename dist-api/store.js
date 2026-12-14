@@ -997,6 +997,11 @@ export class Store {
                     o.status = 'pending';
                 }
                 break;
+            case 'note':
+                // internal review note — recorded in history, no status change, no owner notification
+                to = from;
+                evt = 'note_added';
+                break;
         }
         o.ssmVerificationStatus = to;
         if (action === 'approve') {
@@ -1004,6 +1009,7 @@ export class Store {
             o.ssmReviewedAt = new Date().toISOString();
             o.ssmRejectionReason = null;
             o.ssmVerified = true;
+            o.ssmApprovalNotes = note || null;
         }
         if (action === 'reject') {
             o.ssmRejectionReason = note;
@@ -1015,6 +1021,10 @@ export class Store {
         if (action === 'approve' && o.publicationStatus === 'pending_ssm')
             o.publicationStatus = 'pending_publication';
         this.addSsmEvent({ operatorId, actor, actorRole, action: evt, fromSsm: from, toSsm: to, note: note || '' });
+        if (evt === 'note_added') {
+            this.save();
+            return { ok: true, operator: o };
+        }
         const titles = {
             review_started: 'SSM under review 🔍', approved: 'SSM approved ✅', rejected: 'SSM rejected ❌',
             resubmission_requested: 'SSM resubmission required ✏️', expired_flagged: 'SSM flagged expired ⚠️',

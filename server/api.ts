@@ -307,7 +307,7 @@ export async function handleApi(req: ApiRequest): Promise<ApiResponse | null> {
     if ('status' in sess) return sess as ApiResponse;
     const operatorId = String(req.body?.operatorId ?? '');
     const note = String(req.body?.note ?? '');
-    const valid = ['review', 'approve', 'reject', 'resubmission', 'flag_expired'];
+    const valid = ['review', 'approve', 'reject', 'resubmission', 'flag_expired', 'note'];
     if (!valid.includes(action)) return err(400, 'Unknown review action.');
     const res = store.reviewSsm(operatorId, action as any, sess.email, sess.role, note);
     if (!res.ok) {

@@ -53,7 +53,8 @@ export async function renderOwnSsm() {
                 : '<span class="badge warn">' + SSM_LABELS[ssm].toUpperCase() + '</span>';
     const pubBadge = pub === 'live' ? '<span class="badge ok">LIVE</span>' : statusBadge(PUB_LABELS[pub] ?? pub);
     const canPublish = ssm === 'approved';
-    const reason = b.ssmRejectionReason ? `<div class="panel" style="border-left:3px solid var(--j-maroon,#8a2b2b);margin-bottom:14px"><b>Reviewer feedback:</b> ${esc(b.ssmRejectionReason)}</div>` : '';
+    const reason = b.ssmRejectionReason ? `<div class="panel" style="border-left:3px solid var(--j-maroon,#8a2b2b);margin-bottom:14px"><b>Reviewer feedback:</b> ${esc(b.ssmRejectionReason)}</div>` : ''
+        + (b.ssmApprovalNotes && b.ssmVerificationStatus === 'approved' ? `<div class="panel" style="border-left:3px solid var(--j-sage-2);margin-bottom:14px"><b>Approval remarks:</b> ${esc(b.ssmApprovalNotes)}</div>` : '');
     el.innerHTML = `
   <h4 style="font-family:var(--j-display);font-size:22px;color:var(--j-navy);margin-bottom:6px">📄 Business Verification (SSM)</h4>
   ${listings.length > 1 ? `<div class="afield" style="max-width:420px;margin-bottom:10px"><label for="ssmBizPick">Business being verified</label>
@@ -88,6 +89,7 @@ export async function renderOwnSsm() {
       <div class="afield"><label for="ssmFile">SSM document (PDF/JPG/PNG, max 10 MB)</label>
         <input id="ssmFile" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required style="padding:8px;font-family:inherit">
         <div id="ssmFileInfo" style="font-size:12px;color:var(--muted);margin-top:4px">${b.ssmDocumentName ? esc(b.ssmDocumentName) + ' on file' : 'No document uploaded yet'}</div>
+        <div id="ssmPreview" style="margin-top:8px"></div>
       </div>
       ${['approved'].includes(ssm) ? '<p style="font-size:12px;color:var(--muted);margin:6px 0">Your document is approved. Replacing it will unpublish the business until the replacement is re-reviewed.</p>' : ''}
       <button class="btn-primary" id="ssmSubmitBtn">${ssm === 'approved' ? 'Replace document (requires re-review)' : ssm === 'not_submitted' || ssm === 'rejected' || ssm === 'resubmission_required' || ssm === 'expired' ? 'Submit for verification' : 'Document submitted — update details'}</button>
@@ -151,6 +153,34 @@ export async function renderOwnSsm() {
             toast(e.message);
         }
     });
+    // client-side document preview before submission
+    document.getElementById('ssmFile')?.addEventListener('change', (ev) => {
+        const input = ev.target;
+        const box = document.getElementById('ssmPreview');
+        const info = document.getElementById('ssmFileInfo');
+        if (!box || !input.files?.length) {
+            if (box)
+                box.innerHTML = '';
+            return;
+        }
+        const file = input.files[0];
+        if (file.size > 10 * 1024 * 1024) {
+            box.innerHTML = '<div style="color:#8a2b2b;font-size:12.5px">⚠ File exceeds the 10 MB limit — choose a smaller file.</div>';
+            input.value = '';
+            return;
+        }
+        const url = URL.createObjectURL(file);
+        if (file.type === 'application/pdf') {
+            box.innerHTML = `<div style="font-size:12.5px;margin-bottom:6px"><b>${esc(file.name)}</b> · ${Math.round(file.size / 1024)} KB · PDF</div>
+        <a href="${url}" target="_blank" rel="noopener" class="btn-mini">👁 Open PDF preview</a>`;
+        }
+        else {
+            box.innerHTML = `<div style="font-size:12.5px;margin-bottom:6px"><b>${esc(file.name)}</b> · ${Math.round(file.size / 1024)} KB · image</div>
+        <img src="${url}" alt="Selected SSM document preview" style="max-width:100%;max-height:180px;border-radius:8px;border:1px solid var(--j-line)">`;
+        }
+        if (info)
+            info.textContent = `Selected: ${file.name}`;
+    });
     document.getElementById('ssmPublishBtn')?.addEventListener('click', async () => {
         try {
             await api.publishBusiness(b.id);
@@ -190,17 +220,29 @@ export async function renderSsmQueue(elId) {
     const pendingCount = queue.filter((o) => ['pending_review', 'under_review'].includes(o.ssmVerificationStatus ?? '')).length;
     el.innerHTML = `
   <p style="font-size:12.5px;color:var(--muted);margin:0 0 10px"><b>${pendingCount} submission${pendingCount === 1 ? '' : 's'} awaiting decision.</b> Documents are private — only authorised reviewers can open them. Decisions are audited and owners are notified.</p>
-  <div class="searchbar" style="margin-bottom:12px">
-    <input id="ssmQSearch" placeholder="🔍 Search business, owner or reg. no." aria-label="Search submissions">
+  <div class="searchbar" style="margin-bottom:12px;flex-wrap:wrap">
+    <input id="ssmQSearch" placeholder="🔍 Search business, ID, owner or reg. no." aria-label="Search submissions" style="min-width:200px">
     <select id="ssmQStatus" aria-label="Filter by SSM status">
       <option value="">All statuses</option>
       ${[...new Set(queue.map((o) => o.ssmVerificationStatus ?? 'not_submitted'))].map((st) => `<option value="${st}">${SSM_LABELS[st] ?? st}</option>`).join('')}
     </select>
+    <select id="ssmQDistrict" aria-label="Filter by district">
+      <option value="">All districts</option>
+      ${[...new Set(queue.map((o) => o.district))].sort().map(d => `<option>${esc(d)}</option>`).join('')}
+    </select>
+    <select id="ssmQRegType" aria-label="Filter by registration type">
+      <option value="">All registration types</option>
+      ${[...new Set(queue.map((o) => o.ssmEntityType ?? ''))].filter(Boolean).map(t => `<option>${esc(t)}</option>`).join('')}
+    </select>
+    <input id="ssmQDateFrom" type="date" aria-label="Submitted from date" title="Submitted from">
+    <input id="ssmQDateTo" type="date" aria-label="Submitted to date" title="Submitted to">
     <select id="ssmQSort" aria-label="Sort submissions">
       <option value="date-desc">Newest first</option>
       <option value="date-asc">Oldest first</option>
       <option value="name">Business name (A–Z)</option>
+      <option value="status">Status</option>
     </select>
+    <button class="btn-mini" id="ssmQReset">↺ Reset</button>
   </div>
   <div id="ssmQList"></div>
   <div class="panel" style="margin-top:14px"><h4>SSM verification history</h4>
@@ -213,12 +255,22 @@ export async function renderSsmQueue(elId) {
     const paint = () => {
         const q = ($id('ssmQSearch')?.value ?? '').toLowerCase();
         const stF = $id('ssmQStatus')?.value ?? '';
+        const dF = $id('ssmQDistrict')?.value ?? '';
+        const rF = $id('ssmQRegType')?.value ?? '';
+        const from = $id('ssmQDateFrom')?.value ?? '';
+        const to = $id('ssmQDateTo')?.value ?? '';
         const sort = $id('ssmQSort')?.value ?? 'date-desc';
-        let list = queue.filter((o) => (!q || [o.name, o.ownerEmail, o.ssmNumber].some((f) => String(f ?? '').toLowerCase().includes(q))) &&
-            (!stF || (o.ssmVerificationStatus ?? 'not_submitted') === stF));
+        let list = queue.filter((o) => (!q || [o.name, o.id, o.ownerEmail, o.ssmNumber].some((f) => String(f ?? '').toLowerCase().includes(q))) &&
+            (!stF || (o.ssmVerificationStatus ?? 'not_submitted') === stF) &&
+            (!dF || o.district === dF) &&
+            (!rF || (o.ssmEntityType ?? '') === rF) &&
+            (!from || (o.ssmSubmittedAt ?? '') >= from) &&
+            (!to || (o.ssmSubmittedAt ?? '').slice(0, 10) <= to));
         list = list.sort((x, y) => {
             if (sort === 'name')
                 return String(x.name).localeCompare(String(y.name));
+            if (sort === 'status')
+                return String(x.ssmVerificationStatus ?? '').localeCompare(String(y.ssmVerificationStatus ?? ''));
             const dx = Date.parse(x.ssmSubmittedAt ?? 0) || 0, dy = Date.parse(y.ssmSubmittedAt ?? 0) || 0;
             return sort === 'date-asc' ? dx - dy : dy - dx;
         });
@@ -259,6 +311,7 @@ export async function renderSsmQueue(elId) {
           <button class="btn-mini" data-ssmact="resubmission" data-op="${o.id}" data-reason="1">↩ Request resubmission</button>` : ''}
           ${st === 'approved' ? `<button class="btn-mini danger" data-ssmact="flag_expired" data-op="${o.id}" data-reason="0">⚠ Flag expired</button>` : ''}
           ${st === 'approved' && o.publishedAt ? `<span style="font-size:11px;color:var(--muted);align-self:center">Published ${esc(String(o.publishedAt).slice(0, 10))}</span>` : ''}
+          <button class="btn-mini" data-ssmact="note" data-op="${o.id}" data-reason="0">📝 Internal note</button>
         </div>
       </div>`;
         }).join('') : '<div class="panel">🎉 No SSM submissions match.</div>';
@@ -310,6 +363,22 @@ export async function renderSsmQueue(elId) {
     };
     $id('ssmQSearch')?.addEventListener('input', paint);
     $id('ssmQStatus')?.addEventListener('change', paint);
+    $id('ssmQDistrict')?.addEventListener('change', paint);
+    $id('ssmQRegType')?.addEventListener('change', paint);
+    $id('ssmQDateFrom')?.addEventListener('change', paint);
+    $id('ssmQDateTo')?.addEventListener('change', paint);
     $id('ssmQSort')?.addEventListener('change', paint);
+    $id('ssmQReset')?.addEventListener('click', () => {
+        const setv = (id, v) => { const el = $id(id); if (el)
+            el.value = v; };
+        setv('ssmQSearch', '');
+        setv('ssmQStatus', '');
+        setv('ssmQDistrict', '');
+        setv('ssmQRegType', '');
+        setv('ssmQDateFrom', '');
+        setv('ssmQDateTo', '');
+        setv('ssmQSort', 'date-desc');
+        paint();
+    });
     paint();
 }

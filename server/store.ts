@@ -914,7 +914,7 @@ export class Store {
     return { ok: true };
   }
   /** Gov/Admin review actions on the SSM document. */
-  reviewSsm(operatorId: string, action: 'review' | 'approve' | 'reject' | 'resubmission' | 'flag_expired', actor: string, actorRole: string, note: string): { ok: boolean; error?: string; operator?: Operator } {
+  reviewSsm(operatorId: string, action: 'review' | 'approve' | 'reject' | 'resubmission' | 'flag_expired' | 'note', actor: string, actorRole: string, note: string): { ok: boolean; error?: string; operator?: Operator } {
     const o = this.getOperator(operatorId);
     if (!o) return { ok: false, error: 'not_found' };
     const from = o.ssmVerificationStatus ?? 'not_submitted';
@@ -943,13 +943,18 @@ export class Store {
         to = 'expired'; evt = 'expired_flagged';
         if (o.publicationStatus === 'live') { o.publicationStatus = 'suspended'; o.status = 'pending'; }
         break;
+      case 'note':
+        // internal review note — recorded in history, no status change, no owner notification
+        to = from; evt = 'note_added';
+        break;
     }
     o.ssmVerificationStatus = to;
-    if (action === 'approve') { o.ssmReviewedBy = actor; o.ssmReviewedAt = new Date().toISOString(); o.ssmRejectionReason = null; o.ssmVerified = true; }
+    if (action === 'approve') { o.ssmReviewedBy = actor; o.ssmReviewedAt = new Date().toISOString(); o.ssmRejectionReason = null; o.ssmVerified = true; o.ssmApprovalNotes = note || null; }
     if (action === 'reject') { o.ssmRejectionReason = note; o.ssmVerified = false; }
     if (action === 'resubmission') { o.ssmRejectionReason = note; }
     if (action === 'approve' && o.publicationStatus === 'pending_ssm') o.publicationStatus = 'pending_publication';
     this.addSsmEvent({ operatorId, actor, actorRole, action: evt, fromSsm: from, toSsm: to, note: note || '' });
+    if (evt === 'note_added') { this.save(); return { ok: true, operator: o }; }
     const titles: Record<string, string> = {
       review_started: 'SSM under review 🔍', approved: 'SSM approved ✅', rejected: 'SSM rejected ❌',
       resubmission_requested: 'SSM resubmission required ✏️', expired_flagged: 'SSM flagged expired ⚠️',
