@@ -47,9 +47,9 @@ check("T1.8 owner status displays submission", b1["ssmVerificationStatus"] == "p
 # retry: a serverless instance rotation between submit and read re-seeds the store
 # (documented platform limitation); on a warm instance the event is there immediately
 evs = []
-for attempt in range(3):
+for attempt in range(5):
     st, r = api("GET", "/owner/ssm/history", owner)
-    evs = [e for e in r["events"] if e["operatorId"] == B1]
+    evs = [e for e in r["events"] if e["operatorId"] == SUB_ID or e["operatorId"] == B1]
     if evs: break
     time.sleep(1)
 check("T1.9 history displays submission event", len(evs) >= 1 and evs[0]["action"] == "submitted"
@@ -59,7 +59,7 @@ print("=== TEST 2: Government queue ===")
 q1 = []
 for attempt in range(4):  # Blob push from the owner's instance is fire-and-forget; retry while it lands
     st, r = api("GET", "/ssm/queue", gov)
-    q1 = [x for x in r["queue"] if x["id"] == B1]
+    q1 = [x for x in r["queue"] if x["id"] == SUB_ID or x["businessId"] == B1]
     if q1: break
     time.sleep(2)
 check("T2.3 exact submission in gov queue", len(q1) == 1)
@@ -70,7 +70,7 @@ check("T2.5 document preview (gov)", st == 200 and r.get("mimeType") == "applica
 
 print("=== TEST 3: Admin queue ===")
 st, r = api("GET", "/ssm/queue", admin)
-q3 = [x for x in r["queue"] if x["id"] == B1]
+q3 = [x for x in r["queue"] if x["id"] == SUB_ID or x["businessId"] == B1]
 check("T3.3-4 same submission, matching record", len(q3) == 1 and q3[0]["ssmSubmittedAt"] == q1[0]["ssmSubmittedAt"])
 st, r = api("GET", f"/owner/ssm/document?operatorId={B1}", admin)
 check("T3.5 admin document access", st == 200)
@@ -86,7 +86,7 @@ st, r = api("GET", "/owner/listings", owner)
 b1 = [x for x in r["listings"] if x["id"] == B1][0]
 check("T4.6 owner status APPROVED", b1["ssmVerificationStatus"] == "approved")
 st, r = api("GET", "/owner/ssm/history", owner)
-evs = [e for e in r["events"] if e["operatorId"] == B1]
+evs = [e for e in r["events"] if e["operatorId"] == SUB_ID or e["operatorId"] == B1]
 appr = [e for e in evs if e["action"] == "approved"]
 check("T4.7 history shows approval w/ reviewer + date", len(appr) == 1 and appr[0]["actor"] == "gov@demo.johor"
       and appr[0]["toSsm"] == "approved")

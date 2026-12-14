@@ -340,7 +340,10 @@ function persist(db: DB): void {
   } catch { /* read-only fs → in-memory only */ }
   // durable copy to Vercel Blob — chained so the API layer can await the last push
   if (blobConfigured()) {
-    pendingBlobPush = pendingBlobPush.then(() => blobPush(db)).catch(() => { /* retried on next write */ });
+    pendingBlobPush = pendingBlobPush
+      .then(() => blobPush(db))
+      .catch(() => blobPush(db)) // one retry — a failing push must not be silently lost
+      .catch(() => { /* give up; next write retries */ });
   }
   // optional generic HTTP mirror (DATA_SYNC_URL) for non-Blob hosts
   if (DATA_SYNC_URL) {
@@ -915,6 +918,7 @@ export class Store {
   listSsmDocuments(appId: string): import('./ssm-model.js').SsmDocumentVersion[] {
     return (this.db.ssmDocuments ?? []).filter(d => d.applicationId === appId).sort((a, b) => a.version - b.version);
   }
+  db_ssmDecisionsSafe(): import('./ssm-model.js').SsmDecision[] { return this.db.ssmDecisions ?? []; }
   listSsmDecisions(appId: string): import('./ssm-model.js').SsmDecision[] {
     return (this.db.ssmDecisions ?? []).filter(d => d.applicationId === appId).sort((a, b) => a.decidedAt.localeCompare(b.decidedAt));
   }
@@ -972,7 +976,7 @@ export class Store {
     this.db.ssmDecisions = this.db.ssmDecisions ?? [];
     this.db.ssmDecisions.push({
       id: `${application.id}-D${Date.now().toString(36)}`, applicationId: application.id,
-      decision: nextVersion === 1 ? 'review_started' : 'note_added',
+      decision: 'submitted' as any,
       officerId: app.ownerEmail, officerRole: 'owner',
       officerName: this.db.users.find(u => u.email === app.ownerEmail)?.name ?? app.ownerEmail,
       previousStatus: replacing ? 'approved' : 'not_submitted', newStatus: 'pending_review',

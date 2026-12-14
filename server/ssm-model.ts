@@ -19,7 +19,7 @@ export interface SsmDocumentVersion {
 export interface SsmDecision {
   id: string;
   applicationId: string;
-  decision: 'review_started' | 'approved' | 'rejected' | 'resubmission_requested'
+  decision: 'submitted' | 'review_started' | 'approved' | 'rejected' | 'resubmission_requested'
     | 'note_added' | 'expired_flagged';
   officerId: string;
   officerRole: string;

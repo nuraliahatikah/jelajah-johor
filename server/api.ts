@@ -316,8 +316,17 @@ async function handleApiInner(req: ApiRequest): Promise<ApiResponse | null> {
   if (root === 'owner' && id === 'ssm' && action === 'history' && method === 'GET') {
     const sess = requireRole(req, ['owner', 'admin']);
     if ('status' in sess) return sess as ApiResponse;
-    const mine = store.getOperators().filter(o => o.ownerEmail === sess.email).map(o => o.id);
-    return ok({ events: store.getSsmEvents().filter(e => mine.includes(e.operatorId)) });
+    const mineBizIds = store.getOperators().filter(o => o.ownerEmail === sess.email).map(o => o.id);
+    const myApplications = store.listSsmApplications().filter(a => mineBizIds.includes(a.businessId));
+    const mineAppIds = myApplications.map(a => a.id);
+    // NEW model: decisions live on the application records; fall back to legacy events
+    const decisions = (store.db_ssmDecisionsSafe() as any[]).filter(d => mineAppIds.includes(d.applicationId));
+    const legacy = store.getSsmEvents().filter(e => mineBizIds.includes(e.operatorId));
+    const events = decisions.length ? decisions.map(d => ({
+      id: d.id, operatorId: d.applicationId, actor: d.officerId, actorRole: d.officerRole,
+      action: d.decision, fromSsm: d.previousStatus, toSsm: d.newStatus, note: d.notes, createdAt: d.decidedAt,
+    })) : legacy;
+    return ok({ events });
   }
 
   /** Temporary diagnostics for the durable store connection (admin only). */
