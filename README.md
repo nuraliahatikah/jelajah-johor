@@ -87,7 +87,7 @@ A first-class SSM module rebuilt around dedicated application records:
 
 **Auth:** scrypt-hashed passwords, stateless HMAC-signed session tokens (7-day expiry — they survive serverless cold starts, so valid users never see "Login required"), server-side revocation on logout, role-based access control enforced on every endpoint (visitor / owner / gov / admin). Logout invalidates the token and returns the user to the public homepage.
 
-**Data:** JSON-file persistence (writable `/tmp` on serverless) seeded with deterministic demo records — clearly labelled as demonstration data — mirrored to a durable **Vercel Blob store** on every write so state survives cold starts; optional `DATA_SYNC_URL` enables cross-instance convergence. `store.ts` methods map 1:1 to `schema.sql` tables for a straightforward production swap to PostgreSQL.
+**Data:** JSON-file persistence (writable `/tmp` on serverless) seeded with deterministic demo records — clearly labelled as demonstration data — mirrored on every write to a **durable shared store** so state survives serverless cold starts and every portal instance converges on the same revision (pull-before-read; GitHub Contents API via `GITHUB_SYNC_TOKEN`/`GITHUB_SYNC_REPO` env secrets is the primary durable store, with Vercel Blob and optional `DATA_SYNC_URL` as alternates). `store.ts` methods map 1:1 to `schema.sql` tables for a straightforward production swap to PostgreSQL.
 
 ---
 
