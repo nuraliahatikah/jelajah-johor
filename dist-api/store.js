@@ -358,6 +358,41 @@ async function syncFromRemote() {
     catch { /* remote optional */ }
 }
 let pendingBlobPush = Promise.resolve();
+/** GitHub pushes are debounced: a burst of writes collapses into one commit at
+ *  most every GH_PUSH_MIN_INTERVAL_MS (default 3 min). The latest db always
+ *  lands; the /tmp copy + revision counters keep reads correct in between. */
+const GH_PUSH_MIN_INTERVAL_MS = Number(process.env.GH_PUSH_MIN_INTERVAL_MS || 180000);
+let lastGhPushAt = 0;
+let ghTimer = null;
+let ghLatestDb = null;
+function scheduleGhPush(db) {
+    ghLatestDb = db; // always keep the newest state as the push payload
+    const since = Date.now() - lastGhPushAt;
+    if (since >= GH_PUSH_MIN_INTERVAL_MS) {
+        lastGhPushAt = Date.now();
+        const payload = ghLatestDb;
+        ghLatestDb = null;
+        pendingBlobPush = pendingBlobPush.then(() => ghPush(payload)).catch(() => { });
+        return;
+    }
+    // within the window: schedule a trailing push so the final state is never lost
+    if (ghTimer)
+        return;
+    ghTimer = setTimeout(() => {
+        ghTimer = null;
+        if (!ghLatestDb)
+            return;
+        lastGhPushAt = Date.now();
+        const payload = ghLatestDb;
+        ghLatestDb = null;
+        pendingBlobPush = pendingBlobPush.then(() => ghPush(payload)).catch(() => { });
+    }, GH_PUSH_MIN_INTERVAL_MS - since);
+    // serverless may freeze timers; make the pending promise wait for the trailing push
+    pendingBlobPush = new Promise((resolve) => {
+        const prev = pendingBlobPush;
+        setTimeout(() => prev.then(resolve), 0);
+    });
+}
 function persist(db) {
     // every write bumps the shared revision so peers know to pull
     db.rev = Date.now(); // timestamp-based: concurrent instances never collide
@@ -367,11 +402,9 @@ function persist(db) {
         fs.writeFileSync(DATA_FILE, JSON.stringify(db));
     }
     catch { /* read-only fs → in-memory only */ }
-    // durable copy: GitHub Contents API (primary, Blob suspended) or Vercel Blob
+    // durable copy: GitHub Contents API (debounced - one commit per interval) or Vercel Blob
     if (ghConfigured()) {
-        pendingBlobPush = pendingBlobPush
-            .then(() => ghPush(db))
-            .catch(() => { });
+        scheduleGhPush(db);
     }
     else if (blobConfigured()) {
         pendingBlobPush = pendingBlobPush
