@@ -6,7 +6,7 @@
 
 **Discover Beyond the City. Connect with Local Experiences.**
 
-Jelajah Johor is a full-stack tourism connectivity platform built for the **Johor Innovation Challenge 2026** — Focus Area: *Tourism, Hospitality & MICE*, **Problem Statement 4: "How might we help visitors in Johor discover leisure and educational activities, focusing on small and medium operators, across the ETS line?"**
+The Johor Innovation Challenge brings together youth, industry, government and communities to explore how technology can address real-world challenges across Johor. Jelajah Johor is a full-stack tourism connectivity platform built for the **Johor Innovation Challenge 2026** — Focus Area: *Tourism, Hospitality & MICE*, **Problem Statement 4: "How might we help visitors in Johor discover leisure and educational activities, focusing on small and medium operators, across the ETS line?"**
 
 ## 🌐 Live
 
